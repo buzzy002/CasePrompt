@@ -20,8 +20,6 @@ describe('readJwtSecret', () => {
   });
 
   it('ignores surrounding spaces when measuring', () => {
-    expect(() => readJwtSecret(`  ${'a'.repeat(31)}  `)).toThrow(
-      'trop court',
-    );
+    expect(() => readJwtSecret(`  ${'a'.repeat(31)}  `)).toThrow('trop court');
   });
 });

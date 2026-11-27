@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
@@ -19,6 +20,9 @@ describe('Sign-up (e2e)', () => {
       // A cheaper hash: the real cost takes ~100 ms per hash.
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
+      // These tests send more requests than the limits allow: see 'Rate limit'.
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new StandardSchemaValidationPipe());
@@ -118,6 +122,9 @@ describe('Login (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
+      // These tests send more requests than the limits allow: see 'Rate limit'.
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new StandardSchemaValidationPipe());
@@ -204,5 +211,54 @@ describe('Login (e2e)', () => {
       role: 'ADMINISTRATOR',
     });
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+  });
+});
+
+// A fresh app: its attempt counters start at zero.
+describe('Rate limit (e2e)', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('refuses a 6th login in a minute, in French', async () => {
+    const body = { email: `nobody-${randomUUID()}@test.fr`, password: 'x' };
+    for (let i = 0; i < 5; i++) {
+      await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(body)
+        .expect(401);
+    }
+    const res = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send(body)
+      .expect(429);
+    expect(res.body.message).toBe(
+      'Trop de tentatives. Réessayez dans quelques minutes.',
+    );
+  });
+
+  it('refuses a 6th sign-up, with its own counter', async () => {
+    // Invalid bodies: they still count, and no account is created.
+    for (let i = 0; i < 5; i++) {
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: 'not-an-email' })
+        .expect(400);
+    }
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: 'not-an-email' })
+      .expect(429);
   });
 });
