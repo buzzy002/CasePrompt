@@ -19,6 +19,17 @@ const apiClient = axios.create({
   },
 });
 
+// En mode démo, toutes les requêtes réussissent sans serveur (connexion, profil...)
+if (USE_MOCK) {
+  apiClient.defaults.adapter = async (config) => ({
+    data: config.url === '/auth/login' ? { access_token: 'mock-token' } : {},
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    config,
+  });
+}
+
 // 2. Intercepteur Requête : injecte le Bearer Token JWT
 apiClient.interceptors.request.use((config) => {
   const authStore = useAuthStore();
