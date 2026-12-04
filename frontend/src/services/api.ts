@@ -1,8 +1,16 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/auth';
+import {
+  mockDetectiveAction,
+  resetMockInvestigation,
+} from './mockInvestigation';
+import type { ActionResponse } from './mockInvestigation';
 
 // 1. Base URL dynamique via variable d'environnement
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+// Mode démo : répond sans serveur (VITE_USE_MOCK=true dans .env)
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const apiClient = axios.create({
   baseURL: API_URL,
@@ -37,12 +45,21 @@ apiClient.interceptors.response.use(
   },
 );
 
-// 4. Envoi de l'action du joueur vers le central IA
-export async function sendDetectiveAction(action: string) {
+// 4. Envoi de l'action du joueur vers le central IA (ou vers le mock en démo)
+export async function sendDetectiveAction(
+  action: string,
+): Promise<ActionResponse> {
+  if (USE_MOCK) return mockDetectiveAction(action);
+
   const response = await apiClient.post('/api/investigation/action', {
     action,
   });
   return response.data;
+}
+
+// Remet le faux serveur à zéro (sans effet quand le vrai serveur est utilisé)
+export function resetInvestigationMock() {
+  if (USE_MOCK) resetMockInvestigation();
 }
 
 export default apiClient;
