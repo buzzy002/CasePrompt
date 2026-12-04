@@ -26,8 +26,8 @@ interface Seal {
 
 // Scène affichée (provisoire : sera fournie par l'API quand le backend sera prêt)
 const scene = {
-  imageUrl: '/scenes/bureau-pdg.jpg',
-  alt: 'Bureau du PDG : grand bureau en bois avec un tiroir, porte des archives au fond, fenêtre sur la ville la nuit.',
+  imageUrl: '/scenes/bureau-pdg.svg',
+  alt: "Bureau du PDG de nuit : grand bureau en bois avec une lampe, un verre et une carafe, un dossier et un téléphone ; porte des archives, bibliothèque, tableau et horloge au mur ; fenêtre sur la ville avec des rideaux ; fauteuil renversé et silhouette à la craie sur le sol.",
 };
 const imageFailed = ref(false);
 
