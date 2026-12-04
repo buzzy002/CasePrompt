@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
 import { isAxiosError } from 'axios';
-import { sendDetectiveAction } from '../services/api';
+import { sendDetectiveAction, resetInvestigationMock } from '../services/api';
 import BaseButton from '../components/common/BaseButton.vue';
 import PaperCard from '../components/common/PaperCard.vue';
 
@@ -18,6 +18,19 @@ interface VerdictResult {
   details: string;
 }
 
+interface Seal {
+  id: string;
+  label: string;
+  checked: boolean;
+}
+
+// Scène affichée (provisoire : sera fournie par l'API quand le backend sera prêt)
+const scene = {
+  imageUrl: '/scenes/bureau-pdg.jpg',
+  alt: 'Bureau du PDG : grand bureau en bois avec un tiroir, porte des archives au fond, fenêtre sur la ville la nuit.',
+};
+const imageFailed = ref(false);
+
 // Gestion des onglets
 const activeTab = ref<'investigation' | 'resolution'>('investigation');
 
@@ -26,11 +39,8 @@ const declaration = ref('');
 const isLoading = ref(false);
 const pvScrollContainer = ref<HTMLElement | null>(null);
 
-// Pièces à conviction / Scellés
-const scelles = ref([
-  { id: 1, label: 'Clé en laiton', checked: false },
-  { id: 2, label: 'Couteau', checked: false },
-]);
+// Pièces à conviction / Scellés : démarrent vides, alimentées par les indices trouvés
+const scelles = ref<Seal[]>([]);
 
 // Suspects identifiés dans l'affaire N°001
 const suspects = ref([
@@ -66,25 +76,21 @@ const isSubmittingVerdict = ref(false);
 const history = ref<PvEntry[]>([
   {
     id: 1,
-    playerAction: 'je fouille le tiroir du bureau.',
+    playerAction: "j'entre dans le bureau.",
     iaNarrative:
-      'Le tiroir glisse sans résistance. Sous une pile de factures, quelque chose brille.',
-    lootFound: 'Saisi : une clé en laiton et un couteau.',
-  },
-  {
-    id: 2,
-    playerAction: "je défonce la porte des archives d'un coup de pied.",
-    iaNarrative:
-      "Vous prenez votre élan... mais votre cheville vous lâche avant l'impact. La porte n'a même pas tremblé.",
+      "Le bureau est silencieux. Un grand bureau en bois, une porte d'archives au fond, la ville qui scintille derrière la fenêtre. À vous de chercher.",
   },
 ]);
 
-// Prochain identifiant d'entrée
-let nextId = 3;
+// Prochain identifiant d'entrée du PV
+let nextId = 2;
 
 // Délai de "délibération" : nettoyé si on quitte la page
 let verdictTimer: ReturnType<typeof setTimeout> | undefined;
 onBeforeUnmount(() => clearTimeout(verdictTimer));
+
+// Une nouvelle enquête repart de zéro (le faux serveur aussi)
+onMounted(() => resetInvestigationMock());
 
 // Auto-scroll du PV dès que l'historique grandit
 watch(
@@ -129,6 +135,14 @@ async function submitDeclaration() {
 
   try {
     const data = await sendDetectiveAction(actionText);
+
+    // Les nouveaux indices rejoignent les scellés (sans doublon)
+    data.clues?.forEach((clue) => {
+      if (!scelles.value.some((s) => s.id === clue.id)) {
+        scelles.value.push({ id: clue.id, label: clue.label, checked: false });
+      }
+    });
+
     history.value.push({
       id: nextId++,
       playerAction: actionText,
@@ -157,10 +171,10 @@ async function submitAccusation() {
   verdictTimer = setTimeout(() => {
     isSubmittingVerdict.value = false;
 
-    // Scénario : Claire Delmas avec le Couteau
+    // Scénario : Claire Delmas avec le couteau (provisoire : sera jugé par le serveur)
     if (
       accusation.value.suspectId === 'adjointe' &&
-      accusation.value.weapon === 'Couteau'
+      accusation.value.weapon === 'couteau'
     ) {
       verdict.value = {
         isSolved: true,
@@ -249,27 +263,50 @@ function reopenCase() {
             </div>
           </div>
 
+          <!-- Image de la scène (repli sur un texte si elle ne charge pas) -->
           <div
-            class="bg-[#12100e] rounded min-h-[240px] sm:min-h-[480px] flex items-center justify-center p-6 sm:p-10 border-2 border-[#4a3e2e]"
+            class="bg-[#12100e] rounded border-2 border-[#4a3e2e] overflow-hidden"
           >
-            <div class="text-[#d1b88a] text-center max-w-[520px]">
-              <p class="text-lg mb-3">[ Image de la scène ]</p>
-              <p class="text-sm leading-relaxed opacity-90">
-                Bureau du PDG : grand bureau en bois avec un tiroir, porte des
-                archives au fond, fenêtre sur la ville la nuit.
-              </p>
+            <img
+              v-if="!imageFailed"
+              :src="scene.imageUrl"
+              :alt="scene.alt"
+              class="w-full h-auto max-h-[480px] object-contain mx-auto"
+              @error="imageFailed = true"
+            />
+            <div
+              v-else
+              class="min-h-[240px] sm:min-h-[480px] flex items-center justify-center p-6 sm:p-10"
+            >
+              <div class="text-[#d1b88a] text-center max-w-[520px]">
+                <p class="text-lg mb-3">[ Image de la scène ]</p>
+                <p class="text-sm leading-relaxed opacity-90">
+                  {{ scene.alt }}
+                </p>
+              </div>
             </div>
           </div>
 
           <div class="mt-6">
             <h3 class="text-base font-normal mb-3">Scellés & Pièces saisies</h3>
             <div class="flex gap-3 flex-wrap">
+              <p
+                v-if="scelles.length === 0"
+                class="text-xs text-[#574b3a] py-1.5"
+              >
+                Aucune pièce saisie pour le moment.
+              </p>
+
               <label
                 v-for="item in scelles"
                 :key="item.id"
                 class="bg-white rounded-full py-1.5 px-4 flex items-center gap-2 text-xs font-bold cursor-pointer shadow-sm focus-within:ring-2 focus-within:ring-noir"
               >
-                <input type="checkbox" v-model="item.checked" class="sr-only" />
+                <input
+                  type="checkbox"
+                  v-model="item.checked"
+                  class="sr-only"
+                />
                 <span
                   class="w-3 h-3 border border-[#222] rounded-full inline-block"
                   :class="{ 'bg-[#222]': item.checked }"
@@ -331,6 +368,7 @@ function reopenCase() {
                   id="declaration"
                   type="text"
                   v-model="declaration"
+                  maxlength="500"
                   placeholder="J'examine l'armoire..."
                   :disabled="isLoading"
                   @keyup.enter="submitDeclaration"
@@ -400,15 +438,20 @@ function reopenCase() {
                       id="accusation-weapon"
                       v-model="accusation.weapon"
                       required
-                      class="bg-[#f3eedf] border border-[#73644f] p-2.5 text-sm outline-none rounded-sm"
+                      :disabled="scelles.length === 0"
+                      class="bg-[#f3eedf] border border-[#73644f] p-2.5 text-sm outline-none rounded-sm disabled:opacity-60"
                     >
                       <option value="" disabled>
-                        Associez un scellé découvert sur les lieux...
+                        {{
+                          scelles.length
+                            ? 'Associez un scellé découvert sur les lieux...'
+                            : "Aucune pièce saisie : poursuivez l'enquête."
+                        }}
                       </option>
                       <option
                         v-for="item in scelles"
                         :key="item.id"
-                        :value="item.label"
+                        :value="item.id"
                       >
                         {{ item.label }}
                       </option>
@@ -433,7 +476,7 @@ function reopenCase() {
                     <BaseButton
                       type="submit"
                       variant="danger"
-                      :disabled="isSubmittingVerdict"
+                      :disabled="isSubmittingVerdict || scelles.length === 0"
                       class="py-3 px-8 text-sm uppercase tracking-wider"
                     >
                       {{
