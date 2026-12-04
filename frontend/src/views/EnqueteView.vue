@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue';
+import {
+  ref,
+  computed,
+  nextTick,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+} from 'vue';
 import { isAxiosError } from 'axios';
 import { sendDetectiveAction, resetInvestigationMock } from '../services/api';
 import BaseButton from '../components/common/BaseButton.vue';
@@ -27,7 +34,7 @@ interface Seal {
 // Scène affichée (provisoire : sera fournie par l'API quand le backend sera prêt)
 const scene = {
   imageUrl: '/scenes/bureau-pdg.svg',
-  alt: "Bureau du PDG de nuit : grand bureau en bois avec une lampe, un verre et une carafe, un dossier et un téléphone ; porte des archives, bibliothèque, tableau et horloge au mur ; fenêtre sur la ville avec des rideaux ; fauteuil renversé et silhouette à la craie sur le sol.",
+  alt: 'Bureau du PDG de nuit : grand bureau en bois avec une lampe, un verre et une carafe, un dossier et un téléphone ; porte des archives, bibliothèque, tableau et horloge au mur ; fenêtre sur la ville avec des rideaux ; fauteuil renversé et silhouette à la craie sur le sol.',
 };
 const imageFailed = ref(false);
 
@@ -302,11 +309,7 @@ function reopenCase() {
                 :key="item.id"
                 class="bg-white rounded-full py-1.5 px-4 flex items-center gap-2 text-xs font-bold cursor-pointer shadow-sm focus-within:ring-2 focus-within:ring-noir"
               >
-                <input
-                  type="checkbox"
-                  v-model="item.checked"
-                  class="sr-only"
-                />
+                <input type="checkbox" v-model="item.checked" class="sr-only" />
                 <span
                   class="w-3 h-3 border border-[#222] rounded-full inline-block"
                   :class="{ 'bg-[#222]': item.checked }"

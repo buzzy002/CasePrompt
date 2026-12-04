@@ -50,7 +50,7 @@ const routes: RouteRecordRaw[] = [
     path: '/verifier-email',
     name: 'verify-email',
     component: () => import('../views/VerifyEmailView.vue'),
-    meta: { title: 'Vérification de l\'e-mail' },
+    meta: { title: "Vérification de l'e-mail" },
   },
   {
     path: '/:pathMatch(.*)*',

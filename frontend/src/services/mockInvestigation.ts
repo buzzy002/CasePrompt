@@ -43,7 +43,7 @@ export async function mockDetectiveAction(
   // Fenêtre / rideaux -> couteau
   if (/fen[eê]tre|rideau/.test(text) && search) {
     if (found.has('couteau')) {
-      return { narrative: 'Il ne reste rien d\'autre derrière le rideau.' };
+      return { narrative: "Il ne reste rien d'autre derrière le rideau." };
     }
     found.add('couteau');
     return {
@@ -59,7 +59,7 @@ export async function mockDetectiveAction(
     if (/d[eé]fonc|enfonc|casse|force/.test(text)) {
       return {
         narrative:
-          'Vous prenez votre élan... mais votre cheville vous lâche avant l\'impact. La porte n\'a même pas tremblé.',
+          "Vous prenez votre élan... mais votre cheville vous lâche avant l'impact. La porte n'a même pas tremblé.",
       };
     }
     if (/\bcl[eé]s?(?![a-zà-ÿ])|ouvr|d[eé]verrouill/.test(text)) {
@@ -70,15 +70,16 @@ export async function mockDetectiveAction(
       }
       if (found.has('releve')) {
         return {
-          narrative: 'Les archives sont déjà vidées de ce qui vous intéressait.',
+          narrative:
+            'Les archives sont déjà vidées de ce qui vous intéressait.',
         };
       }
       found.add('releve');
       return {
         narrative:
-          'La clé tourne. Dans un classeur, un relevé d\'appels de la nuit du crime.',
-        loot: 'Saisi : un relevé d\'appels.',
-        clues: [{ id: 'releve', label: 'Relevé d\'appels' }],
+          "La clé tourne. Dans un classeur, un relevé d'appels de la nuit du crime.",
+        loot: "Saisi : un relevé d'appels.",
+        clues: [{ id: 'releve', label: "Relevé d'appels" }],
       };
     }
     return { narrative: 'La porte des archives est fermée à clé.' };
