@@ -81,7 +81,7 @@ async function createCase() {
       resolutionTone: 'Stern',
       actions: {
         create: {
-          code: 'search-desk',
+          code: 'search_desk',
           description: 'Search the desk',
           result: 'A letter',
         },
@@ -284,7 +284,7 @@ describe('Data model (chapter 4)', () => {
       prisma.action.create({
         data: {
           caseId: kase.id,
-          code: 'search-desk',
+          code: 'search_desk',
           description: 'Again',
           result: 'Again',
         },

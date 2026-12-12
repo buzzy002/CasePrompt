@@ -8,14 +8,24 @@ import { PrismaClient } from '../generated/prisma/client.js';
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
     super({
-      // DATABASE_URL is a secret from the environment (SEC-004), not a tunable
-      // constant of section 0.1. TODO(A1): read it from the config module, which
-      // will also refuse to start when it is missing.
-      adapter: new PrismaPg({ connectionString: process.env['DATABASE_URL'] }),
+      adapter: new PrismaPg({ connectionString: requireDatabaseUrl() }),
     });
   }
 
   async onModuleDestroy() {
     await this.$disconnect();
   }
+}
+
+// SEC-004: DATABASE_URL is a secret from the environment, required in every
+// environment; the API refuses to start without it. It is not a tunable constant
+// of section 0.1. TODO(A1): move this check into the config module.
+function requireDatabaseUrl(): string {
+  const url = process.env['DATABASE_URL']?.trim();
+  if (!url) {
+    throw new Error(
+      'DATABASE_URL is missing: set it in the environment (see api/.env.example).',
+    );
+  }
+  return url;
 }

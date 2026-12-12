@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: caseprompt
     ports:
-      - '5432:5432'
+      # Bound to this machine only: the dev credentials are weak.
+      - '127.0.0.1:5432:5432'
     volumes:
       - caseprompt-db:/var/lib/postgresql/data
     healthcheck:
