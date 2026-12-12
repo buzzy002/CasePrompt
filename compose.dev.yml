@@ -1,0 +1,22 @@
+# Local development database only. Production runs from deploy/ (OPS-032, OPS-037).
+# Start it with: docker compose -f compose.dev.yml up -d
+# Its URL is the DATABASE_URL of api/.env.example.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: caseprompt
+    ports:
+      - '5432:5432'
+    volumes:
+      - caseprompt-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U admin -d caseprompt']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caseprompt-db:
