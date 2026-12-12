@@ -1,0 +1,11 @@
+{
+  "model": "claude-opus-5-5",
+  "date": "2026-12-12T11:13:06.585Z",
+  "changesSha256": "d6204151dbb59f04b19c10976881f428491f56acc6c24a428e02b1c1697b32a3",
+  "specSha256": "2bc63c8c3a8a1ad07370db3cbef9f4d32b890cf97643f1d7cae6f61eb6db8b29",
+  "agentSha256": "edbc9293e8ec0cf00115d906cffa1879b2c2d4147d7cfda0ee57d33a4918da14",
+  "blockers": 0,
+  "missingTests": 0,
+  "warnings": 1,
+  "verdict": "PASS"
+}
