@@ -15,6 +15,17 @@ const FOREIGN_KEY_VIOLATION = 'P2003';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+// DATABASE_URL comes from api/.env; the other required settings get
+// placeholders when unset or empty, since these tests do not use them.
+function testConfig() {
+  const env = currentEnvironment();
+  return loadConfig({
+    ...env,
+    JWT_SECRET: env['JWT_SECRET']?.trim() || 'x'.repeat(32),
+    AI_PROVIDER: env['AI_PROVIDER']?.trim() || 'fake',
+  });
+}
+
 let prisma: PrismaService;
 
 // Rows created by the current test, removed in afterEach.
@@ -27,13 +38,7 @@ beforeAll(async () => {
     imports: [
       // DATABASE_URL comes from api/.env; the other required settings are
       // placeholders, unused by these tests.
-      ConfigModule.forRoot(
-        loadConfig({
-          JWT_SECRET: 'x'.repeat(32),
-          AI_PROVIDER: 'fake',
-          ...currentEnvironment(),
-        }),
-      ),
+      ConfigModule.forRoot(testConfig()),
       PrismaModule,
     ],
   }).compile();
