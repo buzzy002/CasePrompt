@@ -1,6 +1,6 @@
 # Case Prompt — Specification
 
-> Version 1.11 · 7 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
+> Version 1.12 · 12 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
 > This file is normative. Code is reviewed against it, rule by rule.
 
 ## 0. Conventions
@@ -947,7 +947,7 @@ As an estimate for pricing, not a rule: a game makes about `action_limit` + `RES
 - **SEC-001** The API runs behind exactly one reverse proxy, which terminates HTTPS. Express's `trust proxy` is set to `1`, never `true`: with `true`, a client could invent its own `X-Forwarded-For` and escape the rate limits of API-012. The proxy MUST set `X-Forwarded-For`.
 - **SEC-002** In production, the site is served only over HTTPS; HTTP requests are redirected to HTTPS by the proxy.
 - **SEC-003** CORS allows only the origin in `FRONT_URL`.
-- **SEC-004** Every secret (`JWT_SECRET`, `OPENROUTER_API_KEY`, `DATABASE_URL`, `DISCOUNT_CODES`) comes from the environment. Required in every environment: `JWT_SECRET`, `DATABASE_URL`, `AI_PROVIDER`; required when `AI_PROVIDER=openrouter`: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`; required in production: `FRONT_URL`. `.env` is never committed; `api/.env.example` lists every variable the API reads, with a comment and no real value. The API refuses to start when a required one is missing (as `JWT_SECRET` already does, and AI-001).
+- **SEC-004** Every secret (`JWT_SECRET`, `OPENROUTER_API_KEY`, `DATABASE_URL`, `DISCOUNT_CODES`) comes from the environment. Required in every environment: `JWT_SECRET`, `DATABASE_URL`, `AI_PROVIDER`; required when `AI_PROVIDER=openrouter`: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`; required in production: `FRONT_URL`. `.env` is never committed; `api/.env.example` lists every variable the API reads, with a comment and no production value. A local development default (such as the dev Compose `DATABASE_URL`) is allowed, with a comment saying it is for development only. The API refuses to start when a required one is missing (as `JWT_SECRET` already does, and AI-001).
 - **SEC-005** Passwords are hashed with the `PasswordHasher` of `@nestjs/authentication`, never stored or logged in clear. The hashing algorithm is the library's default (a slow hash), never replaced by a fast one. When the email is unknown, login still verifies the password against a dummy hash, so the response time does not reveal which emails have an account.
 - **SEC-006** Access tokens last at most one day. There are no refresh tokens: when a token expires, the player logs in again.
 - **SEC-007** Authorization denies by default: every route declares who may call it, with `@Public()` (anyone, no token), `@Can.Anyone()` (any signed-in user) or `@Can(Policy, 'ability')` (a policy method that decides, e.g. administrators only). A route without a declaration is refused.
@@ -982,6 +982,7 @@ As an estimate for pricing, not a rule: a game makes about `action_limit` + `RES
 - `GET /api` ("hello") on `feat/auth` is replaced by `GET /api/health` (OPS-034).
 - No real payment: a checkout page with 100 % discount codes, and administrators (OPS-005 to OPS-007).
 - New check in CI: a committed spec review, fresh and clean, for every Pull Request that changes code (OPS-038, OPS-031). It follows the same idea as the trap-test check (AI-072). Pull Requests that only change case files are exempt, because `case:check` covers them (CASE-032).
+- SEC-004 allows local development defaults in `api/.env.example` (version 1.12), so `cp .env.example .env` works for local development.
 
 ---
 

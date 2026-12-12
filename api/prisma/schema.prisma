@@ -1,0 +1,233 @@
+// DATA-001: this file is the only definition of the database.
+// The models below are those of docs/SPEC.md section 4.2, unchanged.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// The connection URL comes from DATABASE_URL (SEC-004), read in prisma.config.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PLAYER
+  ADMINISTRATOR
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+enum Side {
+  DEFENCE
+  PROSECUTION
+}
+
+enum Phase {
+  INVESTIGATION
+  RESOLUTION
+  FINISHED
+}
+
+enum Outcome {
+  WIN
+  MIXED
+  LOSS
+}
+
+enum AiFailureKind {
+  TIMEOUT
+  UNAVAILABLE
+  CREDIT_EXHAUSTED
+  UNUSABLE
+}
+
+// ---------- Accounts ----------
+
+model User {
+  id               String         @id @default(uuid())
+  email            String         @unique // trimmed and lowercased
+  passwordHash     String
+  role             Role           @default(PLAYER)
+  plan             Plan           @default(FREE)
+  simulatedFailure AiFailureKind? // AI-063; only an administrator may have one
+  createdAt        DateTime       @default(now())
+  games            Game[]
+  aiCalls          AiCall[]
+}
+
+// ---------- Authored content (written only by the loader) ----------
+
+model Case {
+  id                  String   @id // the case file's id, e.g. "ceo-office"
+  active              Boolean  @default(true) // false once retired, CASE-037
+  title               String
+  side                Side
+  actionLimit         Int
+  intro               String
+  truth               String
+  aiGuidance          String
+  sceneImage          String
+  sceneDescription    String
+  sceneDetails        String[]
+  resolutionCharacter String
+  resolutionImage     String
+  resolutionTone      String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  actions             Action[]
+  items               Item[]
+  endings             Ending[]
+  games               Game[]
+}
+
+model Action {
+  id            String       @id @default(uuid())
+  caseId        String
+  case          Case         @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  code          String
+  description   String
+  aiHint        String?
+  result        String
+  requires      Action[]     @relation("ActionRequires")
+  requiredBy    Action[]     @relation("ActionRequires")
+  requiresItems Item[]       @relation("ActionRequiresItems")
+  helpedBy      Item[]       @relation("ActionHelpedBy")
+  gives         Item[]       @relation("ActionGives")
+  doneIn        GameAction[]
+  triggeredIn   Turn[]
+
+  @@unique([caseId, code])
+}
+
+model Item {
+  id                String     @id @default(uuid())
+  caseId            String
+  case              Case       @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  code              String
+  name              String
+  evidence          Boolean    @default(false)
+  meaning           String?    // required by the loader when evidence is true
+  requiredByActions Action[]   @relation("ActionRequiresItems")
+  helpsActions      Action[]   @relation("ActionHelpedBy")
+  givenBy           Action[]   @relation("ActionGives")
+  requiredByEndings Ending[]   @relation("EndingRequiresItems")
+  ownedIn           GameItem[]
+
+  @@unique([caseId, code])
+}
+
+model Ending {
+  id            String  @id @default(uuid())
+  caseId        String
+  case          Case    @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  code          String
+  outcome       Outcome
+  aiHint        String
+  text          String
+  requiresItems Item[]  @relation("EndingRequiresItems")
+  reachedIn     Game[]
+
+  @@unique([caseId, code])
+}
+
+// ---------- Play ----------
+
+model Game {
+  id                  String       @id @default(uuid())
+  userId              String
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId              String
+  case                Case         @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  phase               Phase        @default(INVESTIGATION)
+  actionsLeft         Int
+  resolutionTurnsLeft Int
+  unusableAnswers     Int          @default(0)
+  endingId            String?
+  ending              Ending?      @relation(fields: [endingId], references: [id], onDelete: Restrict)
+  turnStartedAt       DateTime?    // turn lock, DATA-009
+  startedAt           DateTime     @default(now())
+  finishedAt          DateTime?
+  done                GameAction[]
+  items               GameItem[]
+  conditions          Condition[]
+  turns               Turn[]
+  aiCalls             AiCall[]
+
+  @@index([userId, startedAt]) // games per player per period (quota, chapter 6)
+}
+
+model GameAction {
+  gameId   String
+  game     Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  actionId String
+  action   Action   @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  doneAt   DateTime @default(now())
+
+  @@id([gameId, actionId])
+}
+
+model GameItem {
+  gameId   String
+  game     Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  gainedAt DateTime @default(now())
+
+  @@id([gameId, itemId])
+}
+
+model Condition {
+  id        String   @id @default(uuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  text      String
+  position  Int      // order of the list, DATA-020
+  createdAt DateTime @default(now())
+
+  @@unique([gameId, text])
+  @@unique([gameId, position])
+}
+
+model Turn {
+  id         String   @id @default(uuid())
+  gameId     String
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  number     Int
+  phase      Phase    // INVESTIGATION or RESOLUTION, never FINISHED
+  playerText String
+  narration  String
+  actionId   String?
+  action     Action?  @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+
+  @@unique([gameId, number])
+}
+
+// ---------- Call log (O4, chapter 6) ----------
+
+model AiCall {
+  id          String         @id @default(uuid())
+  createdAt   DateTime       @default(now())
+  userId      String?
+  user        User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  gameId      String?
+  game        Game?          @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  phase       Phase
+  model       String
+  tokensIn    Int?
+  tokensOut   Int?
+  costUsd     Decimal?       @db.Decimal(12, 8) // as reported by OpenRouter
+  costEur     Decimal?       @db.Decimal(12, 8) // costUsd × USD_TO_EUR_RATE at write time
+  durationMs  Int
+  success     Boolean
+  failureKind AiFailureKind? // null when success is true
+  httpStatus  Int?           // provider status, for AI-050
+  simulated   Boolean        @default(false) // AI-063
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
