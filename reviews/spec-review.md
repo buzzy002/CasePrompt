@@ -1,97 +1,115 @@
-Branch feat/b1-db-models compared as `origin/main...HEAD`, 17 files reviewed (`reviews/` left out). No uncommitted changes.
-
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
-
-### .gitignore
-
-- SEC-004 OK: `.env` and `.env.*` stay ignored with `!.env.example` kept, and the generated Prisma client is ignored, not committed (.gitignore:9-15).
+Branch feat/a1-api-skeleton compared as `origin/main...HEAD`: 22 files reviewed (reviews/ left out). There are no uncommitted changes.
 
 ### api/.env.example
 
-- SEC-004 OK: the file lists every variable the API reads now (`PORT` from main.ts, `DATABASE_URL` from prisma.service.ts and prisma.config.ts), each with a comment (.env.example:4-12).
-- SEC-004 OK: the `DATABASE_URL` value is the local default from compose.dev.yml, and the comments say it is for development only, as v1.12 allows (.env.example:9-12).
-- Section 0 / 0.1 OK: the comments are in English and no constant from 0.1 appears.
+- SEC-004 OK: lists every variable the API reads (secrets, deployment settings and all 17 constants), each with a comment and no production value. The only filled values are DATABASE_URL and AI_PROVIDER, each marked dev only (.env.example:21-26).
+- AI-001 OK: AI_PROVIDER, OPENROUTER_API_KEY and OPENROUTER_MODEL are listed with their requirement, and the key is left empty (.env.example:24-32).
+- Section 0.1 OK: every constant is present with its spec default stated, and empty values fall back to the default (.env.example:38-73).
 
 ### api/package-lock.json
 
-No rule applies.
+- No rule applies.
 
 ### api/package.json
 
-- DATA-001 OK: `db:migrate` / `db:deploy` run Prisma Migrate on `prisma/schema.prisma`, and `prebuild` regenerates the client from it (package.json:10, 24-25).
-- OPS-033 WARNING: the `prisma` CLI is only a devDependency, so a production image installed with `--omit=dev` could not run `prisma migrate deploy` (or load prisma.config.ts) at startup; the deploy step should keep it available (package.json:49).
+- No rule applies.
 
-### api/prisma.config.ts
+### api/src/app.controller.spec.ts
 
-- SEC-004 OK: the CLI reads `DATABASE_URL` only from the environment (dotenv loads it), and the URL is not hard-coded (prisma.config.ts:1, 11-13).
-- DATA-001 OK: the config points to `prisma/schema.prisma` as the single schema and to `prisma/migrations` (prisma.config.ts:7-10).
+- No rule applies.
 
-### api/prisma/migrations/20261212192017_init/migration.sql
+### api/src/app.controller.ts
 
-- DATA-001 OK: the migration ships in the same PR as the schema, and its tables, enums, unique indexes and foreign keys match schema.prisma (migration.sql:1-329).
-- DATA-006 OK: `Game.userId` and the `gameId` foreign keys of GameAction, GameItem, Condition and Turn are `ON DELETE CASCADE`, and `AiCall.userId` / `AiCall.gameId` are `ON DELETE SET NULL` (migration.sql:266, 275-299).
-- DATA-007 OK: `GameAction.actionId`, `GameItem.itemId`, `Turn.actionId` and `Game.endingId` are `ON DELETE RESTRICT` (migration.sql:272, 278, 284, 293).
-- DATA-008 OK: `costUsd` and `costEur` are `DECIMAL(12,8)`, not floating point (migration.sql:160-161).
-
-### api/prisma/migrations/migration_lock.toml
-
-- DATA-001 OK: the generated lock file of Prisma Migrate is committed with the migration (migration_lock.toml:1-3).
-
-### api/prisma/schema.prisma
-
-- 4.2 OK: compared field by field against 4.2, every enum, model name, field name, type, optionality, default, relation name and `onDelete` is identical; the only additions are the generator/datasource blocks, which 4.2 leaves open (schema.prisma:14-233).
-- DATA-002 OK: every enum value is in capitals (schema.prisma:14-46).
-- DATA-003 OK: ids are `@default(uuid())`, except `Case.id` (file id) and the composite keys of GameAction / GameItem, and `code` is `@@unique([caseId, code])` on Action, Item and Ending (schema.prisma:64-135, 170, 180).
-- DATA-004 OK: `done`, `items` and `conditions` map to GameAction, GameItem and Condition (with `position`), and every other state field is a Game column (schema.prisma:139-193).
-- DATA-006 OK: the user→game, game→child and AiCall `SetNull` delete behaviours are as specified (schema.prisma:142, 165, 175, 186, 198, 216, 218).
-- DATA-007 OK: the four references to case content held by a game are `onDelete: Restrict` (schema.prisma:150, 167, 177, 204).
-- DATA-008 OK: money fields are `Decimal @db.Decimal(12, 8)` (schema.prisma:223-224).
-- DATA-009 OK (schema part): `Game.turnStartedAt DateTime?` exists for the turn lock; no engine claims it yet (schema.prisma:151).
-- DATA-005, DATA-020 to DATA-024, OPS-003: not applicable yet; no engine, loader or game-creation code exists, so there is nothing to block and no test is due.
+- No rule applies (removing the default `GET /api` "hello" route matches the 6.6 note that it is replaced by `GET /api/health`).
 
 ### api/src/app.module.ts
 
-- Section 0 OK: PrismaModule is imported with an ESM `.js` relative path, and nothing else changes (app.module.ts:4, 7).
+- API-010 / API-011 OK: AllExceptionsFilter is registered globally as APP_FILTER (app.module.ts:17).
+- API-003 OK: the Zod ValidationPipe is registered globally as APP_PIPE (app.module.ts:19).
+- Section 0.1 OK: the parsed AppConfig is provided through ConfigModule.forRoot (app.module.ts:14).
+
+### api/src/app.service.ts
+
+- No rule applies.
+
+### api/src/app.setup.ts
+
+- API-001 OK: global prefix `api` (app.setup.ts:19).
+- SEC-001 OK: `trust proxy` is set to 1, never true (app.setup.ts:22).
+- SEC-003 OK: CORS origin is FRONT_URL from the config, or none when it is unset (app.setup.ts:24).
+- API-003 OK: the only body parser is JSON with a 16 kB limit (app.setup.ts:7, 26), and paths outside the prefix get 404 NOT_FOUND in the API-010 shape (app.setup.ts:32-38).
+
+### api/src/common/errors.spec.ts
+
+- API-010 / API-011 OK: the tests check the exact code-to-status table, that `details` appears only for VALIDATION_FAILED, and that unknown errors map to INTERNAL_ERROR with no internal message (errors.spec.ts:6-116).
+
+### api/src/common/errors.ts
+
+- API-011 OK: ERROR_STATUS holds exactly the 20 codes of 5.2 with their HTTP statuses (errors.ts:7-28).
+- API-010 OK: the body is `{ statusCode, code, message }`, with `details` only for VALIDATION_FAILED (errors.ts:56-75).
+
+### api/src/common/http-exception.filter.ts
+
+- API-010 OK: every caught error is sent through toErrorBody in the API-010 shape (http-exception.filter.ts:89-101).
+- API-011 OK: framework HttpExceptions map only to codes of 5.2, and anything else is 500 INTERNAL_ERROR with a fixed message and no stack (http-exception.filter.ts:44-81).
+- API-003 OK: malformed JSON and bodies over 16 kB give 400 VALIDATION_FAILED (http-exception.filter.ts:12-37, 63-69).
+- API-005 WARNING: a URIError (bad percent-encoding in a URL parameter) always gives 400 VALIDATION_FAILED, and the global pipe also gives 400 for any parameter that fails its schema. Express only decodes route parameters, and every URL parameter in the spec is an id (`:gameId`, `:caseId`, `:userId`, `:fileName`), which must give 404 NOT_FOUND. No id route exists yet, but the step that adds them must override this; the e2e test currently enshrines the 400 (http-exception.filter.ts:36, 63).
+- PRIV-001 / AI-051 WARNING: for INTERNAL_ERROR the filter logs the full message and stack of any error. Prisma and other library errors can embed query arguments (player texts, prompts) in their messages, and those would then reach the server log (http-exception.filter.ts:93-95).
+- API-003 WARNING: FRAMEWORK_CODES has no entry for 400, so a Nest BadRequestException thrown outside the custom pipe (a built-in pipe used by a later step) would become 500 INTERNAL_ERROR instead of 400 VALIDATION_FAILED (http-exception.filter.ts:44-49).
+
+### api/src/common/text.spec.ts
+
+- Section 0 OK: the tests check code-point counting, trimming before measuring, and untrimmed passwords (text.spec.ts:4-34).
+
+### api/src/common/text.ts
+
+- Section 0 OK: lengths use `[...text].length` after trimming, never Zod's `.min()` / `.max()`, and `trim: false` is reserved for passwords (text.ts:7-11, 30-49).
+
+### api/src/common/validation.pipe.ts
+
+- API-003 OK: body, query and parameter schemas are validated before the handler, and a failure gives 400 VALIDATION_FAILED with `{ path, message }` details (validation.pipe.ts:21-33, 41-58).
+- API-003 WARNING: the strictness check only inspects a top-level ZodObject. A non-strict object nested inside a strict one, or wrapped (`.optional()`, union, pipe), would silently drop unknown fields instead of rejecting them (validation.pipe.ts:52).
+
+### api/src/config/config.module.ts
+
+- Section 0.1 OK: one global module provides the AppConfig parsed at startup (config.module.ts:8-17).
+
+### api/src/config/config.spec.ts
+
+- Section 0.1 / SEC-004 / AI-001 OK: the tests cover every default, invalid values of each kind, missing required settings, the openrouter requirements, FRONT_URL in production, and error messages that hold no values (config.spec.ts:20-172).
+
+### api/src/config/config.ts
+
+- Section 0.1 OK: all 17 constants have the spec defaults; whole numbers are digits only and at least 1; PLAN_PREMIUM_PRICE and USD_TO_EUR_RATE are positive decimal strings; PLAN_CURRENCY is three capital letters; any invalid value throws ConfigError (config.ts:19-75, 170-180).
+- SEC-004 OK: JWT_SECRET, DATABASE_URL and AI_PROVIDER are always required, FRONT_URL is required in production, empty values count as missing, and problems name the variable, never its value (config.ts:78-123, 149-164).
+- AI-001 / AI-003 OK: an unknown or missing AI_PROVIDER, or openrouter without OPENROUTER_API_KEY / OPENROUTER_MODEL, is refused, and the key never appears in an error message (config.ts:89-114, 159-164).
+- OPS-006 OK: DISCOUNT_CODES is split on commas, each code trimmed, empty entries dropped (config.ts:43-48, 73).
 
 ### api/src/main.ts
 
-- SEC-004 OK: `dotenv/config` is the first import, so `api/.env` fills the environment before any module reads it, and dotenv does not override variables already set in production (main.ts:1-2).
-- SEC-001 WARNING: Express `trust proxy` is still not set to `1`; this gap was already in `main` and the B1 change does not touch it, but it must be set before rate limiting (API-012) or any IP-based logic lands (main.ts:7).
-
-### api/src/prisma/prisma.module.ts
-
-- Section 0 OK: the module is global and exports PrismaService, and its comment is in English (prisma.module.ts:1-10).
+- Section 0.1 / SEC-004 / AI-001 OK: the configuration is loaded before the app is created, and a ConfigError exits with code 1, printing only variable names (main.ts:9-20).
+- Section 0.1 OK: the port comes from the config module (main.ts:29).
 
 ### api/src/prisma/prisma.service.spec.ts
 
-- SEC-004 OK: the tests named after the rule check that construction fails when `DATABASE_URL` is missing, empty or blank, and succeeds without a connection when it is set; they use Vitest `vi.stubEnv` (prisma.service.spec.ts:8-27).
+- SEC-004 OK: the test checks that the service takes DATABASE_URL from the injected config (prisma.service.spec.ts:5-16).
 
 ### api/src/prisma/prisma.service.ts
 
-- SEC-004 OK: `DATABASE_URL` comes only from the environment, and a missing or blank value throws at construction, so the API refuses to start (prisma.service.ts:11, 23-31).
-- AI-003 / SEC-008 analogue OK: the error message names the variable but never includes its value (prisma.service.ts:26-28).
-- 0.1 OK: `DATABASE_URL` is a deployment secret, not a tunable constant from 0.1, so reading it here breaks no rule; the TODO moves it to the config module in A1 (prisma.service.ts:20-22).
-- API-004 / API-010 / API-011: not applicable; no handler or HTTP error response is added.
+- SEC-004 OK: DATABASE_URL now comes from AppConfig, and the old direct read of process.env is removed (prisma.service.ts:12-15).
+
+### api/test/app.e2e-spec.ts
+
+- API-001 / API-003 / API-010 / API-011 / SEC-001 / SEC-003 OK: end-to-end tests cover the prefix, strict body, query and parameter validation, malformed and oversized bodies, unknown routes, the error shape, the hidden internal errors, CORS and trust proxy (app.e2e-spec.ts:109-294).
 
 ### api/test/schema.e2e-spec.ts
 
-- DATA-006 OK: against a real database, deleting a user removes their games, GameAction, GameItem, Condition and Turn rows, keeps case content, and keeps AiCall rows with `userId` / `gameId` null and costs intact (schema.e2e-spec.ts:117-188).
-- DATA-007 OK: deleting an action, item or ending that GameAction, Turn.actionId, GameItem or Game.endingId references fails with P2003, and an unreferenced one can be deleted (schema.e2e-spec.ts:190-272).
-- DATA-003 OK: generated UUIDs, `Case.id` as the given id, and `code` unique per case only are all checked (schema.e2e-spec.ts:274-297).
-- CLAUDE.md test conventions OK: every row uses `randomUUID()` data (a case id that matches the pattern from 2.3, under 50 characters), and cleanup deletes only this test's rows, never truncating (schema.e2e-spec.ts:40-50, 52-108).
+- SEC-004 OK: the database tests now get DATABASE_URL through the config module, with placeholders only for settings they do not use (schema.e2e-spec.ts:18-27, 37-43).
 
-### api/vitest.config.e2e.ts
+### OPS-038
 
-- SEC-004 OK: e2e tests load `api/.env` through `dotenv/config` as a setup file, so `DATABASE_URL` comes from the environment (vitest.config.e2e.ts:9-10).
-
-### compose.dev.yml
-
-- OPS-035 OK: the dev-only PostgreSQL port is bound to `127.0.0.1`, so the weak dev credentials cannot be reached from the network; production stays in `deploy/` (compose.dev.yml:1, 11-13).
-
-### docs/SPEC.md
-
-No rule applies.
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 4, "verdict": "PASS"}
 ```
