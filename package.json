@@ -1,0 +1,12 @@
+{
+  "name": "caseprompt-repo-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Repository scripts (scripts/), such as the spec review record and check (OPS-038).",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.2"
+  }
+}
