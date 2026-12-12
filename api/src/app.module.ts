@@ -1,10 +1,22 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { DynamicModule, Module } from '@nestjs/common';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { AllExceptionsFilter } from './common/http-exception.filter.js';
+import { ValidationPipe } from './common/validation.pipe.js';
+import { AppConfig } from './config/config.js';
+import { ConfigModule } from './config/config.module.js';
 
-@Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  static forRoot(config: AppConfig): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [ConfigModule.forRoot(config)],
+      providers: [
+        // API-010, API-011: one error shape for every response.
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+        // API-003: every body, query and URL parameter is validated.
+        { provide: APP_PIPE, useClass: ValidationPipe },
+      ],
+    };
+  }
+}
