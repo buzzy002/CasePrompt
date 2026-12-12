@@ -1,0 +1,33 @@
+# OPS-038: every Pull Request that changes code carries a fresh, clean spec review.
+# `spec-review` is a required status check (OPS-030), so this workflow runs on every
+# Pull Request, with no paths filter: exempt Pull Requests pass inside review.mjs check.
+name: spec-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  spec-review:
+    name: spec-review
+    runs-on: ubuntu-latest
+    steps:
+      # The head commit of the Pull Request, not GitHub's merge commit: the review hashes
+      # the branch's own changes against the base (scripts/review.mjs).
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+
+      # review.mjs uses only Node built-ins: no npm install needed.
+      - name: Check the spec review
+        run: node scripts/review.mjs check
+        env:
+          REVIEW_BASE: origin/${{ github.base_ref }}
