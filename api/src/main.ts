@@ -1,16 +1,12 @@
+// Loads api/.env into the environment before anything reads it (SEC-004).
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { setUpApp } from './app.setup.js';
-import {
-  AppConfig,
-  ConfigError,
-  loadConfig,
-  loadEnvFile,
-} from './config/config.js';
+import { AppConfig, ConfigError, loadConfig } from './config/config.js';
 
 function readConfig(): AppConfig {
-  loadEnvFile();
   try {
     return loadConfig();
   } catch (error) {

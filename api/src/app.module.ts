@@ -4,13 +4,14 @@ import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { ValidationPipe } from './common/validation.pipe.js';
 import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({})
 export class AppModule {
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config)],
+      imports: [ConfigModule.forRoot(config), PrismaModule],
       providers: [
         // API-010, API-011: one error shape for every response.
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

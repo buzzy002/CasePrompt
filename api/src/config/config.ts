@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
 /**
@@ -199,11 +198,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
 }
 
 /**
- * Loads api/.env into process.env when the file exists (local development).
- * Variables already set in the environment win.
+ * A copy of the current environment, for tests that need a real setting such as
+ * DATABASE_URL (loaded from api/.env by dotenv). Only this file reads process.env.
  */
-export function loadEnvFile(path = '.env'): void {
-  if (existsSync(path)) {
-    process.loadEnvFile(path);
-  }
+export function currentEnvironment(): Env {
+  return { ...process.env };
 }
