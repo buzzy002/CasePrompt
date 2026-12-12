@@ -3,6 +3,12 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { z } from 'zod';
 import { AppException, ValidationDetail } from './errors.js';
 
+/**
+ * API-003: the body schema of a route that takes no body. It accepts an empty
+ * body or `{}`, and rejects unknown fields: `@Body({ schema: emptyBody })`.
+ */
+export const emptyBody = z.strictObject({}).optional();
+
 function pathOf(issue: StandardSchemaV1.Issue): string {
   return (issue.path ?? [])
     .map((segment) =>

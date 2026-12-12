@@ -6,7 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { AppException, ErrorBody } from './errors.js';
+import { AppException, ErrorBody, ErrorCode } from './errors.js';
 
 /** Errors of the JSON body parser: malformed JSON, body over 16 kB… (API-003) */
 const BODY_PARSER_ERRORS = new Set([
@@ -36,6 +36,25 @@ function isMalformedRequest(error: unknown): boolean {
   return isBodyParserError(cause) || cause instanceof URIError;
 }
 
+/**
+ * HttpExceptions thrown by Nest itself (unmatched route, API-003) or by a guard or
+ * throttler of a later step (API-002, API-012), mapped to their code of API-011.
+ * Their own message is not sent: it may hold internal details.
+ */
+const FRAMEWORK_CODES = new Map<number, ErrorCode>([
+  [401, 'UNAUTHENTICATED'],
+  [403, 'FORBIDDEN'],
+  [404, 'NOT_FOUND'],
+  [429, 'TOO_MANY_REQUESTS'],
+]);
+
+const FRAMEWORK_MESSAGES: Partial<Record<ErrorCode, string>> = {
+  UNAUTHENTICATED: 'Authentication is required.',
+  FORBIDDEN: 'This role is not allowed to do this.',
+  NOT_FOUND: 'No route matches this request.',
+  TOO_MANY_REQUESTS: 'Too many requests.',
+};
+
 /** Turns any error into the body of API-010, with a code of API-011. */
 export function toErrorBody(error: unknown): ErrorBody {
   if (error instanceof AppException) {
@@ -49,12 +68,14 @@ export function toErrorBody(error: unknown): ErrorBody {
       [],
     ).toBody();
   }
-  if (error instanceof HttpException && error.getStatus() === 404) {
-    // API-003: a path or method that matches no route.
-    return new AppException(
-      'NOT_FOUND',
-      'No route matches this request.',
-    ).toBody();
+  if (error instanceof HttpException) {
+    const code = FRAMEWORK_CODES.get(error.getStatus());
+    if (code !== undefined) {
+      return new AppException(
+        code,
+        FRAMEWORK_MESSAGES[code] ?? 'Request refused.',
+      ).toBody();
+    }
   }
   // API-011: anything else, with no stack trace or internal message.
   return new AppException('INTERNAL_ERROR', 'Internal server error.').toBody();

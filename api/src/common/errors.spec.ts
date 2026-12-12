@@ -74,6 +74,16 @@ describe('toErrorBody', () => {
     });
   });
 
+  it.each([
+    [401, 'UNAUTHENTICATED'],
+    [403, 'FORBIDDEN'],
+    [429, 'TOO_MANY_REQUESTS'],
+  ])('API-011: a framework HttpException %i gives %s', (status, code) => {
+    const body = toErrorBody(new HttpException('internal text', status));
+    expect(body).toMatchObject({ statusCode: status, code });
+    expect(body.message).not.toContain('internal text');
+  });
+
   it.each(['entity.parse.failed', 'entity.too.large'])(
     'API-003: a body parser error (%s) gives 400 VALIDATION_FAILED',
     (type) => {

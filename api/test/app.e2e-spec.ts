@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
 import { setUpApp } from '../src/app.setup.js';
 import { AppException } from '../src/common/errors.js';
+import { emptyBody } from '../src/common/validation.pipe.js';
 import { text } from '../src/common/text.js';
 import { AppConfig, loadConfig } from '../src/config/config.js';
 
@@ -21,6 +22,7 @@ const FRONT_URL = 'http://localhost:5173';
 
 const bodySchema = z.strictObject({ name: text({ min: 1, max: 5 }) });
 const querySchema = z.strictObject({ page: z.string().regex(/^\d+$/) });
+const bigSchema = z.strictObject({ text: text({ max: 20000 }) });
 const looseSchema = z.object({ name: z.string() });
 
 /** Test-only routes: A1 itself has none. */
@@ -34,7 +36,12 @@ class TestController {
   }
 
   @Post('no-body')
-  noBody() {
+  noBody(@Body({ schema: emptyBody }) _body: unknown) {
+    return { ok: true };
+  }
+
+  @Post('big')
+  big(@Body({ schema: bigSchema }) _body: unknown) {
     return { ok: true };
   }
 
@@ -173,6 +180,14 @@ describe('API skeleton (e2e)', () => {
       .expect(201);
   });
 
+  it('API-003: a route with no body rejects unknown fields', async () => {
+    const res = await request(server())
+      .post('/api/test/no-body')
+      .send({ extra: 1 })
+      .expect(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
   it('API-003: malformed JSON gives 400 VALIDATION_FAILED', async () => {
     const res = await request(server())
       .post('/api/test/body')
@@ -187,8 +202,8 @@ describe('API skeleton (e2e)', () => {
 
   it('API-003: a body over 16 kB gives 400 VALIDATION_FAILED', async () => {
     const res = await request(server())
-      .post('/api/test/no-body')
-      .send({ name: 'a'.repeat(17 * 1024) })
+      .post('/api/test/big')
+      .send({ text: 'a'.repeat(17 * 1024) })
       .expect(400);
     expect(res.body).toMatchObject({
       statusCode: 400,
@@ -198,8 +213,8 @@ describe('API skeleton (e2e)', () => {
 
   it('API-003: a body just under 16 kB is accepted', async () => {
     await request(server())
-      .post('/api/test/no-body')
-      .send({ name: 'a'.repeat(15 * 1024) })
+      .post('/api/test/big')
+      .send({ text: 'a'.repeat(15 * 1024) })
       .expect(201);
   });
 
