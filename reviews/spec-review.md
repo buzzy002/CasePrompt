@@ -1,6 +1,8 @@
 Branch feat/e1-ai-module compared as `origin/main...HEAD`, 8 files reviewed (`reviews/` left out).
 
-### api/.env.example
+No rule applies.
+
+### frontend/public/favicon.svg
 
 - SEC-004 OK: the file lists every variable the API reads today (`PORT`, `DATABASE_URL`, `AI_PROVIDER`), and the new one has a comment (.env.example:14-16).
 - SEC-004 OK: `AI_PROVIDER=fake` is a local default marked "dev only", and no production value appears (.env.example:15-16).
@@ -60,12 +62,25 @@ Branch feat/e1-ai-module compared as `origin/main...HEAD`, 8 files reviewed (`re
 - OPS-011 OK: `durationMs` is a constant 0 because no request is sent to a provider, which keeps the result deterministic (fake.provider.ts:17-24).
 - AI-063: not applicable yet, the administrator's simulated failure belongs to a later step.
 
-### api/src/app.module.ts
+No rule applies (a structural router test; no rule in the spec requires it).
 
 - AI-001 OK: importing `AiModule` in the root module makes the `AI_PROVIDER` check run at every startup (app.module.ts:8).
 - DATA-005, DATA-020 to DATA-024, ENG-001 to ENG-007, OPS-003: not applicable yet, no engine, loader or game-creation code exists in the Pull Request or in `main`, so no test is due.
 - OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
+### frontend/tsconfig.node.json
+
+No rule applies.
+
+### frontend/vite.config.ts
+
+- 0.1 OK: none of the tunable constants of 0.1 is hard-coded (vite.config.ts:5-15).
+- 0.1 WARNING: the dev proxy target hard-codes `http://localhost:3000`, which duplicates the API's `PORT` default (a deployment setting, not a 0.1 constant), so a local `PORT` change silently breaks the dev proxy (vite.config.ts:9).
+
+### Repository checks
+
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 6, "verdict": "PASS"}
 ```

@@ -6,6 +6,6 @@
   "agentSha256": "edbc9293e8ec0cf00115d906cffa1879b2c2d4147d7cfda0ee57d33a4918da14",
   "blockers": 0,
   "missingTests": 0,
-  "warnings": 2,
+  "warnings": 6,
   "verdict": "PASS"
 }
