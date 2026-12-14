@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AppConfig } from '../config/config.js';
 import { AiProvider } from './ai.provider.js';
 import { FakeProvider } from './fake.provider.js';
 
@@ -6,7 +7,8 @@ import { FakeProvider } from './fake.provider.js';
   providers: [
     {
       provide: AiProvider,
-      useFactory: () => createAiProvider(readAiProviderName()),
+      useFactory: (config: AppConfig) => createAiProvider(config.ai.provider),
+      inject: [AppConfig],
     },
   ],
   exports: [AiProvider],
@@ -14,25 +16,15 @@ import { FakeProvider } from './fake.provider.js';
 export class AiModule {}
 
 /**
- * AI-001: chosen once, at startup. A missing or unknown value stops the API: falling back
- * to the fake provider would go unnoticed in production.
+ * AI-001: chosen once, at startup. A missing or unknown AI_PROVIDER never gets here:
+ * loadConfig refuses it.
  */
-function createAiProvider(name: string | undefined): AiProvider {
+function createAiProvider(name: AppConfig['ai']['provider']): AiProvider {
   switch (name) {
     case 'fake':
       return new FakeProvider();
     case 'openrouter':
-      // TODO(E7): OpenRouterProvider, with OPENROUTER_API_KEY and OPENROUTER_MODEL.
+      // TODO(E7): OpenRouterProvider, with config.ai.openRouterApiKey and openRouterModel.
       throw new Error('AI_PROVIDER=openrouter is not implemented, see E7.');
-    default:
-      throw new Error(
-        'AI_PROVIDER is missing or unknown: set it to fake or openrouter (see api/.env.example).',
-      );
   }
-}
-
-// TODO(A1): read it from the config module, the only one allowed to read the environment
-// (section 0.1).
-function readAiProviderName(): string | undefined {
-  return process.env['AI_PROVIDER']?.trim();
 }

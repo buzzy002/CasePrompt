@@ -4,6 +4,8 @@
 // shared tables are never truncated.
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
+import { currentEnvironment, loadConfig } from '../src/config/config.js';
+import { ConfigModule } from '../src/config/config.module.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
@@ -12,6 +14,17 @@ const UNIQUE_VIOLATION = 'P2002';
 const FOREIGN_KEY_VIOLATION = 'P2003';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// DATABASE_URL comes from api/.env; the other required settings get
+// placeholders when unset or empty, since these tests do not use them.
+function testConfig() {
+  const env = currentEnvironment();
+  return loadConfig({
+    ...env,
+    JWT_SECRET: env['JWT_SECRET']?.trim() || 'x'.repeat(32),
+    AI_PROVIDER: env['AI_PROVIDER']?.trim() || 'fake',
+  });
+}
 
 let prisma: PrismaService;
 
@@ -22,7 +35,12 @@ let aiCallIds: string[];
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
-    imports: [PrismaModule],
+    imports: [
+      // DATABASE_URL comes from api/.env; the other required settings are
+      // placeholders, unused by these tests.
+      ConfigModule.forRoot(testConfig()),
+      PrismaModule,
+    ],
   }).compile();
   prisma = moduleRef.get(PrismaService);
 });
