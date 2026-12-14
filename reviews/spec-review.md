@@ -1,96 +1,70 @@
-Branch feat/b1-db-models compared as `origin/main...HEAD`, 17 files reviewed (`reviews/` left out). No uncommitted changes.
-
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
-
-### .gitignore
-
-- SEC-004 OK: `.env` and `.env.*` stay ignored with `!.env.example` kept, and the generated Prisma client is ignored, not committed (.gitignore:9-15).
+Branch feat/e1-ai-module compared as `origin/main...HEAD`, 8 files reviewed (`reviews/` left out).
 
 ### api/.env.example
 
-- SEC-004 OK: the file lists every variable the API reads now (`PORT` from main.ts, `DATABASE_URL` from prisma.service.ts and prisma.config.ts), each with a comment (.env.example:4-12).
-- SEC-004 OK: the `DATABASE_URL` value is the local default from compose.dev.yml, and the comments say it is for development only, as v1.12 allows (.env.example:9-12).
-- Section 0 / 0.1 OK: the comments are in English and no constant from 0.1 appears.
+- SEC-004 OK: the file lists every variable the API reads today (`PORT`, `DATABASE_URL`, `AI_PROVIDER`), and the new one has a comment (.env.example:14-16).
+- SEC-004 OK: `AI_PROVIDER=fake` is a local default marked "dev only", and no production value appears (.env.example:15-16).
+- AI-001 OK: the comment says the variable is required and names the two accepted values (.env.example:14).
+- 0.1 OK: `AI_PROVIDER` is a deployment setting, not a tunable constant, and no 0.1 value is added (.env.example:16).
 
-### api/package-lock.json
+### api/src/ai/ai.errors.ts
 
-No rule applies.
+- AI-002 OK: exactly four concrete errors exist, and each must be built with the usage known so far (ai.errors.ts:9-48).
+- AI-050 OK: the optional `httpStatus` lets the provider's status reach the call log (ai.errors.ts:14-15).
+- AI-003 OK: messages are fixed and the concrete constructors accept no text, so the API key cannot enter an error message (ai.errors.ts:23-48).
+- AI-051 OK: for the same reason, no provider body, prompt or model answer can be carried by these errors (ai.errors.ts:23-48).
+- AI-051 WARNING: `AiUnusableAnswerError` does not carry the answer's length and `AiRequest` has no game id, so when the provider rejects an answer, neither side can write the log line AI-051 describes (game id, kind, status, length) without extending this contract; no logging code exists yet, so no rule is broken today (ai.errors.ts:44-48).
+- API-010 / API-011: not applicable yet, no route or filter maps these errors to HTTP.
 
-### api/package.json
+### api/src/ai/ai.module.spec.ts
 
-- DATA-001 OK: `db:migrate` / `db:deploy` run Prisma Migrate on `prisma/schema.prisma`, and `prebuild` regenerates the client from it (package.json:10, 24-25).
-- OPS-033 WARNING: the `prisma` CLI is only a devDependency, so a production image installed with `--omit=dev` could not run `prisma migrate deploy` (or load prisma.config.ts) at startup; the deploy step should keep it available (package.json:49).
+- AI-001 OK: the tests check that `fake` gives a `FakeProvider`, and that a missing, blank, wrongly cased or unknown value refuses to start (ai.module.spec.ts:14-31).
+- AI-001 OK: `openrouter` is tested as a refusal to start while its provider does not exist (ai.module.spec.ts:33-37).
 
-### api/prisma.config.ts
+### api/src/ai/ai.module.ts
 
-- SEC-004 OK: the CLI reads `DATABASE_URL` only from the environment (dotenv loads it), and the URL is not hard-coded (prisma.config.ts:1, 11-13).
-- DATA-001 OK: the config points to `prisma/schema.prisma` as the single schema and to `prisma/migrations` (prisma.config.ts:7-10).
+- AI-001 OK (fake part): the provider is chosen once by an eager factory, and a missing or unknown `AI_PROVIDER` throws at startup with no fallback to fake (ai.module.ts:5-32).
+- AI-001 OK (openrouter part, not complete): `OpenRouterProvider` does not exist yet, and choosing `openrouter` always stops the server, so a missing key or model can never go unnoticed; the checks on `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` remain due with E7 (ai.module.ts:24-26).
+- AI-001 OK: only the abstract `AiProvider` token is exported, so the engine can depend on it alone (ai.module.ts:8, 12).
+- SEC-004 OK: the value comes from the environment, and the API refuses to start without it (ai.module.ts:27-37).
+- 0.1 OK: `AI_PROVIDER` is not one of the tunable constants of 0.1, so reading it here breaks no rule; the TODO moves it to the config module in A1 (ai.module.ts:34-38).
+- AI-003 OK: the startup messages name the variable but never print its value (ai.module.ts:26-30).
 
-### api/prisma/migrations/20261212192017_init/migration.sql
+### api/src/ai/ai.provider.ts
 
-- DATA-001 OK: the migration ships in the same PR as the schema, and its tables, enums, unique indexes and foreign keys match schema.prisma (migration.sql:1-329).
-- DATA-006 OK: `Game.userId` and the `gameId` foreign keys of GameAction, GameItem, Condition and Turn are `ON DELETE CASCADE`, and `AiCall.userId` / `AiCall.gameId` are `ON DELETE SET NULL` (migration.sql:266, 275-299).
-- DATA-007 OK: `GameAction.actionId`, `GameItem.itemId`, `Turn.actionId` and `Game.endingId` are `ON DELETE RESTRICT` (migration.sql:272, 278, 284, 293).
-- DATA-008 OK: `costUsd` and `costEur` are `DECIMAL(12,8)`, not floating point (migration.sql:160-161).
+- AI-001 OK: `AiProvider` is an abstract class usable as an injection token (ai.provider.ts:39-46).
+- AI-002 OK: the result holds the parsed answer and a usage with `model`, `tokensIn`, `tokensOut`, `costUsd` and `durationMs` (ai.provider.ts:19-33).
+- AI-004 OK: the contract states one attempt and no retry (ai.provider.ts:40-45).
+- AI-041 OK: the request carries the ids allowed this turn and whether null is allowed, which is what a per-turn schema needs (ai.provider.ts:10-13).
+- AI-045 OK: token counts and cost are nullable, and documented as reported by the provider, never estimated (ai.provider.ts:20-25).
+- AI-021 / AI-031 / PRIV-002 OK: the request has no field for an email, user id or game id (ai.provider.ts:4-16).
+- DATA-002 OK: the phase values are in capitals (ai.provider.ts:2).
+- DATA-021: not applicable yet, no code writes `Turn` or `AiCall` rows; `AiPhase` already excludes `FINISHED` (ai.provider.ts:2).
 
-### api/prisma/migrations/migration_lock.toml
+### api/src/ai/fake.provider.spec.ts
 
-- DATA-001 OK: the generated lock file of Prisma Migrate is committed with the migration (migration_lock.toml:1-3).
+- AI-060 OK: the test checks that two identical calls give equal results and that `fetch` is never called (fake.provider.spec.ts:107-116).
+- AI-061 OK: both default answers, the final-turn choice, code-point ordering and the `fake` / 0 / 0 / 0 usage are tested with the literal texts of the spec (fake.provider.spec.ts:49-105).
+- AI-062 OK: queue order, the return to the defaults, unusual JSON answers and the four failures are tested (fake.provider.spec.ts:118-156).
+- AI-002 OK: each of the four errors is checked for its type, name, usage and provider status (fake.provider.spec.ts:159-177).
 
-### api/prisma/schema.prisma
+### api/src/ai/fake.provider.ts
 
-- 4.2 OK: compared field by field against 4.2, every enum, model name, field name, type, optionality, default, relation name and `onDelete` is identical; the only additions are the generator/datasource blocks, which 4.2 leaves open (schema.prisma:14-233).
-- DATA-002 OK: every enum value is in capitals (schema.prisma:14-46).
-- DATA-003 OK: ids are `@default(uuid())`, except `Case.id` (file id) and the composite keys of GameAction / GameItem, and `code` is `@@unique([caseId, code])` on Action, Item and Ending (schema.prisma:64-135, 170, 180).
-- DATA-004 OK: `done`, `items` and `conditions` map to GameAction, GameItem and Condition (with `position`), and every other state field is a Game column (schema.prisma:139-193).
-- DATA-006 OK: the user→game, game→child and AiCall `SetNull` delete behaviours are as specified (schema.prisma:142, 165, 175, 186, 198, 216, 218).
-- DATA-007 OK: the four references to case content held by a game are `onDelete: Restrict` (schema.prisma:150, 167, 177, 204).
-- DATA-008 OK: money fields are `Decimal @db.Decimal(12, 8)` (schema.prisma:223-224).
-- DATA-009 OK (schema part): `Game.turnStartedAt DateTime?` exists for the turn lock; no engine claims it yet (schema.prisma:151).
-- DATA-005, DATA-020 to DATA-024, OPS-003: not applicable yet; no engine, loader or game-creation code exists, so there is nothing to block and no test is due.
+- AI-060 OK: the provider makes no network call and uses no clock or random value (fake.provider.ts:39-48).
+- AI-061 OK: the default answers have the keys of AI-042 and AI-043, and both narrations match the spec word for word (fake.provider.ts:13-15, 51-64).
+- AI-061 OK: on a final turn it picks the first id of a sorted copy; the default sort equals code-point order because ids are ASCII (CASE-011), and CASE-027 guarantees at least one reachable ending (fake.provider.ts:61, 67-69).
+- AI-061 OK: usage is `model: "fake"`, zero tokens and cost 0 (fake.provider.ts:18-24).
+- AI-062 OK: queued answers and failures are consumed in order before the defaults, and a queued `null` is not mistaken for an empty queue (fake.provider.ts:35-47).
+- AI-002 WARNING: a queued answer that does not match the response schema (such as `{}`) is returned as a success, while AI-002 says the provider itself throws `AiUnusableAnswerError` for a schema mismatch; AI-062 ("any JSON, valid or not") and ENG-030 also allow the reading where the engine checks the schema, so no clear break, but the engine must then re-check ENG-030 or a malformed answer would crash it instead of counting as unusable (fake.provider.ts:30-47).
+- AI-004 OK: each call consumes one result, with no retry (fake.provider.ts:39-47).
+- OPS-011 OK: `durationMs` is a constant 0 because no request is sent to a provider, which keeps the result deterministic (fake.provider.ts:17-24).
+- AI-063: not applicable yet, the administrator's simulated failure belongs to a later step.
 
 ### api/src/app.module.ts
 
-- Section 0 OK: PrismaModule is imported with an ESM `.js` relative path, and nothing else changes (app.module.ts:4, 7).
-
-### api/src/main.ts
-
-- SEC-004 OK: `dotenv/config` is the first import, so `api/.env` fills the environment before any module reads it, and dotenv does not override variables already set in production (main.ts:1-2).
-- SEC-001 WARNING: Express `trust proxy` is still not set to `1`; this gap was already in `main` and the B1 change does not touch it, but it must be set before rate limiting (API-012) or any IP-based logic lands (main.ts:7).
-
-### api/src/prisma/prisma.module.ts
-
-- Section 0 OK: the module is global and exports PrismaService, and its comment is in English (prisma.module.ts:1-10).
-
-### api/src/prisma/prisma.service.spec.ts
-
-- SEC-004 OK: the tests named after the rule check that construction fails when `DATABASE_URL` is missing, empty or blank, and succeeds without a connection when it is set; they use Vitest `vi.stubEnv` (prisma.service.spec.ts:8-27).
-
-### api/src/prisma/prisma.service.ts
-
-- SEC-004 OK: `DATABASE_URL` comes only from the environment, and a missing or blank value throws at construction, so the API refuses to start (prisma.service.ts:11, 23-31).
-- AI-003 / SEC-008 analogue OK: the error message names the variable but never includes its value (prisma.service.ts:26-28).
-- 0.1 OK: `DATABASE_URL` is a deployment secret, not a tunable constant from 0.1, so reading it here breaks no rule; the TODO moves it to the config module in A1 (prisma.service.ts:20-22).
-- API-004 / API-010 / API-011: not applicable; no handler or HTTP error response is added.
-
-### api/test/schema.e2e-spec.ts
-
-- DATA-006 OK: against a real database, deleting a user removes their games, GameAction, GameItem, Condition and Turn rows, keeps case content, and keeps AiCall rows with `userId` / `gameId` null and costs intact (schema.e2e-spec.ts:117-188).
-- DATA-007 OK: deleting an action, item or ending that GameAction, Turn.actionId, GameItem or Game.endingId references fails with P2003, and an unreferenced one can be deleted (schema.e2e-spec.ts:190-272).
-- DATA-003 OK: generated UUIDs, `Case.id` as the given id, and `code` unique per case only are all checked (schema.e2e-spec.ts:274-297).
-- CLAUDE.md test conventions OK: every row uses `randomUUID()` data (a case id that matches the pattern from 2.3, under 50 characters), and cleanup deletes only this test's rows, never truncating (schema.e2e-spec.ts:40-50, 52-108).
-
-### api/vitest.config.e2e.ts
-
-- SEC-004 OK: e2e tests load `api/.env` through `dotenv/config` as a setup file, so `DATABASE_URL` comes from the environment (vitest.config.e2e.ts:9-10).
-
-### compose.dev.yml
-
-- OPS-035 OK: the dev-only PostgreSQL port is bound to `127.0.0.1`, so the weak dev credentials cannot be reached from the network; production stays in `deploy/` (compose.dev.yml:1, 11-13).
-
-### docs/SPEC.md
-
-No rule applies.
+- AI-001 OK: importing `AiModule` in the root module makes the `AI_PROVIDER` check run at every startup (app.module.ts:8).
+- DATA-005, DATA-020 to DATA-024, ENG-001 to ENG-007, OPS-003: not applicable yet, no engine, loader or game-creation code exists in the Pull Request or in `main`, so no test is due.
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
 {"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
