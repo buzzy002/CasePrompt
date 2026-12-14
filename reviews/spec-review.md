@@ -1,148 +1,148 @@
-Branch `feat/a1-api-skeleton` compared as `origin/main...HEAD`: 24 files reviewed (`reviews/` left out, no uncommitted changes).
+Compared `origin/main...HEAD` (branch `feat/e2-engine-core`, commit 84b93bf): 13 files reviewed.
 
-Not applicable yet, because the code does not exist in this Pull Request or in `main`: the engine (ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024, OPS-003), accounts and guards (API-002, SEC-005 to SEC-007), rate limits (API-012), and `deploy/`. The application declares no route, so no MISSING TEST applies. This was a static review: I did not run the tests.
+Notes on the review:
+- `git diff HEAD --stat` is empty: there are no uncommitted changes.
+- I read the tests but did not run them. The passing results are the ones stated by the caller.
+- ENG-002 is not reviewed in the code (OPS-037), only the presence of its invariant suite.
+- ENG-053 and the numbering of ENG-055 are not implemented here: `applyInvestigation` documents them as the caller's job (apply-turn.ts:23). The single transaction of 1.3 and ENG-076 is not implemented either. No code stores a Turn yet, so there is no finding. These must be checked in the step that adds storage.
+- OPS-003 and DATA-020 to DATA-024 get no MISSING TEST: this Pull Request adds no code that starts games, or writes `Condition`, `Turn`, `AiCall` or `User` rows.
+- OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
-### api/.env.example
+### api/src/engine/answer.schemas.spec.ts
 
-- SEC-004 OK: every variable read by `config.ts` is listed with a comment, and the only filled values are development defaults marked as such (.env.example:21-26).
-- 0.1 OK: the 17 constants are listed, empty, and the defaults in the comments match the spec table (.env.example:40-73).
-- AI-001 OK: `AI_PROVIDER`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` are documented with the condition that makes them required (.env.example:24-32).
-- AI-003 OK: the API key is empty (.env.example:29).
+- AI-041 OK: the enum of the turn's ids, plus null when allowed, is tested for both phases (answer.schemas.spec.ts:4, :26).
+- AI-042 OK: the four required keys and `additionalProperties: false` are tested (answer.schemas.spec.ts:15).
+- AI-043 OK: the two required keys, and the final turn without null, are tested (answer.schemas.spec.ts:35, :40).
+- ENG-026 OK: the empty available set gives `null` as the only allowed type (answer.schemas.spec.ts:20).
+- Section 0 OK: everything is in English.
 
-### api/package-lock.json
+### api/src/engine/answer.schemas.ts
 
-- No rule applies.
+- AI-041 OK: the JSON Schema is built from the Zod schemas with `action` or `ending` replaced by an enum of the ids passed for the turn (answer.schemas.ts:29).
+- AI-042 OK: a strict object with exactly `action`, `new_condition`, `removed_condition` and `narration`, all required, with the right types (answer.schemas.ts:9).
+- AI-043 OK: a strict object with exactly `ending` and `narration`, and null is left out of the enum when `nullAllowed` is false (answer.schemas.ts:17, :51).
+- ENG-026 OK: an empty list of ids gives `z.null()` (answer.schemas.ts:48).
+- ENG-030 OK: the fixed schema refuses missing keys, unknown keys and wrong types; the JSON parsing itself belongs to the provider (AI-002).
+- Section 0 OK: the conditions and the narration are trimmed before they are measured or compared, and Zod's `.min()` / `.max()` are not used (answer.schemas.ts:11).
 
-### api/package.json
+### api/src/engine/apply-turn.spec.ts
 
-- No rule applies: it only adds `zod` (runtime) and `@standard-schema/spec` (types only).
+- ENG-050 OK: adding to `done` and `items`, and not gaining an owned item again, are tested (apply-turn.spec.ts:15, :24).
+- ENG-051 OK: removal then addition is tested, including the same condition removed and added (apply-turn.spec.ts:36, :47).
+- ENG-052 OK: a turn without an action still uses one `actionsLeft` (apply-turn.spec.ts:58).
+- ENG-054 OK: the move to `RESOLUTION` at 0 is tested (apply-turn.spec.ts:68).
+- ENG-076 OK: a reply with and without an ending is tested (apply-turn.spec.ts:114, :118).
+- DATA-005 OK: tests check that an action and an ending that are not in the case are refused (apply-turn.spec.ts:89, :140).
+- ENG-003 OK: an action whose requirements are not met is refused (apply-turn.spec.ts:95).
+- ENG-007 OK: an ending whose items are not owned is refused (apply-turn.spec.ts:131).
+- ENG-074 OK: a final turn without an ending is refused (apply-turn.spec.ts:144).
 
-### api/src/ai/ai.module.spec.ts
+### api/src/engine/apply-turn.ts
 
-- AI-001 OK: covers `fake` and the startup refusal of `openrouter`; the missing and unknown value cases removed here are covered in `config.spec.ts:91` and `config.spec.ts:111` (ai.module.spec.ts:21).
+- ENG-050 OK: the action is added to `done`, its `gives` are merged by set union, and `itemsGained` holds only the ids not owned before the turn (apply-turn.ts:43).
+- ENG-051 OK: `removed_condition` is filtered out first, then `new_condition` is appended (apply-turn.ts:49).
+- ENG-052 OK: `actionsLeft` decreases by 1 with or without an action (apply-turn.ts:56).
+- ENG-054 OK: `phase` becomes `RESOLUTION` when `actionsLeft` reaches 0 (apply-turn.ts:60).
+- ENG-011 OK: this file moves to `RESOLUTION` only when the counter reaches 0 (apply-turn.ts:60).
+- ENG-012 OK: `FINISHED` is set only in a resolution turn that has an ending (apply-turn.ts:94).
+- ENG-013 OK: both functions throw on a `FINISHED` state, so it stays terminal (apply-turn.ts:29, :78); the HTTP 409 belongs to the route step.
+- ENG-003 OK: the action is looked up in the available set recomputed from the state, not only trusted from the validation (apply-turn.ts:37).
+- ENG-005 OK: each counter only decreases, and only in its own phase (apply-turn.ts:56, :81).
+- ENG-006 OK: `endingId`, `finishedAt` and `phase = FINISHED` are set together (apply-turn.ts:94).
+- ENG-007 OK: the ending must be in the reachable set before it is recorded (apply-turn.ts:88).
+- ENG-074 OK: a null ending on the final turn throws, and the code never picks an ending itself (apply-turn.ts:83).
+- ENG-076 OK: `resolutionTurnsLeft` is decremented, and the ending, phase and `finishedAt` are set when there is an ending (apply-turn.ts:81, :94).
+- DATA-005 OK: actions and endings are resolved only from the game's own `CaseData`, and an unknown id throws (apply-turn.ts:40, :91).
+- AI-051 OK: the error messages are fixed and contain no text from the model (apply-turn.ts:41, :92).
 
-### api/src/ai/ai.module.ts
+### api/src/engine/game-state.spec.ts
 
-- 0.1 OK: the provider name comes from the injected `AppConfig`, and `process.env` is no longer read here (ai.module.ts:10).
-- AI-001 OK: the provider is chosen once at startup with no fallback to `fake`; `openrouter` still stops the server because `OpenRouterProvider` belongs to step E7, unchanged from `main` (ai.module.ts:22-28).
-- AI-003 OK: the startup error contains no key (ai.module.ts:28).
+- ENG-010 OK: every field of a new game is checked, with a resolution limit that is not the default (game-state.spec.ts:18).
+- ENG-024 OK: `done`, `requires` and `requires_items` are each tested (game-state.spec.ts:33, :40, :49).
+- ENG-025 OK: done actions are given apart from the available ones (game-state.spec.ts:65).
+- ENG-026 OK: the empty available set is tested (game-state.spec.ts:71).
+- ENG-071 OK: the always-reachable ending and the unlocking by items are tested (game-state.spec.ts:80, :86).
+- ENG-072 OK: the final turn is tested at 1 and 2 replies left and in the three phases (game-state.spec.ts:95).
 
-### api/src/app.controller.spec.ts (deleted)
+### api/src/engine/game-state.ts
 
-- No rule applies.
+- ENG-010 OK: all the starting values match the rule, with `actionsLeft` from the case (game-state.ts:9).
+- 0.1 OK: the resolution limit is a parameter, not a hard-coded value (game-state.ts:6).
+- ENG-024 OK: the filter is exactly "not in `done`, `requires` ⊆ `done`, `requires_items` ⊆ `items`" (game-state.ts:28).
+- ENG-025 OK: available and done actions come from two separate functions (game-state.ts:24, :37); the prompt content belongs to a later step.
+- ENG-026 OK: the function returns an empty list when nothing is available (game-state.ts:28).
+- ENG-071 OK: the reachable endings are exactly those whose `requiresItems` are all owned, and an empty list always passes (game-state.ts:51).
+- ENG-072 OK: the turn is final in the resolution when `resolutionTurnsLeft === 1` (game-state.ts:58).
 
-### api/src/app.controller.ts (deleted)
+### api/src/engine/invariants.spec.ts
 
-- Chapter 5 introduction OK: the "hello" route, which is not listed in 5.4, is gone.
+- ENG-001 to ENG-007 OK: each violation that `checkInvariants` can report is triggered by a broken state, so the checker itself is proven (invariants.spec.ts:28).
+- ENG-004 OK: the length is tested with emoji, so code points are counted (invariants.spec.ts:46).
+- DATA-005 OK: a foreign ending and a foreign item are both detected (invariants.spec.ts:58, :65).
 
-### api/src/app.module.ts
+### api/src/engine/invariants.ts
 
-- API-010 OK: the exception filter is registered globally (app.module.ts:18).
-- API-003 OK: the validation pipe is registered globally (app.module.ts:20).
-- 0.1 OK: the configuration parsed at startup is provided to every module through `ConfigModule.forRoot` (app.module.ts:15).
+- ENG-001 OK: every id of `done` is looked up in the case, and duplicates are impossible in a `Set` (invariants.ts:30).
+- ENG-003 OK: the actions are replayed in order, against what was done and given before each one (invariants.ts:35).
+- ENG-004 OK: duplicates after trimming, count, and length in code points are checked against the configured limits (invariants.ts:65, :68, :73).
+- ENG-005 OK: negative counters are reported; the "only ever decrease" part is checked in simulation.spec.ts:114.
+- ENG-006 OK: `endingId` and `finishedAt` are each compared with `phase = FINISHED` in both directions (invariants.ts:89, :92).
+- ENG-007 OK: the items of the reached ending must be owned (invariants.ts:99).
+- DATA-005 OK: items and endings outside the case are reported (invariants.ts:46, :98).
+- 0.1 OK: the limits are received as `EngineLimits`, not hard-coded (invariants.ts:14).
 
-### api/src/app.service.ts (deleted)
+### api/src/engine/simulation.spec.ts
 
-- No rule applies.
+- ENG-001 to ENG-007 OK: the invariant suite required by 1.1 exists and runs `checkInvariants` after every simulated answer, valid or refused (simulation.spec.ts:108).
+- ENG-005 OK: each valid turn must use exactly one unit of the counter of its own phase (simulation.spec.ts:114).
+- ENG-030 to ENG-035, ENG-073, ENG-074 OK: the suite requires that each of these refusals happened at least once, and that every ending was reached (simulation.spec.ts:137, :147).
+- ENG-040 OK: a refused answer returns the same state, and the received state is compared with a copy taken before the turn (simulation.spec.ts:82, :109).
 
-### api/src/app.setup.ts
+### api/src/engine/types.ts
 
-- API-001 OK: the global prefix is `api`, and only a JSON parser is registered (app.setup.ts:19, 26).
-- SEC-001 OK: `trust proxy` is `1`, never `true` (app.setup.ts:22).
-- SEC-003 OK: CORS is given only the origin of `FRONT_URL`, and is disabled when it is unset (app.setup.ts:24).
-- API-003 (body limit) OK: JSON bodies are limited to 16 kB, and the filter turns the parser error into 400 `VALIDATION_FAILED` (app.setup.ts:26).
-- API-003 (unknown path) OK: paths outside `/api` also get 404 `NOT_FOUND` in the API-010 shape (app.setup.ts:32).
-- API-007 WARNING: the JSON parser is a global middleware, so it runs before any guard; once guards exist, malformed or oversized JSON sent without a token will get 400 instead of 401, and API-012 will not count it if the rate limit is a guard (app.setup.ts:26).
-- API-003 WARNING: the parser skips any body whose type is not JSON, so a route with no body accepts a `text/plain` body of any size or content as if it were empty; nothing in it is read, but it is not rejected (app.setup.ts:26).
+- DATA-002 OK: `Phase`, `Side` and `Outcome` values are in capitals and match 4.2 (types.ts:6).
+- CASE-035 OK: the engine uses the ids of the case file, never database UUIDs (types.ts:3).
+- 1.1 OK: `GameState` holds every field of the table of 1.1, with matching types (types.ts:61).
+- ENG-061 OK: `CaseData` is documented as secret, and nothing in this Pull Request returns it to a client (types.ts:40).
+- 0.1 OK: `EngineLimits` is picked from the `Constants` type of the configuration module (types.ts:78).
 
-### api/src/common/errors.spec.ts
+### api/src/engine/validate-answer.spec.ts
 
-- API-011 OK: checks the exact list of codes and statuses (errors.spec.ts:6).
-- API-010 OK: checks the body shape, and `details` only for `VALIDATION_FAILED` (errors.spec.ts:31, 44).
+- ENG-030 OK: wrong shapes, missing keys, unknown keys and wrong types are refused (validate-answer.spec.ts:50).
+- ENG-031 OK: ids that were not sent in the turn are refused, including another case or a leading space (validate-answer.spec.ts:72).
+- ENG-026 OK: with no available action, only null is accepted (validate-answer.spec.ts:79).
+- ENG-032 OK: an unknown, wrongly cased or blank removal is refused (validate-answer.spec.ts:88).
+- ENG-033 OK: blank, too long, duplicate and replaced conditions are tested, with lengths in code points (validate-answer.spec.ts:97, :104, :111, :120).
+- ENG-034 OK: one condition too many is refused, and a replacement is accepted (validate-answer.spec.ts:126).
+- ENG-035 OK: blank and too long narrations are refused, with lengths in code points (validate-answer.spec.ts:137, :144).
+- ENG-073 OK: reachable, unreachable and badly shaped answers are tested (validate-answer.spec.ts:161, :168, :174).
+- ENG-074 OK: the final turn requires an ending (validate-answer.spec.ts:192).
 
-### api/src/common/errors.ts
+### api/src/engine/validate-answer.ts
 
-- API-011 OK: the 20 codes and their HTTP statuses match the spec table exactly (errors.ts:7-28).
-- API-010 OK: the body is `statusCode`, `code`, `message`, plus `details` only for `VALIDATION_FAILED` (errors.ts:60, 65).
+- ENG-030 OK: the answer must match the strict investigation schema (validate-answer.ts:37).
+- ENG-031 OK: `action` is compared with the ids passed for this turn, not with the case (validate-answer.ts:43).
+- ENG-032 OK: the trimmed `removed_condition` must equal a current condition, case-sensitive (validate-answer.ts:46).
+- ENG-033 OK: the trimmed `new_condition` is refused when blank, too long, or equal to a condition that remains after the removal (validate-answer.ts:54).
+- ENG-034 OK: the count is checked after the removal and the addition (validate-answer.ts:60).
+- ENG-034 WARNING: the count is checked only when `new_condition` is set, so if `CONDITION_MAX_COUNT` is lowered while a game already holds more conditions, a turn that adds none is accepted above the new cap and ENG-004 does not hold; the spec does not say what should happen to running games in that case, as it does for `RESOLUTION_TURN_LIMIT` in ENG-005 (validate-answer.ts:60).
+- ENG-035 OK: `narration` is 1 to `NARRATION_MAX` characters after trimming, in both phases (validate-answer.ts:64, :94).
+- ENG-073 OK: the schema, the reachable ending ids and the narration are all checked (validate-answer.ts:83, :88, :94).
+- ENG-074 OK: `ending = null` is refused on a final turn (validate-answer.ts:91).
+- AI-051 OK: a refusal carries the rule ID only, never the text of the model (validate-answer.ts:21).
+- Section 0 OK: lengths go through `codePointLength`, on texts already trimmed by the schema (validate-answer.ts:102).
+- 0.1 OK: the limits are passed in by the caller, not hard-coded (validate-answer.ts:33).
 
-### api/src/common/http-exception.filter.ts
+### api/test/fixtures/engine-case.ts
 
-- API-010 OK: every caught error is sent in the spec shape, including errors raised outside the `/api` prefix, because Nest also mounts its error handler at the root (http-exception.filter.ts:85-101).
-- API-011 OK: unknown errors give 500 `INTERNAL_ERROR` with a fixed message, and framework messages are replaced by fixed ones (http-exception.filter.ts:51-56, 81).
-- API-003 OK: malformed JSON and a body over 16 kB give 400 `VALIDATION_FAILED`, and an unmatched route gives 404 `NOT_FOUND` (http-exception.filter.ts:47, 63).
-- SEC-008 OK: request bodies are never logged, and body parser errors are not logged at all (http-exception.filter.ts:91).
-- API-005 WARNING: every `URIError` becomes 400 `VALIDATION_FAILED`, so a future `GET /api/games/%FF` will give 400 where API-005 requires 404 for a malformed id; no id route exists yet (http-exception.filter.ts:36).
-- API-003 WARNING: body parser errors are recognised only by a list of `type` values, and a corrupt compressed body (`Content-Encoding: gzip`) has no `type`, so this client error gives 500 `INTERNAL_ERROR` instead of 400 (http-exception.filter.ts:12-26, 81).
-- PRIV-001 WARNING: the full `error.stack` of any unexpected error is logged, and Prisma validation errors print the query arguments, so player texts, emails or password hashes could reach the server log once queries exist (http-exception.filter.ts:93-95).
+- 0.1 OK: the test limits deliberately differ from the defaults, so a hard-coded limit would be caught (engine-case.ts:98).
+- CASE-020, CASE-021, CASE-023 to CASE-029 OK: the fixture is a valid, winnable case, so the simulation runs on a state the loader could produce (engine-case.ts:35).
+- DATA-002 OK: `side` and `outcome` values are in capitals (engine-case.ts:37, :68).
 
-### api/src/common/text.spec.ts
+## Summary
 
-- Section 0 OK: covers code-point counting, trimming before measuring, and untrimmed passwords (text.spec.ts:4-30).
-
-### api/src/common/text.ts
-
-- Section 0 OK: lengths use `[...text].length`, texts are trimmed before measuring and returned trimmed, and passwords can opt out (text.ts:10, 31-33).
-
-### api/src/common/validation.pipe.ts
-
-- API-003 (validation) OK: a declared schema on a body, query or URL parameter is checked before the handler runs, and a failure gives 400 `VALIDATION_FAILED` (validation.pipe.ts:42-45).
-- API-003 (empty body) OK: `emptyBody` accepts no body or `{}` and rejects unknown fields (validation.pipe.ts:10).
-- API-010 OK: `details` is a list of `{ path, message }` (validation.pipe.ts:24-27).
-- API-003 WARNING: the strictness check covers only a top-level `ZodObject`, so a non-strict object that is nested or wrapped in `.optional()` silently drops unknown fields, and a parameter declared without a schema is passed through unvalidated (validation.pipe.ts:52).
-
-### api/src/config/config.module.ts
-
-- 0.1 OK: one global module provides the parsed `AppConfig` (config.module.ts:8-16).
-
-### api/src/config/config.spec.ts
-
-- 0.1 OK: checks every default, the refused values and the frozen configuration (config.spec.ts:21, 64, 168).
-- SEC-004 OK: checks each required variable, `FRONT_URL` in production, and that error messages never contain a value (config.spec.ts:91, 135, 150).
-- AI-001 OK: checks the missing and unknown provider, and the missing OpenRouter settings (config.spec.ts:91, 111, 117).
-- OPS-006 OK: checks the splitting, trimming and empty list of discount codes (config.spec.ts:176, 187).
-
-### api/src/config/config.ts
-
-- 0.1 (constants) OK: all 17 constants are read here under their spec names with the spec defaults (config.ts:54-75).
-- 0.1 (validation) OK: whole numbers must be at least 1, the price and the rate must be positive decimals kept as strings, and the currency three capital letters (config.ts:19-35, 68-72).
-- 0.1 (startup) OK: an invalid value throws a `ConfigError`, which stops the API (config.ts:178-180).
-- SEC-004 OK: `JWT_SECRET`, `DATABASE_URL` and `AI_PROVIDER` are always required, the OpenRouter settings with `openrouter`, and `FRONT_URL` in production (config.ts:82-122).
-- AI-001 OK: a missing or unknown `AI_PROVIDER` is refused, with no default (config.ts:89-94).
-- AI-003 and SEC-008 OK: error messages give the variable name and a fixed reason, never the value (config.ts:159-164).
-- OPS-006 OK: discount codes are split on commas, trimmed, and empty entries dropped (config.ts:43-48).
-- SEC-003 OK: `FRONT_URL` is reduced to its origin, so a trailing slash or path cannot break the CORS comparison (config.ts:97-100).
-
-### api/src/main.ts
-
-- 0.1 and SEC-004 OK: the configuration is loaded before the application is created, and an invalid one ends the process with exit code 1 (main.ts:9-19, 23).
-- 0.1 OK: the port comes from the config module instead of `process.env.PORT ?? 3000` (main.ts:29).
-- API-003 OK: Nest's default body parser is disabled, so the 16 kB parser is the only one (main.ts:26).
-
-### api/src/prisma/prisma.service.spec.ts
-
-- SEC-004 OK: the service is built from the configuration; the removed missing `DATABASE_URL` cases are covered by `config.spec.ts:91` (prisma.service.spec.ts:5).
-
-### api/src/prisma/prisma.service.ts
-
-- SEC-004 OK: `DATABASE_URL` comes from `AppConfig`, which refuses to start without it (prisma.service.ts:12-14).
-- Chapter 4 OK: PostgreSQL is still accessed only through Prisma (prisma.service.ts:9).
-
-### api/test/app.e2e-spec.ts
-
-- API-001 OK: checks that routes answer under `/api` only (app.e2e-spec.ts:109).
-- API-003 OK: covers unknown fields, missing, malformed and oversized bodies, empty bodies, query strings, parameters and unknown routes (app.e2e-spec.ts:120-233).
-- API-010 and API-011 OK: checks the error shape and that a crash leaks no internal detail (app.e2e-spec.ts:247, 256).
-- SEC-001 and SEC-003 OK: checks `trust proxy` and the allowed origin (app.e2e-spec.ts:275, 292).
-
-### api/test/schema.e2e-spec.ts
-
-- SEC-004 OK: `DATABASE_URL` still comes from the environment, now through `loadConfig` (schema.e2e-spec.ts:20-27).
-- DATA-003, DATA-006 and DATA-007 OK: the database tests are unchanged and still run against a real PostgreSQL (schema.e2e-spec.ts:135-315).
-
-### Repository check
-
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+There are no blockers, no missing tests and 1 warning.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 6, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
 ```
