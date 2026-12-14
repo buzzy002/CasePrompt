@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { useId } from 'vue';
 
-// Attributes (autocomplete, name, minlength...) go on the <input>
+// Attributes (autocomplete, name...) go on the <input>.
+// Do not use the native minlength / maxlength for length limits: they count
+// UTF-16 units on untrimmed text. Lengths are code points after trimming
+// (section 0, API-057): check them in code with [...value.trim()].length
+// (passwords are never trimmed: [...value].length).
 defineOptions({ inheritAttrs: false });
 
 interface Props {
