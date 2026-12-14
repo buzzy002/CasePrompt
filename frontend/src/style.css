@@ -1,0 +1,44 @@
+/* Courier Prime is served by the site itself (Fontsource), not by Google Fonts,
+   so visitors' IP addresses are not sent to a third party (O7). */
+@import '@fontsource/courier-prime/400.css';
+@import '@fontsource/courier-prime/700.css';
+@import '@fontsource/courier-prime/400-italic.css';
+@import 'tailwindcss';
+
+/* Tailwind v4 theme */
+@theme static {
+  --color-bg-dark: #1a1613;
+  --color-noir: #141414;
+  --color-cream: #f4eedb;
+  --color-kraft: #dec594;
+  --color-kraft-dark: #cbb384;
+  --color-paper: #fcfcfc;
+  --color-stamp: #b93b2a;
+  --color-stamp-dark: #932b1e;
+  --color-stamp-light: #cf5a48;
+
+  --font-mono: 'Courier Prime', Courier, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--color-bg-dark);
+  color: var(--color-noir);
+  font-family: var(--font-mono);
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
