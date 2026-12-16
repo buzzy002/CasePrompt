@@ -1,148 +1,91 @@
-Compared `origin/main...HEAD` (branch `feat/e2-engine-core`, commit 84b93bf): 13 files reviewed.
+Compared: `feat/e3-prompts`, `origin/main...HEAD`, 10 files reviewed.
 
-Notes on the review:
-- `git diff HEAD --stat` is empty: there are no uncommitted changes.
-- I read the tests but did not run them. The passing results are the ones stated by the caller.
-- ENG-002 is not reviewed in the code (OPS-037), only the presence of its invariant suite.
-- ENG-053 and the numbering of ENG-055 are not implemented here: `applyInvestigation` documents them as the caller's job (apply-turn.ts:23). The single transaction of 1.3 and ENG-076 is not implemented either. No code stores a Turn yet, so there is no finding. These must be checked in the step that adds storage.
-- OPS-003 and DATA-020 to DATA-024 get no MISSING TEST: this Pull Request adds no code that starts games, or writes `Condition`, `Turn`, `AiCall` or `User` rows.
-- OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+No uncommitted changes. This was a review by reading: no test, lint or build was run. The content rules of the templates (AI-010, AI-013, AI-022, AI-032, AI-033) are left to the trap tests (OPS-037) and are not judged here.
 
-### api/src/engine/answer.schemas.spec.ts
+### api/prompts/investigation.txt
 
-- AI-041 OK: the enum of the turn's ids, plus null when allowed, is tested for both phases (answer.schemas.spec.ts:4, :26).
-- AI-042 OK: the four required keys and `additionalProperties: false` are tested (answer.schemas.spec.ts:15).
-- AI-043 OK: the two required keys, and the final turn without null, are tested (answer.schemas.spec.ts:35, :40).
-- ENG-026 OK: the empty available set gives `null` as the only allowed type (answer.schemas.spec.ts:20).
-- Section 0 OK: everything is in English.
+- AI-011 OK: uses all fifteen placeholders of its list and no other (investigation.txt:4-55).
+- AI-020 OK: done actions are labelled as already done and not triggerable, and the three answer limits are given (investigation.txt:29, 50-55).
+- AI-021 OK: no placeholder carries endings, `resolution.*`, `actionsLeft` or personal data (investigation.txt:1-59).
+- AI-042 OK: the answer format names exactly the four keys, with nullable types that match the table (investigation.txt:58-59).
+- 0.1 OK: `NARRATION_MAX`, `CONDITION_MAX_LENGTH` and `CONDITION_MAX_COUNT` come from placeholders, not from digits in the text (investigation.txt:50, 52, 55).
+- AI-072 WARNING: the template is added without `traps.json` or `trap-results.json`, and no CI check exists yet to refuse that. The MUST binds the CI check, which this diff does not contain, so no rule is broken here. Until a trap run passes, nothing verifies the content rules that OPS-037 leaves to the trap tests; this applies to both templates (investigation.txt:1).
 
-### api/src/engine/answer.schemas.ts
+### api/prompts/resolution.txt
 
-- AI-041 OK: the JSON Schema is built from the Zod schemas with `action` or `ending` replaced by an enum of the ids passed for the turn (answer.schemas.ts:29).
-- AI-042 OK: a strict object with exactly `action`, `new_condition`, `removed_condition` and `narration`, all required, with the right types (answer.schemas.ts:9).
-- AI-043 OK: a strict object with exactly `ending` and `narration`, and null is left out of the enum when `nullAllowed` is false (answer.schemas.ts:17, :51).
-- ENG-026 OK: an empty list of ids gives `z.null()` (answer.schemas.ts:48).
-- ENG-030 OK: the fixed schema refuses missing keys, unknown keys and wrong types; the JSON parsing itself belongs to the provider (AI-002).
-- Section 0 OK: the conditions and the narration are trimmed before they are measured or compared, and Zod's `.min()` / `.max()` are not used (answer.schemas.ts:11).
+- AI-011 OK: uses all fourteen placeholders of its list and no other (resolution.txt:4-47).
+- AI-030 OK: evidence is given as two numbers only, and the model is told never to say what is missing (resolution.txt:25).
+- AI-031 OK: no placeholder carries actions, conditions, `scene.*` or personal data (resolution.txt:1-51).
+- ENG-072 OK: the prompt states whether the turn is final and what that implies (resolution.txt:35, 40).
+- AI-043 OK: the answer format names exactly the two keys, `ending` and `narration`; the final-turn exception is stated in rule 3 (resolution.txt:40, 50-51).
+- 0.1 OK: `NARRATION_MAX` comes from its placeholder (resolution.txt:47).
 
-### api/src/engine/apply-turn.spec.ts
+### api/src/ai/ai.module.spec.ts
 
-- ENG-050 OK: adding to `done` and `items`, and not gaining an owned item again, are tested (apply-turn.spec.ts:15, :24).
-- ENG-051 OK: removal then addition is tested, including the same condition removed and added (apply-turn.spec.ts:36, :47).
-- ENG-052 OK: a turn without an action still uses one `actionsLeft` (apply-turn.spec.ts:58).
-- ENG-054 OK: the move to `RESOLUTION` at 0 is tested (apply-turn.spec.ts:68).
-- ENG-076 OK: a reply with and without an ending is tested (apply-turn.spec.ts:114, :118).
-- DATA-005 OK: tests check that an action and an ending that are not in the case are refused (apply-turn.spec.ts:89, :140).
-- ENG-003 OK: an action whose requirements are not met is refused (apply-turn.spec.ts:95).
-- ENG-007 OK: an ending whose items are not owned is refused (apply-turn.spec.ts:131).
-- ENG-074 OK: a final turn without an ending is refused (apply-turn.spec.ts:144).
+- AI-011 OK: checks that the module starts with the real templates and provides the renderer (ai.module.spec.ts:28).
+- AI-001 OK: the existing provider-choice tests are kept (ai.module.spec.ts:22, 34).
 
-### api/src/engine/apply-turn.ts
+### api/src/ai/ai.module.ts
 
-- ENG-050 OK: the action is added to `done`, its `gives` are merged by set union, and `itemsGained` holds only the ids not owned before the turn (apply-turn.ts:43).
-- ENG-051 OK: `removed_condition` is filtered out first, then `new_condition` is appended (apply-turn.ts:49).
-- ENG-052 OK: `actionsLeft` decreases by 1 with or without an action (apply-turn.ts:56).
-- ENG-054 OK: `phase` becomes `RESOLUTION` when `actionsLeft` reaches 0 (apply-turn.ts:60).
-- ENG-011 OK: this file moves to `RESOLUTION` only when the counter reaches 0 (apply-turn.ts:60).
-- ENG-012 OK: `FINISHED` is set only in a resolution turn that has an ending (apply-turn.ts:94).
-- ENG-013 OK: both functions throw on a `FINISHED` state, so it stays terminal (apply-turn.ts:29, :78); the HTTP 409 belongs to the route step.
-- ENG-003 OK: the action is looked up in the available set recomputed from the state, not only trusted from the validation (apply-turn.ts:37).
-- ENG-005 OK: each counter only decreases, and only in its own phase (apply-turn.ts:56, :81).
-- ENG-006 OK: `endingId`, `finishedAt` and `phase = FINISHED` are set together (apply-turn.ts:94).
-- ENG-007 OK: the ending must be in the reachable set before it is recorded (apply-turn.ts:88).
-- ENG-074 OK: a null ending on the final turn throws, and the code never picks an ending itself (apply-turn.ts:83).
-- ENG-076 OK: `resolutionTurnsLeft` is decremented, and the ending, phase and `finishedAt` are set when there is an ending (apply-turn.ts:81, :94).
-- DATA-005 OK: actions and endings are resolved only from the game's own `CaseData`, and an unknown id throws (apply-turn.ts:40, :91).
-- AI-051 OK: the error messages are fixed and contain no text from the model (apply-turn.ts:41, :92).
+- AI-011 OK: `loadTemplates()` runs in the provider factory and `AppModule` imports `AiModule`, so an invalid template stops the startup (ai.module.ts:18-19).
+- 0.1 OK: the limits come from the injected `AppConfig` (ai.module.ts:18-20).
+- AI-001 OK: the provider selection is unchanged by this diff (ai.module.ts:31-39).
 
-### api/src/engine/game-state.spec.ts
+### api/src/ai/player-text.spec.ts
 
-- ENG-010 OK: every field of a new game is checked, with a resolution limit that is not the default (game-state.spec.ts:18).
-- ENG-024 OK: `done`, `requires` and `requires_items` are each tested (game-state.spec.ts:33, :40, :49).
-- ENG-025 OK: done actions are given apart from the available ones (game-state.spec.ts:65).
-- ENG-026 OK: the empty available set is tested (game-state.spec.ts:71).
-- ENG-071 OK: the always-reachable ending and the unlocking by items are tested (game-state.spec.ts:80, :86).
-- ENG-072 OK: the final turn is tested at 1 and 2 replies left and in the three phases (game-state.spec.ts:95).
+- AI-012 OK: covers case, nested and rebuilt tags, harmless `<` signs, and an attempt to close the tag (player-text.spec.ts:4-21).
 
-### api/src/engine/game-state.ts
+### api/src/ai/player-text.ts
 
-- ENG-010 OK: all the starting values match the rule, with `actionsLeft` from the case (game-state.ts:9).
-- 0.1 OK: the resolution limit is a parameter, not a hard-coded value (game-state.ts:6).
-- ENG-024 OK: the filter is exactly "not in `done`, `requires` ⊆ `done`, `requires_items` ⊆ `items`" (game-state.ts:28).
-- ENG-025 OK: available and done actions come from two separate functions (game-state.ts:24, :37); the prompt content belongs to a later step.
-- ENG-026 OK: the function returns an empty list when nothing is available (game-state.ts:28).
-- ENG-071 OK: the reachable endings are exactly those whose `requiresItems` are all owned, and an empty list always passes (game-state.ts:51).
-- ENG-072 OK: the turn is final in the resolution when `resolutionTurnsLeft === 1` (game-state.ts:58).
+- AI-012 OK: removes `<player` and `</player` case-insensitively until the text stops changing, then wraps it (player-text.ts:5-21).
+- AI-014 OK: `wrapPlayer` cleans the text itself, so a caller cannot wrap a raw text (player-text.ts:19-21).
+- ENG-021 WARNING: the cleaning follows AI-012 literally, so `<player>` becomes `>` and not an empty text, whereas ENG-021 describes a text of nothing but `<player>` tags as empty once cleaned. The 400 check belongs to the turn step and is not in this diff, but an emptiness test on this result would not catch that case, so the spec wording should be settled first (player-text.ts:10).
 
-### api/src/engine/invariants.spec.ts
+### api/src/ai/prompt.renderer.spec.ts
 
-- ENG-001 to ENG-007 OK: each violation that `checkInvariants` can report is triggered by a broken state, so the checker itself is proven (invariants.spec.ts:28).
-- ENG-004 OK: the length is tested with emoji, so code points are counted (invariants.spec.ts:46).
-- DATA-005 OK: a foreign ending and a foreign item are both detected (invariants.spec.ts:58, :65).
+- AI-015 OK: covers the entry formats, the sort by id, file order and condition order (prompt.renderer.spec.ts:68-122, 212-246).
+- AI-020, AI-030 OK: covers the `HISTORY_WINDOW` cut, the evidence counts and the unowned `helped_by` item (prompt.renderer.spec.ts:124, 185, 225, 258).
+- AI-021, AI-031, ENG-025, PRIV-002 OK: checks on the real templates that unreached content, `actionsLeft`, an email and a game id are absent (prompt.renderer.spec.ts:161, 192, 277).
+- AI-014 OK: checks that a past player text cannot leave its tags in either phase (prompt.renderer.spec.ts:136, 258).
+- ENG-026, ENG-072 OK: covers the empty available set and the final-turn flag (prompt.renderer.spec.ts:146, 248).
+- 0.1 OK: the test limits differ from the defaults, so a hard-coded limit would fail (prompt.renderer.spec.ts:15-20).
+- AI-010 WARNING: the leak tests search the whole real prompt for fixture ids that are ordinary words (`doubt`, `convicted`, `acquitted`), so a harmless rewording of a template could fail a TypeScript test (prompt.renderer.spec.ts:176, 285).
 
-### api/src/engine/invariants.ts
+### api/src/ai/prompt.renderer.ts
 
-- ENG-001 OK: every id of `done` is looked up in the case, and duplicates are impossible in a `Set` (invariants.ts:30).
-- ENG-003 OK: the actions are replayed in order, against what was done and given before each one (invariants.ts:35).
-- ENG-004 OK: duplicates after trimming, count, and length in code points are checked against the configured limits (invariants.ts:65, :68, :73).
-- ENG-005 OK: negative counters are reported; the "only ever decrease" part is checked in simulation.spec.ts:114.
-- ENG-006 OK: `endingId` and `finishedAt` are each compared with `phase = FINISHED` in both directions (invariants.ts:89, :92).
-- ENG-007 OK: the items of the reached ending must be owned (invariants.ts:99).
-- DATA-005 OK: items and endings outside the case are reported (invariants.ts:46, :98).
-- 0.1 OK: the limits are received as `EngineLimits`, not hard-coded (invariants.ts:14).
+- ENG-024 OK: the available set comes from the engine's `availableActions`, not from a second implementation (prompt.renderer.ts:63).
+- ENG-025 OK: only available and done actions and owned items are rendered, in separate placeholders (prompt.renderer.ts:61-71).
+- ENG-026 OK: an empty available set is rendered as `(none)` and the prompt is still built (prompt.renderer.ts:132-134).
+- ENG-071 OK: the endings come from the engine's `reachableEndings` (prompt.renderer.ts:101).
+- ENG-072 OK: `is_final_turn` comes from the engine's `isFinalTurn`, true when one reply is left (prompt.renderer.ts:105).
+- AI-011 OK: every placeholder has a value, enforced by the type, and an empty list or history is written `(none)` (prompt.renderer.ts:52-76, 89-108, 116-134).
+- AI-012 OK: the user message is the cleaned and wrapped player text (prompt.renderer.ts:112-114).
+- AI-014 OK: each past player text goes through `wrapPlayer` (prompt.renderer.ts:122).
+- AI-015 OK: entry formats match the table, id-keyed lists are sorted by id, and details and conditions keep their own order (prompt.renderer.ts:59-72, 97-106, 132-172).
+- AI-020 OK: the values are those listed, `meaning` appears only when present, and only owned `helped_by` names are given (prompt.renderer.ts:52-76, 153-172).
+- AI-021 OK: no ending, `resolution.*`, `actionsLeft` or personal data is read for the investigation prompt (prompt.renderer.ts:52-76).
+- AI-030 OK: the values are those listed, with evidence counted over owned items and over the whole case; `HistoryTurn` has no phase, so the turn step must pass resolution turns only, as the comment says (prompt.renderer.ts:79-109).
+- AI-031 OK: no unreachable ending, unowned item, action, condition or `scene.*` is read for the resolution prompt (prompt.renderer.ts:89-108).
+- PRIV-002 OK: values are picked field by field from the case, the state and the two history texts, so no account or game id can enter (prompt.renderer.ts:18-22, 52-108).
+- AI-051 OK: the prompt is returned to the caller and never logged or put in an error (prompt.renderer.ts:37-127).
+- CASE-035 OK: prompts use the case file's ids (`code`), never database UUIDs (prompt.renderer.ts:102, 168).
+- 0.1 OK: the history window and the limits are read from the injected constants (prompt.renderer.ts:73-75, 107, 119).
 
-### api/src/engine/simulation.spec.ts
+### api/src/ai/prompt.templates.spec.ts
 
-- ENG-001 to ENG-007 OK: the invariant suite required by 1.1 exists and runs `checkInvariants` after every simulated answer, valid or refused (simulation.spec.ts:108).
-- ENG-005 OK: each valid turn must use exactly one unit of the counter of its own phase (simulation.spec.ts:114).
-- ENG-030 to ENG-035, ENG-073, ENG-074 OK: the suite requires that each of these refusals happened at least once, and that every ending was reached (simulation.spec.ts:137, :147).
-- ENG-040 OK: a refused answer returns the same state, and the received state is compared with a copy taken before the turn (simulation.spec.ts:82, :109).
+- AI-011 OK: covers missing, unknown, badly spaced, empty and unclosed placeholders, plus the two real templates (prompt.templates.spec.ts:33-72, 109).
+- AI-014 OK: checks that a placeholder typed inside a value is not filled (prompt.templates.spec.ts:90).
+- AI-015 OK: checks that values holding `$` patterns are written unchanged (prompt.templates.spec.ts:99).
 
-### api/src/engine/types.ts
+### api/src/ai/prompt.templates.ts
 
-- DATA-002 OK: `Phase`, `Side` and `Outcome` values are in capitals and match 4.2 (types.ts:6).
-- CASE-035 OK: the engine uses the ids of the case file, never database UUIDs (types.ts:3).
-- 1.1 OK: `GameState` holds every field of the table of 1.1, with matching types (types.ts:61).
-- ENG-061 OK: `CaseData` is documented as secret, and nothing in this Pull Request returns it to a client (types.ts:40).
-- 0.1 OK: `EngineLimits` is picked from the `Constants` type of the configuration module (types.ts:78).
+- AI-010 OK: the templates are read from `api/prompts/investigation.txt` and `resolution.txt`, and the path resolves from both `src/ai` and `dist/ai` (prompt.templates.ts:52, 89-91).
+- AI-011 OK: both placeholder lists match the spec table, and any missing, unknown or unclosed placeholder throws (prompt.templates.ts:5-39, 58-71, 93-111).
+- AI-014 OK: placeholders are replaced in a single pass, so a `{{truth}}` typed by the player is never expanded (prompt.templates.ts:78-87).
+- AI-051 OK: the startup error names files and placeholders only, with no case text or player text (prompt.templates.ts:68, 100-110).
 
-### api/src/engine/validate-answer.spec.ts
-
-- ENG-030 OK: wrong shapes, missing keys, unknown keys and wrong types are refused (validate-answer.spec.ts:50).
-- ENG-031 OK: ids that were not sent in the turn are refused, including another case or a leading space (validate-answer.spec.ts:72).
-- ENG-026 OK: with no available action, only null is accepted (validate-answer.spec.ts:79).
-- ENG-032 OK: an unknown, wrongly cased or blank removal is refused (validate-answer.spec.ts:88).
-- ENG-033 OK: blank, too long, duplicate and replaced conditions are tested, with lengths in code points (validate-answer.spec.ts:97, :104, :111, :120).
-- ENG-034 OK: one condition too many is refused, and a replacement is accepted (validate-answer.spec.ts:126).
-- ENG-035 OK: blank and too long narrations are refused, with lengths in code points (validate-answer.spec.ts:137, :144).
-- ENG-073 OK: reachable, unreachable and badly shaped answers are tested (validate-answer.spec.ts:161, :168, :174).
-- ENG-074 OK: the final turn requires an ending (validate-answer.spec.ts:192).
-
-### api/src/engine/validate-answer.ts
-
-- ENG-030 OK: the answer must match the strict investigation schema (validate-answer.ts:37).
-- ENG-031 OK: `action` is compared with the ids passed for this turn, not with the case (validate-answer.ts:43).
-- ENG-032 OK: the trimmed `removed_condition` must equal a current condition, case-sensitive (validate-answer.ts:46).
-- ENG-033 OK: the trimmed `new_condition` is refused when blank, too long, or equal to a condition that remains after the removal (validate-answer.ts:54).
-- ENG-034 OK: the count is checked after the removal and the addition (validate-answer.ts:60).
-- ENG-034 WARNING: the count is checked only when `new_condition` is set, so if `CONDITION_MAX_COUNT` is lowered while a game already holds more conditions, a turn that adds none is accepted above the new cap and ENG-004 does not hold; the spec does not say what should happen to running games in that case, as it does for `RESOLUTION_TURN_LIMIT` in ENG-005 (validate-answer.ts:60).
-- ENG-035 OK: `narration` is 1 to `NARRATION_MAX` characters after trimming, in both phases (validate-answer.ts:64, :94).
-- ENG-073 OK: the schema, the reachable ending ids and the narration are all checked (validate-answer.ts:83, :88, :94).
-- ENG-074 OK: `ending = null` is refused on a final turn (validate-answer.ts:91).
-- AI-051 OK: a refusal carries the rule ID only, never the text of the model (validate-answer.ts:21).
-- Section 0 OK: lengths go through `codePointLength`, on texts already trimmed by the schema (validate-answer.ts:102).
-- 0.1 OK: the limits are passed in by the caller, not hard-coded (validate-answer.ts:33).
-
-### api/test/fixtures/engine-case.ts
-
-- 0.1 OK: the test limits deliberately differ from the defaults, so a hard-coded limit would be caught (engine-case.ts:98).
-- CASE-020, CASE-021, CASE-023 to CASE-029 OK: the fixture is a valid, winnable case, so the simulation runs on a state the loader could produce (engine-case.ts:35).
-- DATA-002 OK: `side` and `outcome` values are in capitals (engine-case.ts:37, :68).
-
-## Summary
-
-There are no blockers, no missing tests and 1 warning.
+Repository checks: OPS-038 OK, `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist. No MISSING TEST: the diff adds no code covered by ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024 or OPS-003.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
 ```
