@@ -1,40 +1,50 @@
 // Fixed data of the in-memory mock (see endpoints.mock.ts). Invented, and with nothing secret:
 // the mock never holds more than SPEC 5.3 lets the player see (ENG-061).
 
-import type { CallRow, CostsReport } from '../endpoints'
-import type { CaseView, EndingView, ItemView, PlanView, UserView } from '../types'
+import type { CallRow, CostsReport } from '../endpoints.js';
+import type {
+  CaseView,
+  EndingView,
+  ItemView,
+  PlanView,
+  UserView,
+} from '../types.js';
 
 // ---------- Behaviour constants of the mock ----------
+// They stand in for the server's configuration (SPEC 0.1). Screens never import them: they read
+// plans() and GameView.playerTextMax, as with the real API (API-025, API-057).
 
-export const MOCK_LATENCY_MS = 300
-export const MOCK_PLAYER_TEXT_MAX = 500
-export const MOCK_RESOLUTION_TURN_LIMIT = 5
-export const MOCK_TOKEN = 'mock-token'
-export const MOCK_TOKEN_LIFETIME_S = 86400
+export const MOCK_LATENCY_MS = 300;
+export const MOCK_PLAYER_TEXT_MAX = 500;
+export const MOCK_RESOLUTION_TURN_LIMIT = 5;
+export const MOCK_TOKEN = 'mock-token';
+export const MOCK_TOKEN_LIFETIME_S = 86400;
 
 // The only discount code the mock accepts (compared trimmed and ignoring case, OPS-006).
-export const MOCK_DISCOUNT_CODE = 'SCHOOL'
+export const MOCK_DISCOUNT_CODE = 'SCHOOL';
 // The only password the mock refuses, at login and at account deletion, to test INVALID_CREDENTIALS.
-export const MOCK_REFUSED_PASSWORD = 'wrong'
+export const MOCK_REFUSED_PASSWORD = 'wrong';
 
 // A turn whose text is exactly this fails with AI_UNAVAILABLE (to test errors).
-export const FAIL_TRIGGER = 'fail'
+export const FAIL_TRIGGER = 'fail';
 // A turn whose text contains this triggers the drawer action.
-export const DRAWER_TRIGGER = 'search the drawer'
+export const DRAWER_TRIGGER = 'search the drawer';
 
 // ---------- Texts (AI-061 for the defaults) ----------
 
-export const SILENT_NARRATION = 'You look around in silence. Nothing seems to have moved.'
-export const JUDGE_NARRATION = 'The judge listens without a word.'
-export const DRAWER_NARRATION = 'You pull the drawer open and rummage through it.'
-export const DRAWER_RESULT = 'In the drawer: a small brass key.'
+export const SILENT_NARRATION =
+  'You look around in silence. Nothing seems to have moved.';
+export const JUDGE_NARRATION = 'The judge listens without a word.';
+export const DRAWER_NARRATION =
+  'You pull the drawer open and rummage through it.';
+export const DRAWER_RESULT = 'In the drawer: a small brass key.';
 
 // ---------- Accounts ----------
 
-export const DEMO_PLAYER_EMAIL = 'player@caseprompt.local'
-export const DEMO_ADMIN_EMAIL = 'admin@caseprompt.local'
+export const DEMO_PLAYER_EMAIL = 'player@caseprompt.local';
+export const DEMO_ADMIN_EMAIL = 'admin@caseprompt.local';
 
-export type MockAccount = { user: UserView; createdAt: string }
+export type MockAccount = { user: UserView; createdAt: string };
 
 // A fresh copy on every call: the mock changes plans and simulated failures in place.
 export function seedAccounts(): MockAccount[] {
@@ -59,7 +69,7 @@ export function seedAccounts(): MockAccount[] {
       },
       createdAt: '2026-12-01T08:00:00.000Z',
     },
-  ]
+  ];
 }
 
 // ---------- Plans ----------
@@ -70,7 +80,7 @@ export const MOCK_FREE_PLAN: PlanView = {
   gamesPerMonth: 3,
   price: '0.00',
   currency: 'EUR',
-}
+};
 
 export const MOCK_PREMIUM_PLAN: PlanView = {
   plan: 'PREMIUM',
@@ -78,9 +88,9 @@ export const MOCK_PREMIUM_PLAN: PlanView = {
   gamesPerMonth: 30,
   price: '4.99',
   currency: 'EUR',
-}
+};
 
-export const MOCK_PLANS: PlanView[] = [MOCK_FREE_PLAN, MOCK_PREMIUM_PLAN]
+export const MOCK_PLANS: PlanView[] = [MOCK_FREE_PLAN, MOCK_PREMIUM_PLAN];
 
 // ---------- The case ----------
 
@@ -96,11 +106,15 @@ export const MOCK_CASE: CaseView = {
   sceneImage: 'mock-study.png',
   resolutionCharacter: 'Judge Moreau',
   resolutionImage: 'mock-court.png',
-}
+};
 
-export const MOCK_KEY: ItemView = { code: 'key', name: 'Brass key', evidence: false }
+export const MOCK_KEY: ItemView = {
+  code: 'key',
+  name: 'Brass key',
+  evidence: false,
+};
 
-export type MockEnding = { ending: EndingView; requiresItems: string[] }
+export type MockEnding = { ending: EndingView; requiresItems: string[] };
 
 // Sorted by ascending code, like the fake provider that picks the first reachable ending (AI-061).
 // "convicted" has no requirement, so the trial can always end (CASE-027).
@@ -123,13 +137,19 @@ export const MOCK_ENDINGS: MockEnding[] = [
     },
     requiresItems: [],
   },
-]
+];
 
 // ---------- Administrator data ----------
 
 // Consistent on purpose: totals = sum of the days = sum of the players (OPS-022).
 export const MOCK_COSTS: CostsReport = {
-  totals: { calls: 20, failedCalls: 1, tokensIn: 30000, tokensOut: 6000, costEur: '0.00750000' },
+  totals: {
+    calls: 20,
+    failedCalls: 1,
+    tokensIn: 30000,
+    tokensOut: 6000,
+    costEur: '0.00750000',
+  },
   perDay: [
     {
       date: '2026-12-01',
@@ -174,9 +194,16 @@ export const MOCK_COSTS: CostsReport = {
       costEur: '0.00100000',
     },
     // Deleted accounts are grouped in one entry with nulls (OPS-022).
-    { userId: null, email: null, plan: null, gamesStarted: 0, calls: 1, costEur: '0.00050000' },
+    {
+      userId: null,
+      email: null,
+      plan: null,
+      gamesStarted: 0,
+      calls: 1,
+      costEur: '0.00050000',
+    },
   ],
-}
+};
 
 // Newest first (OPS-013). costEur = costUsd x 0.86.
 export const MOCK_CALLS: CallRow[] = [
@@ -266,4 +293,4 @@ export const MOCK_CALLS: CallRow[] = [
     httpStatus: null,
     simulated: false,
   },
-]
+];
