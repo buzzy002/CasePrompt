@@ -1,148 +1,77 @@
-Compared `origin/main...HEAD` (branch `feat/e2-engine-core`, commit 84b93bf): 13 files reviewed.
+Compared: feat/f3-mocks against `origin/main...HEAD`, 6 files reviewed (repository /home/lenovo/Bureau/CasePrompt). No uncommitted changes.
 
-Notes on the review:
-- `git diff HEAD --stat` is empty: there are no uncommitted changes.
-- I read the tests but did not run them. The passing results are the ones stated by the caller.
-- ENG-002 is not reviewed in the code (OPS-037), only the presence of its invariant suite.
-- ENG-053 and the numbering of ENG-055 are not implemented here: `applyInvestigation` documents them as the caller's job (apply-turn.ts:23). The single transaction of 1.3 and ENG-076 is not implemented either. No code stores a Turn yet, so there is no finding. These must be checked in the step that adds storage.
-- OPS-003 and DATA-020 to DATA-024 get no MISSING TEST: this Pull Request adds no code that starts games, or writes `Condition`, `Turn`, `AiCall` or `User` rows.
-- OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- OPS-038 OK: both `scripts/review.mjs` and `.github/workflows/spec-review.yml` exist.
 
-### api/src/engine/answer.schemas.spec.ts
+### frontend/.env.example
 
-- AI-041 OK: the enum of the turn's ids, plus null when allowed, is tested for both phases (answer.schemas.spec.ts:4, :26).
-- AI-042 OK: the four required keys and `additionalProperties: false` are tested (answer.schemas.spec.ts:15).
-- AI-043 OK: the two required keys, and the final turn without null, are tested (answer.schemas.spec.ts:35, :40).
-- ENG-026 OK: the empty available set gives `null` as the only allowed type (answer.schemas.spec.ts:20).
-- Section 0 OK: everything is in English.
+- SEC-004 OK: the file holds only `VITE_USE_MOCK`, with a comment, and no secret or production value; `.env.local` is covered by the `*.local` rule in `frontend/.gitignore` (.env.example:1-4).
+- 0.1 OK: no configuration constant of 0.1 is set here (.env.example:4).
 
-### api/src/engine/answer.schemas.ts
+### frontend/src/api/endpoints.ts
 
-- AI-041 OK: the JSON Schema is built from the Zod schemas with `action` or `ending` replaced by an enum of the ids passed for the turn (answer.schemas.ts:29).
-- AI-042 OK: a strict object with exactly `action`, `new_condition`, `removed_condition` and `narration`, all required, with the right types (answer.schemas.ts:9).
-- AI-043 OK: a strict object with exactly `ending` and `narration`, and null is left out of the enum when `nullAllowed` is false (answer.schemas.ts:17, :51).
-- ENG-026 OK: an empty list of ids gives `z.null()` (answer.schemas.ts:48).
-- ENG-030 OK: the fixed schema refuses missing keys, unknown keys and wrong types; the JSON parsing itself belongs to the provider (AI-002).
-- Section 0 OK: the conditions and the narration are trimmed before they are measured or compared, and Zod's `.min()` / `.max()` are not used (answer.schemas.ts:11).
+- API-001 OK: every path is relative to the `/api` prefix that `request()` adds in client.ts:98, and `imageUrl` builds `/api/images/<file>` (endpoints.ts:133-135).
+- 5.4 routes OK: every player route has the method, path and body of the table (`/auth/*`, `/plans`, `/checkout/discount`, `/checkout`, `/cases`, `/cases/:caseId`, `/games`, `/games/:gameId`, both turn routes and `/resolution`) (endpoints.ts:157-190).
+- ENG-000 OK: the two turn calls send only `{ text }`, with the game id in the URL (endpoints.ts:180-187).
+- ENG-015 / API-024 OK: `goToTrial` sends a POST with no body, which API-003 accepts (endpoints.ts:189-190).
+- API-026 OK: the `plan` parameter of both checkout calls is typed `'PREMIUM'` only, and the body is `{ plan, discountCode }` (endpoints.ts:99-103, 166-172).
+- 5.5 routes OK: the administrator calls match the table (`GET /users`, `PATCH /users/:userId { plan }`, `GET /admin/costs?from&to`, `GET /admin/calls?limit&cursor`, `PUT /admin/simulated-failure { kind }`) (endpoints.ts:192-210).
+- 5.5 / OPS-013 / OPS-022 shapes OK: `AdminUserRow`, `CallRow`, `CallsPage`, `CostsReport` and `LoginResult` match the specified fields one for one (endpoints.ts:24-86).
+- API-006 OK: money (`costEur`, `costUsd`) and dates are typed as strings (endpoints.ts:29, 38, 61, 68-69).
+- API-041 OK: image URLs are built from the file name only; the API checks the name against the pattern (endpoints.ts:133-135).
+- 0.1 OK: no configuration value is hard-coded.
+- Conventions OK: everything is in English, relative imports end in `.js`, and the formatting follows the Prettier config (80 columns, single quotes, trailing commas).
 
-### api/src/engine/apply-turn.spec.ts
+### frontend/src/api/index.ts
 
-- ENG-050 OK: adding to `done` and `items`, and not gaining an owned item again, are tested (apply-turn.spec.ts:15, :24).
-- ENG-051 OK: removal then addition is tested, including the same condition removed and added (apply-turn.spec.ts:36, :47).
-- ENG-052 OK: a turn without an action still uses one `actionsLeft` (apply-turn.spec.ts:58).
-- ENG-054 OK: the move to `RESOLUTION` at 0 is tested (apply-turn.spec.ts:68).
-- ENG-076 OK: a reply with and without an ending is tested (apply-turn.spec.ts:114, :118).
-- DATA-005 OK: tests check that an action and an ending that are not in the case are refused (apply-turn.spec.ts:89, :140).
-- ENG-003 OK: an action whose requirements are not met is refused (apply-turn.spec.ts:95).
-- ENG-007 OK: an ending whose items are not owned is refused (apply-turn.spec.ts:131).
-- ENG-074 OK: a final turn without an ending is refused (apply-turn.spec.ts:144).
+- 0.1 / security OK: the mock is chosen only when `import.meta.env.DEV` is true and `VITE_USE_MOCK === 'true'`, so a production build always uses `realApi` and contains no mock code (index.ts:20-23); this matches the build facts given (the dynamic import is removed by `vite build`).
+- Conventions OK: English comments, `.js` imports.
 
-### api/src/engine/apply-turn.ts
+### frontend/src/api/mock/data.ts
 
-- ENG-050 OK: the action is added to `done`, its `gives` are merged by set union, and `itemsGained` holds only the ids not owned before the turn (apply-turn.ts:43).
-- ENG-051 OK: `removed_condition` is filtered out first, then `new_condition` is appended (apply-turn.ts:49).
-- ENG-052 OK: `actionsLeft` decreases by 1 with or without an action (apply-turn.ts:56).
-- ENG-054 OK: `phase` becomes `RESOLUTION` when `actionsLeft` reaches 0 (apply-turn.ts:60).
-- ENG-011 OK: this file moves to `RESOLUTION` only when the counter reaches 0 (apply-turn.ts:60).
-- ENG-012 OK: `FINISHED` is set only in a resolution turn that has an ending (apply-turn.ts:94).
-- ENG-013 OK: both functions throw on a `FINISHED` state, so it stays terminal (apply-turn.ts:29, :78); the HTTP 409 belongs to the route step.
-- ENG-003 OK: the action is looked up in the available set recomputed from the state, not only trusted from the validation (apply-turn.ts:37).
-- ENG-005 OK: each counter only decreases, and only in its own phase (apply-turn.ts:56, :81).
-- ENG-006 OK: `endingId`, `finishedAt` and `phase = FINISHED` are set together (apply-turn.ts:94).
-- ENG-007 OK: the ending must be in the reachable set before it is recorded (apply-turn.ts:88).
-- ENG-074 OK: a null ending on the final turn throws, and the code never picks an ending itself (apply-turn.ts:83).
-- ENG-076 OK: `resolutionTurnsLeft` is decremented, and the ending, phase and `finishedAt` are set when there is an ending (apply-turn.ts:81, :94).
-- DATA-005 OK: actions and endings are resolved only from the game's own `CaseData`, and an unknown id throws (apply-turn.ts:40, :91).
-- AI-051 OK: the error messages are fixed and contain no text from the model (apply-turn.ts:41, :92).
+- AI-061 OK: the default narrations match the fake provider's exact texts (data.ts:35-37).
+- ENG-071 / CASE-027 OK: the endings are sorted by ascending code, and `convicted` has no requirement, so the trial can always end (data.ts:121-140).
+- API-006 / DATA-022 / OPS-013 OK: the call fixtures have 8-decimal money strings, `costEur = costUsd × 0.86` checks out on every row, tokens and costs are null on failed and simulated rows, and the rows are newest first (data.ts:209-296).
+- OPS-022 OK: the cost fixture adds up (calls 20 = 12+0+8 = 15+4+1, cost 0.0075 both ways), and deleted accounts are grouped into one entry with nulls (data.ts:145-206).
+- 0.1 / API-025 / API-057 OK: screens get the values through `plans()` and `GameView.playerTextMax`, not from these constants, and the mock never reaches a production build.
+- 0.1 WARNING: the mock copies the 0.1 defaults as literals (`MOCK_PLAYER_TEXT_MAX = 500`, `MOCK_RESOLUTION_TURN_LIMIT = 5`, plan names, quotas, price, currency, a discount code), and nothing (no lint rule or import boundary) stops a screen from importing them; the spec does not mention mocks, so a short clarifying note in 0.1 would remove the doubt (data.ts:17-24, 77-93).
+- ENG-061 WARNING: the header says the mock "never holds more than SPEC 5.3 lets the player see", but `MOCK_ENDINGS` holds `requiresItems` and every ending text; no response leaks them (only the reached ending is returned), so the comment is inaccurate rather than a breach (data.ts:2, 117-140).
+- API-005 WARNING: the mock's user and game ids (`mock-user-player`, `mock-user-admin`, `mock-user-N`, `mock-game-N`) are not UUIDs as real ids are (DATA-003), so a screen that checks the id format would behave differently on the mock (data.ts:54, data.ts:64, endpoints.mock.ts:284, endpoints.mock.ts:373).
 
-### api/src/engine/game-state.spec.ts
+### frontend/src/api/mock/endpoints.mock.ts
 
-- ENG-010 OK: every field of a new game is checked, with a resolution limit that is not the default (game-state.spec.ts:18).
-- ENG-024 OK: `done`, `requires` and `requires_items` are each tested (game-state.spec.ts:33, :40, :49).
-- ENG-025 OK: done actions are given apart from the available ones (game-state.spec.ts:65).
-- ENG-026 OK: the empty available set is tested (game-state.spec.ts:71).
-- ENG-071 OK: the always-reachable ending and the unlocking by items are tested (game-state.spec.ts:80, :86).
-- ENG-072 OK: the final turn is tested at 1 and 2 replies left and in the three phases (game-state.spec.ts:95).
+- 1.3 order OK: turns check authentication, then the text (step 3), then ownership (step 4), then finished/wrong phase (step 6), and only then the simulated failure, which stands in for the model call (endpoints.mock.ts:406-414, 447-454).
+- ENG-010 OK: a new game starts in `INVESTIGATION` with `actionsLeft = actionLimit`, the resolution limit, an empty evidence file and history, and `ending` null (endpoints.mock.ts:372-385).
+- ENG-011 / ENG-054 OK: the investigation moves to `RESOLUTION` when `actionsLeft` reaches 0, or through `goToTrial` (endpoints.mock.ts:441-443, 485).
+- ENG-012 / ENG-076 OK: the game finishes only inside a resolution turn that has an ending; that turn decrements `resolutionTurnsLeft`, stores the turn, then sets `ending`, `FINISHED` and `finishedAt` (endpoints.mock.ts:460-475).
+- ENG-013 / ENG-014 OK: `GAME_FINISHED` is checked before `WRONG_PHASE`, both with 409, before any change (endpoints.mock.ts:161-172).
+- ENG-015 / API-024 OK: early resolution runs the same checks, stores no turn, leaves `actionsLeft` unchanged, and is not affected by a simulated failure (endpoints.mock.ts:481-487).
+- ENG-020 OK: someone else's game gives the same 404 `NOT_FOUND` as an unknown one (endpoints.mock.ts:125-132).
+- ENG-021 OK: the text is trimmed, counted with `[...trimmed].length`, must be 1 to the limit, and is stored trimmed (endpoints.mock.ts:136-148).
+- ENG-021 WARNING: the mock skips the `<player>`-tag cleaning, so a text made only of `<player>` tags is accepted where the API answers 400 (endpoints.mock.ts:136-148).
+- ENG-040 OK: every failure is thrown before any change to the game (endpoints.mock.ts:414-417, 454-457).
+- ENG-050 / ENG-052 / ENG-053 / ENG-055 / ENG-090 OK: only new items appear in `itemsGained`, every successful turn decrements `actionsLeft`, turn numbers run across both phases, and items are listed in the order they were gained (endpoints.mock.ts:419-440, 175-192).
+- ENG-071 / ENG-072 / ENG-074 / AI-061 OK: on the final turn (`resolutionTurnsLeft === 1`) the mock picks the first reachable ending by ascending code, otherwise `ending` stays null (endpoints.mock.ts:213-222, 460-475).
+- AI-063 / 3.4 OK: the simulated failure is the caller's own and applies only to their own games (which is all `findGame` returns), with the 504/503/503/502 statuses and codes of 3.4 (endpoints.mock.ts:59-64, 152-158).
+- API-002 / API-007 OK: signed-in routes give 401 `UNAUTHENTICATED` when nobody is signed in; administrator routes give 403 `FORBIDDEN` before their own checks; `plans`, `register` and `login` are public (endpoints.mock.ts:100-115, 525-536).
+- API-010 / API-011 OK: every error is an `ApiError` with a status, a code from the API-011 list and an English developer message, and `details` only on `VALIDATION_FAILED` (endpoints.mock.ts:66-73).
+- API-004 / ENG-061 OK: every answer is a fresh object or a JSON clone limited to the shapes of 5.3 (endpoints.mock.ts:54-56, 117-120, 194-210, 224-234).
+- API-020 OK: the email is trimmed and lowercased, then checked to be at most 254 code points; the password is not trimmed and must be 8 to 128 code points; an unknown email and a wrong password give the same 401 (endpoints.mock.ts:254-306).
+- API-021 / DATA-006 OK: deleting the account asks for the password, deletes the user's games and signs the user out (endpoints.mock.ts:314-323).
+- API-022 OK: an unknown case gives `NOT_FOUND` before any game is created (endpoints.mock.ts:365-370).
+- ENG-083 WARNING: the mock never enforces the quota, so the `QUOTA_EXHAUSTED` path cannot be exercised on it (endpoints.mock.ts:364-365).
+- API-023 WARNING: the mock never returns `TURN_IN_PROGRESS`, `GAME_BLOCKED` or `TOO_MANY_REQUESTS`, so screens cannot exercise those error paths (or double-submits) on it (endpoints.mock.ts:406-477).
+- API-026 / OPS-006 OK: `ALREADY_ON_PLAN` is checked before the code; the code is compared trimmed and ignoring case; an empty code gives `INVALID_DISCOUNT_CODE`; the quote changes nothing (endpoints.mock.ts:239-249, 330-347).
+- API-026 WARNING: a discount code longer than 50 characters gives `INVALID_DISCOUNT_CODE` on the mock instead of the API's `VALIDATION_FAILED` (endpoints.mock.ts:244-247).
+- API-030 / API-031 / DATA-023 OK: `patchUser` changes only the plan, and only an administrator can set a simulated failure, only their own (endpoints.mock.ts:495-514).
+- OPS-013 OK: limit 1 to 100 (default 50), cursor = id of the last row of the previous page, an unknown cursor gives 400 `VALIDATION_FAILED`, and `nextCursor` is null on the last page (endpoints.mock.ts:525-554).
+- OPS-020 WARNING: the mock ignores `from` and `to`, so a reversed or longer-than-366-day range is not refused as the API does (endpoints.mock.ts:516-521).
 
-### api/src/engine/game-state.ts
+### frontend/src/api/mock/endpoints.mock.spec.ts
 
-- ENG-010 OK: all the starting values match the rule, with `actionsLeft` from the case (game-state.ts:9).
-- 0.1 OK: the resolution limit is a parameter, not a hard-coded value (game-state.ts:6).
-- ENG-024 OK: the filter is exactly "not in `done`, `requires` ⊆ `done`, `requires_items` ⊆ `items`" (game-state.ts:28).
-- ENG-025 OK: available and done actions come from two separate functions (game-state.ts:24, :37); the prompt content belongs to a later step.
-- ENG-026 OK: the function returns an empty list when nothing is available (game-state.ts:28).
-- ENG-071 OK: the reachable endings are exactly those whose `requiresItems` are all owned, and an empty list always passes (game-state.ts:51).
-- ENG-072 OK: the turn is final in the resolution when `resolutionTurnsLeft === 1` (game-state.ts:58).
-
-### api/src/engine/invariants.spec.ts
-
-- ENG-001 to ENG-007 OK: each violation that `checkInvariants` can report is triggered by a broken state, so the checker itself is proven (invariants.spec.ts:28).
-- ENG-004 OK: the length is tested with emoji, so code points are counted (invariants.spec.ts:46).
-- DATA-005 OK: a foreign ending and a foreign item are both detected (invariants.spec.ts:58, :65).
-
-### api/src/engine/invariants.ts
-
-- ENG-001 OK: every id of `done` is looked up in the case, and duplicates are impossible in a `Set` (invariants.ts:30).
-- ENG-003 OK: the actions are replayed in order, against what was done and given before each one (invariants.ts:35).
-- ENG-004 OK: duplicates after trimming, count, and length in code points are checked against the configured limits (invariants.ts:65, :68, :73).
-- ENG-005 OK: negative counters are reported; the "only ever decrease" part is checked in simulation.spec.ts:114.
-- ENG-006 OK: `endingId` and `finishedAt` are each compared with `phase = FINISHED` in both directions (invariants.ts:89, :92).
-- ENG-007 OK: the items of the reached ending must be owned (invariants.ts:99).
-- DATA-005 OK: items and endings outside the case are reported (invariants.ts:46, :98).
-- 0.1 OK: the limits are received as `EngineLimits`, not hard-coded (invariants.ts:14).
-
-### api/src/engine/simulation.spec.ts
-
-- ENG-001 to ENG-007 OK: the invariant suite required by 1.1 exists and runs `checkInvariants` after every simulated answer, valid or refused (simulation.spec.ts:108).
-- ENG-005 OK: each valid turn must use exactly one unit of the counter of its own phase (simulation.spec.ts:114).
-- ENG-030 to ENG-035, ENG-073, ENG-074 OK: the suite requires that each of these refusals happened at least once, and that every ending was reached (simulation.spec.ts:137, :147).
-- ENG-040 OK: a refused answer returns the same state, and the received state is compared with a copy taken before the turn (simulation.spec.ts:82, :109).
-
-### api/src/engine/types.ts
-
-- DATA-002 OK: `Phase`, `Side` and `Outcome` values are in capitals and match 4.2 (types.ts:6).
-- CASE-035 OK: the engine uses the ids of the case file, never database UUIDs (types.ts:3).
-- 1.1 OK: `GameState` holds every field of the table of 1.1, with matching types (types.ts:61).
-- ENG-061 OK: `CaseData` is documented as secret, and nothing in this Pull Request returns it to a client (types.ts:40).
-- 0.1 OK: `EngineLimits` is picked from the `Constants` type of the configuration module (types.ts:78).
-
-### api/src/engine/validate-answer.spec.ts
-
-- ENG-030 OK: wrong shapes, missing keys, unknown keys and wrong types are refused (validate-answer.spec.ts:50).
-- ENG-031 OK: ids that were not sent in the turn are refused, including another case or a leading space (validate-answer.spec.ts:72).
-- ENG-026 OK: with no available action, only null is accepted (validate-answer.spec.ts:79).
-- ENG-032 OK: an unknown, wrongly cased or blank removal is refused (validate-answer.spec.ts:88).
-- ENG-033 OK: blank, too long, duplicate and replaced conditions are tested, with lengths in code points (validate-answer.spec.ts:97, :104, :111, :120).
-- ENG-034 OK: one condition too many is refused, and a replacement is accepted (validate-answer.spec.ts:126).
-- ENG-035 OK: blank and too long narrations are refused, with lengths in code points (validate-answer.spec.ts:137, :144).
-- ENG-073 OK: reachable, unreachable and badly shaped answers are tested (validate-answer.spec.ts:161, :168, :174).
-- ENG-074 OK: the final turn requires an ending (validate-answer.spec.ts:192).
-
-### api/src/engine/validate-answer.ts
-
-- ENG-030 OK: the answer must match the strict investigation schema (validate-answer.ts:37).
-- ENG-031 OK: `action` is compared with the ids passed for this turn, not with the case (validate-answer.ts:43).
-- ENG-032 OK: the trimmed `removed_condition` must equal a current condition, case-sensitive (validate-answer.ts:46).
-- ENG-033 OK: the trimmed `new_condition` is refused when blank, too long, or equal to a condition that remains after the removal (validate-answer.ts:54).
-- ENG-034 OK: the count is checked after the removal and the addition (validate-answer.ts:60).
-- ENG-034 WARNING: the count is checked only when `new_condition` is set, so if `CONDITION_MAX_COUNT` is lowered while a game already holds more conditions, a turn that adds none is accepted above the new cap and ENG-004 does not hold; the spec does not say what should happen to running games in that case, as it does for `RESOLUTION_TURN_LIMIT` in ENG-005 (validate-answer.ts:60).
-- ENG-035 OK: `narration` is 1 to `NARRATION_MAX` characters after trimming, in both phases (validate-answer.ts:64, :94).
-- ENG-073 OK: the schema, the reachable ending ids and the narration are all checked (validate-answer.ts:83, :88, :94).
-- ENG-074 OK: `ending = null` is refused on a final turn (validate-answer.ts:91).
-- AI-051 OK: a refusal carries the rule ID only, never the text of the model (validate-answer.ts:21).
-- Section 0 OK: lengths go through `codePointLength`, on texts already trimmed by the schema (validate-answer.ts:102).
-- 0.1 OK: the limits are passed in by the caller, not hard-coded (validate-answer.ts:33).
-
-### api/test/fixtures/engine-case.ts
-
-- 0.1 OK: the test limits deliberately differ from the defaults, so a hard-coded limit would be caught (engine-case.ts:98).
-- CASE-020, CASE-021, CASE-023 to CASE-029 OK: the fixture is a valid, winnable case, so the simulation runs on a state the loader could produce (engine-case.ts:35).
-- DATA-002 OK: `side` and `outcome` values are in capitals (engine-case.ts:37, :68).
-
-## Summary
-
-There are no blockers, no missing tests and 1 warning.
+- Conventions OK: Vitest (`vi`), `.js` imports, English, and tests named after the rules they check (ENG-011 to ENG-021, ENG-040, ENG-050, AI-063, API-002 to API-031, OPS-006, OPS-013, OPS-022).
+- Test scope OK: none of the rules that require a test (ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024, OPS-003) applies to a front-end mock, so no MISSING TEST.
+- Conventions WARNING: two tests are named after the step (`F3: waits 300 ms by default`, `F3: never lets a screen change its state…`) rather than a rule ID; they check mock behaviour that no rule covers, so a neutral name without a rule ID, or a short comment, would be clearer (endpoints.mock.spec.ts:515, endpoints.mock.spec.ts:530).
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 9, "verdict": "PASS"}
 ```
