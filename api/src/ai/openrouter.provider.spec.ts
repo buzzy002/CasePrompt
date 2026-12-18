@@ -468,15 +468,43 @@ describe('OpenRouterProvider', () => {
       [408, AiTimeoutError],
       [503, AiUnavailableError],
       [403, AiUnavailableError],
-    ])('3.4: an HTTP 200 carrying error %i is %O', async (code, kind) => {
+    ])(
+      '3.4, AI-050: an HTTP 200 carrying error %i is %O, logged with that code',
+      async (code, kind) => {
+        const { provider } = setup(() =>
+          Promise.resolve(json({ error: { code, message: 'provider text' } })),
+        );
+
+        const error = await failure(provider.call(investigation));
+
+        expect(error).toBeInstanceOf(kind);
+        expect(error.httpStatus).toBe(code);
+      },
+    );
+
+    it('AI-050: an HTTP 200 carrying an error without a code is unavailable', async () => {
       const { provider } = setup(() =>
-        Promise.resolve(json({ error: { code, message: 'provider text' } })),
+        Promise.resolve(json({ error: { message: 'provider text' } })),
       );
 
       const error = await failure(provider.call(investigation));
 
-      expect(error).toBeInstanceOf(kind);
+      expect(error).toBeInstanceOf(AiUnavailableError);
       expect(error.httpStatus).toBe(200);
+    });
+
+    it('AI-050: a request that cannot be built is a bug of ours, not a network failure', async () => {
+      const { provider, fetchFn } = setup(() =>
+        Promise.resolve(json(completion(JSON.stringify(investigationAnswer)))),
+      );
+
+      const error = await provider
+        .call({ ...finalResolution, allowedIds: [] })
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(AiError);
+      expect(fetchFn).not.toHaveBeenCalled();
     });
 
     it('3.4: a network failure is unavailable, with no usage', async () => {

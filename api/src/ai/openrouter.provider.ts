@@ -49,6 +49,9 @@ export class OpenRouterProvider extends AiProvider {
   }
 
   async call(request: AiRequest): Promise<AiResult> {
+    // Built before the call: an error here is a bug of ours, never a network failure, so
+    // it is thrown as it is (AI-050).
+    const body = JSON.stringify(this.body(request));
     const startedAt = this.now();
     const controller = new AbortController();
     // 3.4: the whole answer, body included, must arrive within AI_TIMEOUT_MS.
@@ -63,7 +66,7 @@ export class OpenRouterProvider extends AiProvider {
             Authorization: `Bearer ${this.settings.apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(this.body(request)),
+          body,
           signal: controller.signal,
         });
         if (!response.ok) {
@@ -132,11 +135,11 @@ export class OpenRouterProvider extends AiProvider {
       throw unusable();
     }
     // OpenRouter may answer 200 with an error in place of choices: its code is the HTTP
-    // status it stands for.
+    // status it stands for, and the one the call log keeps (AI-050).
     if (isRecord(envelope.error)) {
       const code = envelope.error.code;
-      throw typeof code === 'number'
-        ? this.failureFor(code, usage, status)
+      throw Number.isInteger(code)
+        ? this.failureFor(code as number, usage)
         : new AiUnavailableError(usage, status);
     }
     const choice = Array.isArray(envelope.choices)
@@ -171,16 +174,16 @@ export class OpenRouterProvider extends AiProvider {
   }
 
   /** The table of 3.4, and AI-050 for every other status. */
-  private failureFor(code: number, usage: AiUsage, httpStatus = code): AiError {
-    if (code === 408) {
-      return new AiTimeoutError(usage, httpStatus);
+  private failureFor(status: number, usage: AiUsage): AiError {
+    if (status === 408) {
+      return new AiTimeoutError(usage, status);
     }
-    if (code === 402) {
-      return new AiCreditError(usage, httpStatus);
+    if (status === 402) {
+      return new AiCreditError(usage, status);
     }
     // 429 and 5xx: the provider is down. AI-050: any other status is a bug or a bad
     // configuration on our side, shown as unavailable too, with its status for the log.
-    return new AiUnavailableError(usage, httpStatus);
+    return new AiUnavailableError(usage, status);
   }
 
   /** AI-045: nothing was answered, so no tokens nor cost, and the model requested. */
@@ -195,8 +198,10 @@ export class OpenRouterProvider extends AiProvider {
   }
 
   /**
-   * AI-045: as OpenRouter reports them, never estimated. `usage.cost` is in OpenRouter
-   * credits, and one credit is one US dollar.
+   * AI-045: as OpenRouter reports them, never estimated. OpenRouter always sends `usage`,
+   * `cost` included, on a non-streaming call: its old `usage: { include: true }` option
+   * is deprecated and has no effect. `cost` is in credits, and one credit is one US
+   * dollar.
    */
   private usageOf(envelope: unknown, startedAt: number): AiUsage {
     const usage = isRecord(envelope) ? envelope.usage : undefined;
