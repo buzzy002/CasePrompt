@@ -237,15 +237,18 @@ describe('mock: a game', () => {
   });
 });
 
+// Well formed, as a real game id is a UUID (API-005), but unknown.
+const UNKNOWN_GAME = '00000000-0000-4000-8000-000000000000';
+
 describe('mock: checks and simulated failures', () => {
   it('ENG-021, ENG-020: checks the text before the owner of the game, as in 1.3', async () => {
     const api = newApi();
     await expectCode(
-      api.investigationTurn('unknown-game', '   '),
+      api.investigationTurn(UNKNOWN_GAME, '   '),
       'VALIDATION_FAILED',
     );
     await expectCode(
-      api.investigationTurn('unknown-game', 'I look around'),
+      api.investigationTurn(UNKNOWN_GAME, 'I look around'),
       'NOT_FOUND',
     );
   });
