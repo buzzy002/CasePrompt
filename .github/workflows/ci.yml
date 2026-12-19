@@ -9,10 +9,11 @@ on:
   push:
     branches: [main]
 
-# A new push cancels the older runs of the same branch.
+# A new push cancels the older runs of the same branch, for Pull Requests only: a merge
+# into main deploys automatically (OPS-032), so a run on main is never cancelled.
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -50,19 +51,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # The Node version of the dev container (.devcontainer/devcontainer.json),
-      # so CI and development run the same major version.
-      - name: Read the Node version of the dev container
-        id: node
-        working-directory: .
-        run: |
-          version=$(grep -oP '"image":\s*"[^"]*typescript-node:\K[0-9]+' .devcontainer/devcontainer.json)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@v5
         with:
-          node-version: ${{ steps.node.outputs.version }}
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: api/package-lock.json
 
@@ -99,17 +90,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Read the Node version of the dev container
-        id: node
-        working-directory: .
-        run: |
-          version=$(grep -oP '"image":\s*"[^"]*typescript-node:\K[0-9]+' .devcontainer/devcontainer.json)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@v5
         with:
-          node-version: ${{ steps.node.outputs.version }}
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

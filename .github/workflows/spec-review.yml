@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 26
+          node-version-file: .nvmrc
 
       # review.mjs uses only Node built-ins: no npm install needed.
       - name: Check the spec review
