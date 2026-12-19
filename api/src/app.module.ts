@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { AdminModule } from './admin/admin.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
@@ -20,6 +21,8 @@ export class AppModule {
         AiModule,
         // API-002, SEC-007, API-012: authentication, authorization, rate limits.
         AuthModule,
+        // Section 5.5: administrator routes.
+        AdminModule,
         // Chapter 1: games and turns.
         GamesModule,
       ],

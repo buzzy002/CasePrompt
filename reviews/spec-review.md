@@ -1,41 +1,60 @@
-Branch feat/a3-quota compared as `origin/main...HEAD`, 4 files reviewed.
+Branch feat/a5-admin-users compared as `origin/main...HEAD`. 8 files reviewed.
 
-### api/src/quota/quota.module.ts
+### api/src/admin/admin-users.controller.ts
 
-- Section 0 OK: code and comments are in English, and the enum values are in capitals.
-- 0.1 OK: the module only provides QuotaService and holds no constants (quota.module.ts:5).
+- SEC-007 OK: the class declares `@Can(AdminPolicy, 'administer')`, so all three routes are limited to administrators and none is left undeclared (admin-users.controller.ts:23).
+- API-002 OK: the global authentication guard gives 401 for a missing token, and AdminPolicy gives 403 FORBIDDEN to a player (admin-users.controller.ts:23).
+- API-007 OK: authorization is a global guard, so it runs before the `UserIdPipe` and the body schemas (401, then 403, then 400 or 404), and the e2e test proves 403 comes before 400 (admin-users.controller.ts:23).
+- API-012 OK: no `@RateLimit` group, which matches "every other route: no limit" (admin-users.controller.ts:24).
+- API-001 OK: the paths `users`, `users/:userId` and `admin/simulated-failure` sit under the global `/api` prefix and match the table of 5.5 (admin-users.controller.ts:29).
+- API-003 OK: both bodies are validated by strict Zod schemas through `@Body({ schema })` before the handler runs (admin-users.controller.ts:38).
+- API-003 WARNING: `:userId` is checked by a hand-written regex pipe, not by a Zod schema; the "URL ids are the exception" wording of API-003 can be read as covering this, but a Zod UUID schema mapped to 404 would follow the letter of the rule (admin-users.controller.ts:37).
+- API-031 OK: the simulated failure is set from `@CurrentUser()`, and no user id is accepted from the request (admin-users.controller.ts:47).
+- API-004 OK: every handler returns a value the service has mapped explicitly, never a Prisma object (admin-users.controller.ts:31).
 
-### api/src/quota/quota.service.spec.ts
+### api/src/admin/admin-users.service.ts
 
-- OPS-001 OK: the tests check that the month bounds are UTC, including at the edge of a month (quota.service.spec.ts:5).
-- OPS-002 OK: the tests check that the FREE and PREMIUM limits come from the config constants (quota.service.spec.ts:27).
-- ENG-083 OK: a test checks that administrators get no limit, whatever their plan (quota.service.spec.ts:37).
-- Section 0 OK: everything is in English, the enum values are in capitals, and the tests are named after rule IDs.
+- Section 5.5 OK: `select` reads only `id, email, role, plan, createdAt`, so `passwordHash` is never read or returned (admin-users.service.ts:18).
+- API-004 OK: `toAdminUserView` maps each field explicitly to the 5.5 shape (admin-users.service.ts:27).
+- API-006 OK: `createdAt` is sent as `toISOString()`, an ISO 8601 string in UTC (admin-users.service.ts:39).
+- API-032 OK: `list()` returns every user without pagination (admin-users.service.ts:50).
+- API-030 OK: `changePlan` writes only `plan` (admin-users.service.ts:63).
+- OPS-004 OK: the plan is written to the database, and the guard reads the user again on every request, so the change applies at once (admin-users.service.ts:63).
+- API-005 OK: an unknown id gives 404 NOT_FOUND, also when the row is deleted between the two queries (admin-users.service.ts:67).
+- API-031 / AI-063 OK: the update targets only `callerId` (admin-users.service.ts:87).
+- DATA-023 OK: the update is limited to `role: 'ADMINISTRATOR'` in the same statement, so a user who is not an administrator can never get a non-null `simulatedFailure`, even if demoted during the request (admin-users.service.ts:87).
+- API-010 / API-011 OK: errors are `AppException`s with the codes `NOT_FOUND` and `FORBIDDEN`, both listed in API-011 (admin-users.service.ts:93).
+- DATA-002 OK: enum values are written in capitals (admin-users.service.ts:87).
 
-### api/src/quota/quota.service.ts
+### api/src/admin/admin.module.ts
 
-- OPS-001 OK: it counts the user's games with `startedAt` in [first instant of the UTC month, first instant of the next month), computed with `Date.UTC` (quota.service.ts:9, quota.service.ts:73).
-- OPS-002 OK: the limit is `QUOTA_FREE_GAMES_PER_MONTH` or `QUOTA_PREMIUM_GAMES_PER_MONTH` from `AppConfig.constants`, and administrators have none (quota.service.ts:22).
-- 0.1 OK: no quota value is hard-coded; both limits are read from the config module (quota.service.ts:70).
-- OPS-003 OK: one `$transaction` first locks the user's row with `SELECT ... FOR UPDATE`, then counts and runs `create(tx)` inside the same transaction (quota.service.ts:58, quota.service.ts:60).
-- OPS-003 OK (test): `api/test/quota.e2e-spec.ts:194` sends two parallel starts on the last slot against the real PostgreSQL, checks that exactly one game is created, and checks that the other gets `QUOTA_EXHAUSTED` (quota.service.ts:58).
-- OPS-004 OK: role and plan are read inside the transaction after the lock, so a plan change applies at once (quota.service.ts:60).
-- ENG-083 OK: when the quota is used up it throws 429 `QUOTA_EXHAUSTED` before `create` runs, so no game is created (quota.service.ts:77).
-- API-002 OK: a user row that no longer exists gives 401 `UNAUTHENTICATED` (quota.service.ts:63).
-- API-010 / API-011 OK: errors go through `AppException`, which only accepts codes of API-011 and builds the API-010 body (quota.service.ts:64, quota.service.ts:78).
-- API-004 OK: this is not a handler; it returns whatever the caller's `create` returns, and the mapping to the 5.3 shapes is left to the route of step E4 (quota.service.ts:85).
-- OPS-012 OK: no AiCall is written; the quota check makes no model call (quota.service.ts:54).
-- Section 0 OK: everything is in English, the enum values are in capitals, and no length is measured.
-- OPS-003 WARNING: the interactive transaction keeps Prisma's default `timeout` and `maxWait`, so under heavy contention on one user's row a start could fail with a Prisma transaction error, which would become 500 `INTERNAL_ERROR` instead of a clean answer; this breaks no rule (quota.service.ts:58).
+- No rule applies.
 
-### api/test/quota.e2e-spec.ts
+### api/src/admin/admin.schemas.ts
 
-- OPS-003 OK: two parallel `withQuota` calls run on the real database, each with a 300 ms pause between the check and the insert. The test asserts one fulfilled and one rejected with `QUOTA_EXHAUSTED` (429 through `ERROR_STATUS`), and that the game count rises by exactly one (quota.e2e-spec.ts:194).
-- OPS-001 OK: the tests cover games from last month (not counted), a game at the first instant of the month (counted), finished games and replays (counted), and only the user's own games (quota.e2e-spec.ts:124).
-- OPS-004 OK: the tests check that a plan change in both directions applies at once to the current month (quota.e2e-spec.ts:177).
-- ENG-083 OK: the tests check that at the limit `create` is never called and no game is created, and that an administrator is not limited (quota.e2e-spec.ts:102, quota.e2e-spec.ts:118).
-- 0.1 OK: the low limits are passed through `loadConfig`, not hard-coded in the code under test (quota.e2e-spec.ts:37).
-- Section 0 OK: everything is in English, the tests are named after rule IDs, mocks use `vi.fn()`, each test has its own rows deleted afterwards, and no shared table is truncated.
+- API-003 OK: both schemas are `z.strictObject`, so unknown fields such as `role` or `userId` give 400 VALIDATION_FAILED (admin.schemas.ts:4).
+- API-030 OK: the body holds `plan` only, `FREE` or `PREMIUM` (admin.schemas.ts:4).
+- API-031 OK: `kind` is required and is one of the four failure kinds of 5.5, or null (admin.schemas.ts:13).
+- DATA-002 OK: enum values are in capitals (admin.schemas.ts:5).
+
+### api/src/admin/admin.spec.ts
+
+- Tests are named after rule IDs (API-005, API-030, API-031, API-004, API-006) and check the pipe, the schemas and the mapping; nothing breaks a rule.
+
+### api/src/admin/user-id.pipe.ts
+
+- API-005 OK: a `:userId` that is not a UUID gives 404 NOT_FOUND, never 400, and the 404 is the same as for an unknown id (user-id.pipe.ts:16).
+- API-010 / API-011 OK: the error is an `AppException('NOT_FOUND', …)` in the shape of API-010 (user-id.pipe.ts:9).
+
+### api/src/app.module.ts
+
+- No rule applies beyond registering AdminModule; the global filter and validation pipe from main are unchanged (app.module.ts:24).
+
+### api/test/admin-users.e2e-spec.ts
+
+- DATA-023 OK: the e2e tests check that `make-admin --demote` clears `simulatedFailure` and that the demoted user gets 403 at once (admin-users.e2e-spec.ts:297).
+- OPS-004 OK: a test checks that a plan change shows on the player's next `GET /api/auth/me` (admin-users.e2e-spec.ts:189).
+- Section 5.5 / API-030 / API-031 / API-005 / API-007 OK: the tests cover the role checks, the response shape without `passwordHash`, role changes refused, malformed and unknown ids, caller-only changes, and 403 before 400; each test uses its own unique users.
 
 OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
