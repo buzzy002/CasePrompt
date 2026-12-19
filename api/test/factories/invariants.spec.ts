@@ -1,52 +1,37 @@
-// Unit tests of checkGameInvariants (ENG-001 to ENG-007, DATA-005), on snapshots
-// built in memory: no database.
+// Unit tests of checkGameInvariants (ENG-001 to ENG-007, DATA-005) on stored games
+// built in memory: no database. The rules are the engine's checkInvariants; these
+// tests check how a stored game is read for it, and what is added on top.
+import { caseDataFromFile } from './case-data.js';
+import { testCaseFile } from './case-file.js';
 import { defaultConstants } from './db.js';
 import {
   checkGameInvariants,
-  type GameSnapshot,
+  doneInOrder,
   type Ref,
+  type StoredGame,
 } from './invariants.js';
 
 const CASE = 'test-office';
 const OTHER = 'other-case';
 const limits = defaultConstants();
+const caseData = caseDataFromFile(testCaseFile());
 
-const ref = (code: string, caseId = CASE): Ref => ({
-  id: `${caseId}/${code}`,
-  code,
-  caseId,
+const ref = (code: string, caseId = CASE): Ref => ({ code, caseId });
+const done = (code: string, at: number, caseId = CASE) => ({
+  ...ref(code, caseId),
+  doneAt: new Date(at),
 });
 
-// The relations of the test case (test/fixtures/test-case.json).
-const ACTIONS: Record<
-  string,
-  { requires?: string[]; requiresItems?: string[]; gives?: string[] }
-> = {
-  search_drawer: { gives: ['key', 'knife'] },
-  open_door: {},
-  open_chest: { requires: ['open_door'], gives: ['letter'] },
-  show_letter: { requiresItems: ['letter'] },
-};
-
-function done(code: string, at: number, caseId = CASE) {
-  const action = ACTIONS[code];
-  return {
-    ...ref(code, caseId),
-    doneAt: new Date(at),
-    requires: (action.requires ?? []).map((c) => ref(c, caseId)),
-    requiresItems: (action.requiresItems ?? []).map((c) => ref(c, caseId)),
-    gives: (action.gives ?? []).map((c) => ref(c, caseId)),
-  };
-}
-
 /** A state the engine can reach: drawer searched, door and chest opened. */
-function valid(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
+function valid(overrides: Partial<StoredGame> = {}): StoredGame {
   return {
     id: 'game',
     caseId: CASE,
     phase: 'INVESTIGATION',
     actionsLeft: 3,
     resolutionTurnsLeft: limits.RESOLUTION_TURN_LIMIT,
+    unusableAnswers: 0,
+    startedAt: new Date(0),
     finishedAt: null,
     done: [
       done('search_drawer', 1),
@@ -61,10 +46,14 @@ function valid(overrides: Partial<GameSnapshot> = {}): GameSnapshot {
   };
 }
 
-const acquitted = { ...ref('acquitted'), requiresItems: [ref('letter')] };
+const finished = {
+  phase: 'FINISHED',
+  ending: ref('acquitted'),
+  finishedAt: new Date(),
+} as const;
 
-function violationsOf(snapshot: GameSnapshot, previous?: GameSnapshot) {
-  return checkGameInvariants(snapshot, limits, previous);
+function violationsOf(stored: StoredGame, previous?: StoredGame) {
+  return checkGameInvariants(stored, caseData, limits, previous);
 }
 
 describe('checkGameInvariants', () => {
@@ -75,23 +64,16 @@ describe('checkGameInvariants', () => {
         valid({ done: [], items: [], conditions: [], turnActions: [] }),
       ),
     ).toEqual([]);
-    expect(
-      violationsOf(
-        valid({
-          phase: 'FINISHED',
-          ending: acquitted,
-          finishedAt: new Date(),
-        }),
-      ),
-    ).toEqual([]);
+    expect(violationsOf(valid(finished))).toEqual([]);
   });
 
-  it('ENG-001: a done action of another case is a violation (DATA-005)', () => {
+  it("ENG-001, DATA-005: a done action of another case is not in the game's case", () => {
     const violations = violationsOf(
       valid({ done: [done('open_door', 1, OTHER)], items: [] }),
     );
     expect(violations).toEqual([
-      expect.stringMatching(/^ENG-001, DATA-005: done action "open_door"/),
+      `ENG-001: action ${OTHER}/open_door is not in the case`,
+      `DATA-005: done action "open_door" belongs to case ${OTHER}`,
     ]);
   });
 
@@ -106,13 +88,13 @@ describe('checkGameInvariants', () => {
     const violations = violationsOf(
       valid({ done: [done('search_drawer', 1)], turnActions: [] }),
     );
-    expect(violations).toEqual(['ENG-002: owned but never given: "letter"']);
+    expect(violations).toEqual(['ENG-002: item letter was given by no action']);
   });
 
   it('ENG-002: an item given by a done action but not owned is a violation', () => {
-    const violations = violationsOf(valid({ items: [ref('key')] }));
-    expect(violations).toEqual([
-      'ENG-002: given but not owned: "knife", "letter"',
+    expect(violationsOf(valid({ items: [ref('key')] }))).toEqual([
+      'ENG-002: item knife was given but is not owned',
+      'ENG-002: item letter was given but is not owned',
     ]);
   });
 
@@ -127,7 +109,7 @@ describe('checkGameInvariants', () => {
       }),
     );
     expect(violations).toEqual([
-      'ENG-003: "open_chest" was done before "open_door"',
+      'ENG-003: action open_chest was done too early',
     ]);
   });
 
@@ -144,34 +126,48 @@ describe('checkGameInvariants', () => {
       }),
     );
     expect(violations).toEqual([
-      'ENG-003: "show_letter" was done before "letter"',
+      'ENG-003: action show_letter was done too early',
     ]);
   });
 
   it('ENG-003: actions done at the same moment may have been applied in any order', () => {
-    const violations = violationsOf(
-      valid({
-        done: [
-          done('open_chest', 5),
-          done('search_drawer', 5),
-          done('open_door', 5),
-        ],
-      }),
-    );
-    expect(violations).toEqual([]);
+    const stored = valid({
+      done: [
+        done('open_chest', 5),
+        done('search_drawer', 5),
+        done('open_door', 5),
+      ],
+    });
+    expect(doneInOrder(stored, caseData)).toEqual([
+      'search_drawer',
+      'open_door',
+      'open_chest',
+    ]);
+    expect(violationsOf(stored)).toEqual([]);
   });
 
-  it('ENG-004: conditions have no duplicates, after trimming', () => {
-    const violations = violationsOf(
-      valid({
-        conditions: [
-          { text: 'Tired', position: 1 },
-          { text: ' Tired ', position: 2 },
-        ],
-      }),
-    );
-    expect(violations).toEqual(['ENG-004: duplicate condition']);
-    // The comparison is case-sensitive.
+  it('ENG-003: actions are replayed in doneAt order, not in row order', () => {
+    const stored = valid({
+      done: [
+        done('open_chest', 3),
+        done('open_door', 2),
+        done('search_drawer', 1),
+      ],
+    });
+    expect(violationsOf(stored)).toEqual([]);
+  });
+
+  it('ENG-004: conditions have no duplicates, after trimming, case-sensitively', () => {
+    expect(
+      violationsOf(
+        valid({
+          conditions: [
+            { text: 'Tired', position: 1 },
+            { text: ' Tired ', position: 2 },
+          ],
+        }),
+      ),
+    ).toEqual(['ENG-004: duplicate condition']);
     expect(
       violationsOf(
         valid({
@@ -199,9 +195,7 @@ describe('checkGameInvariants', () => {
       violationsOf(
         valid({ conditions: conditions(limits.CONDITION_MAX_COUNT + 1) }),
       ),
-    ).toEqual([
-      `ENG-004: ${limits.CONDITION_MAX_COUNT + 1} conditions, at most ${limits.CONDITION_MAX_COUNT}`,
-    ]);
+    ).toEqual(['ENG-004: too many conditions']);
   });
 
   it('ENG-004: each condition is 1 to CONDITION_MAX_LENGTH code points after trimming', () => {
@@ -213,22 +207,18 @@ describe('checkGameInvariants', () => {
     ).toEqual([]);
     expect(
       violationsOf(valid({ conditions: [{ text: `${atMax}x`, position: 1 }] })),
-    ).toEqual([
-      expect.stringMatching(
-        new RegExp(`^ENG-004: .* is ${max + 1} characters, 1 to ${max}`),
-      ),
-    ]);
+    ).toEqual([`ENG-004: condition of ${max + 1} characters`]);
     expect(
       violationsOf(valid({ conditions: [{ text: '   ', position: 1 }] })),
-    ).toEqual([`ENG-004: condition "" is 0 characters, 1 to ${max} allowed`]);
+    ).toEqual(['ENG-004: condition of 0 characters']);
   });
 
   it('ENG-005: actionsLeft and resolutionTurnsLeft are never negative', () => {
     expect(
       violationsOf(valid({ actionsLeft: -1, resolutionTurnsLeft: -1 })),
     ).toEqual([
-      'ENG-005: actionsLeft is -1',
-      'ENG-005: resolutionTurnsLeft is -1',
+      'ENG-005: actionsLeft is negative',
+      'ENG-005: resolutionTurnsLeft is negative',
     ]);
   });
 
@@ -246,36 +236,32 @@ describe('checkGameInvariants', () => {
   });
 
   it('ENG-006: an ending is set if and only if the game is FINISHED', () => {
+    expect(violationsOf(valid({ ...finished, ending: null }))).toEqual([
+      'ENG-006: endingId does not match the phase',
+    ]);
     expect(
-      violationsOf(valid({ phase: 'FINISHED', finishedAt: new Date() })),
-    ).toEqual(['ENG-006: phase FINISHED with no ending']);
-    expect(
-      violationsOf(valid({ phase: 'RESOLUTION', ending: acquitted })),
-    ).toEqual(['ENG-006: phase RESOLUTION with an ending']);
+      violationsOf(valid({ phase: 'RESOLUTION', ending: ref('acquitted') })),
+    ).toEqual(['ENG-006: endingId does not match the phase']);
   });
 
   it('ENG-006: finishedAt is set if and only if the game is FINISHED', () => {
-    expect(
-      violationsOf(valid({ phase: 'FINISHED', ending: acquitted })),
-    ).toEqual(['ENG-006: phase FINISHED with no finishedAt']);
+    expect(violationsOf(valid({ ...finished, finishedAt: null }))).toEqual([
+      'ENG-006: finishedAt does not match the phase',
+    ]);
     expect(violationsOf(valid({ finishedAt: new Date() }))).toEqual([
-      'ENG-006: phase INVESTIGATION with a finishedAt',
+      'ENG-006: finishedAt does not match the phase',
     ]);
   });
 
   it("ENG-007: every item of the ending's requires_items is owned", () => {
     const violations = violationsOf(
       valid({
-        phase: 'FINISHED',
-        finishedAt: new Date(),
-        ending: acquitted,
+        ...finished,
         done: [done('search_drawer', 1)],
         items: [ref('key'), ref('knife')],
       }),
     );
-    expect(violations).toEqual([
-      'ENG-007: ending "acquitted" requires "letter"',
-    ]);
+    expect(violations).toEqual(['ENG-007: ending acquitted is not reachable']);
   });
 
   it('DATA-005: an owned item of another case is a violation', () => {
@@ -284,20 +270,16 @@ describe('checkGameInvariants', () => {
       valid({ done: [], items: [ref('letter', OTHER)], turnActions: [] }),
     );
     expect(violations).toContain(
-      `DATA-005: item "letter" belongs to case ${OTHER}`,
+      `DATA-005: item ${OTHER}/letter is not in the case`,
     );
   });
 
   it('DATA-005: a reached ending of another case is a violation', () => {
     const violations = violationsOf(
-      valid({
-        phase: 'FINISHED',
-        finishedAt: new Date(),
-        ending: { ...ref('convicted', OTHER), requiresItems: [] },
-      }),
+      valid({ ...finished, ending: ref('convicted', OTHER) }),
     );
     expect(violations).toEqual([
-      `DATA-005: ending "convicted" belongs to case ${OTHER}`,
+      `DATA-005: ending ${OTHER}/convicted is not in the case`,
     ]);
   });
 

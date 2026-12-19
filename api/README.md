@@ -68,7 +68,7 @@ Everything below runs in `api/`, except the first command, which runs at the roo
    npm run test:e2e   # database and HTTP tests: needs steps 1 to 3
    ```
 
-Database tests create their own rows with the factories of `test/factories/` (`createUser`, `createCase`, `createGame`, `createTurn`, `createAiCall`), which give every row unique data, and delete only those rows afterwards (`deleteTestRows`): shared tables are never truncated. The factories only build states the engine can reach; `{ unsafe: true }` builds an invalid one on purpose, for tests of the engine's own checks. `assertGameInvariants` checks a stored game against ENG-001 to ENG-007 and DATA-005. The test case lives in `test/fixtures/`, never in `cases/`, which CI checks and production loads (CASE-001, OPS-036).
+Database tests create their own rows with the factories of `test/factories/` (`createUser`, `createCase`, `createGame`, `createTurn`, `createAiCall`), which give every row unique data, and delete only those rows afterwards (`deleteTestRows`): shared tables are never truncated. The factories only build states the engine can reach; `{ unsafe: true }` builds an invalid one on purpose, for tests of the engine's own checks. `assertGameInvariants` checks a stored game against ENG-001 to ENG-007 and DATA-005, with the engine's own `checkInvariants` (`src/engine/invariants.ts`). The test case lives in `test/fixtures/`, never in `cases/`, which CI checks and production loads (CASE-001, OPS-036).
 
 ## Compile and run the project
 

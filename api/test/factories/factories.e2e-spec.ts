@@ -495,8 +495,8 @@ describe('createGame', () => {
     );
     expect(error).toBeInstanceOf(InvariantError);
     expect((error as InvariantError).violations).toEqual([
-      'ENG-002: owned but never given: "key"',
-      'ENG-003: "open_chest" was done before "open_door"',
+      'ENG-003: action open_chest was done too early',
+      'ENG-002: item key was given by no action',
     ]);
   });
 
@@ -508,7 +508,7 @@ describe('createGame', () => {
       data: { gameId: row.id, itemId: letter.id },
     });
     await expect(assertGameInvariants(prisma, row.id)).rejects.toThrow(
-      `DATA-005: item "letter" belongs to case ${other.id}`,
+      `DATA-005: item ${other.id}/letter is not in the case`,
     );
   });
 

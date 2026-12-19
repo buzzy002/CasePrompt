@@ -1,45 +1,47 @@
 // The invariants of section 1.1 (ENG-001 to ENG-007) and DATA-005, checked on a
-// game as stored. The engine tests call assertGameInvariants after every simulated
-// turn (1.1); every factory test calls it on what the factory wrote.
-import type { Constants } from '../../src/config/config.js';
-import { codePointLength } from '../../src/common/text.js';
-import type { Phase } from '../../src/generated/prisma/enums.js';
+// game as stored. The rules themselves are the engine's (checkInvariants of
+// src/engine/invariants.ts): this file only reads the stored game as a GameState,
+// and adds what a GameState cannot show. The engine tests call
+// assertGameInvariants after every simulated turn (1.1); every factory test calls
+// it on what the factory wrote.
+import { checkInvariants } from '../../src/engine/invariants.js';
+import type {
+  CaseData,
+  EngineLimits,
+  GameState,
+  Phase,
+} from '../../src/engine/types.js';
+import { loadCaseData } from './case-data.js';
 import { type Db, testConfig } from './db.js';
 
-/** A case row as the snapshot sees it: its id, its file id and its case. */
+/** A row of case content referenced by the game: its file id and its case. */
 export interface Ref {
-  id: string;
   code: string;
   caseId: string;
 }
 
-/** Everything the invariants read about one game. */
-export interface GameSnapshot {
+/** A game as stored, with the case of every row it references (DATA-005). */
+export interface StoredGame {
   id: string;
   caseId: string;
   phase: Phase;
   actionsLeft: number;
   resolutionTurnsLeft: number;
+  unusableAnswers: number;
+  startedAt: Date;
   finishedAt: Date | null;
-  /** GameAction rows, with the relations of their action. */
-  done: (Ref & {
-    doneAt: Date;
-    requires: Ref[];
-    requiresItems: Ref[];
-    gives: Ref[];
-  })[];
+  /** GameAction rows. */
+  done: (Ref & { doneAt: Date })[];
   /** GameItem rows. */
   items: Ref[];
-  ending: (Ref & { requiresItems: Ref[] }) | null;
+  ending: Ref | null;
+  /** In ascending position (DATA-020). */
   conditions: { text: string; position: number }[];
   /** Actions referenced by Turn.actionId. */
   turnActions: Ref[];
 }
 
-export type InvariantLimits = Pick<
-  Constants,
-  'CONDITION_MAX_COUNT' | 'CONDITION_MAX_LENGTH'
->;
+export type InvariantLimits = EngineLimits;
 
 export class InvariantError extends Error {
   constructor(
@@ -51,213 +53,133 @@ export class InvariantError extends Error {
   }
 }
 
-const codes = (refs: Ref[]) => refs.map((r) => `"${r.code}"`).join(', ');
-
 /**
- * ENG-003: replays `done` in the order of `doneAt`. Actions done at the same
- * moment may have been applied in any order among themselves, so a group of equal
- * `doneAt` is applied as long as one of its actions can be.
+ * The id the engine sees for a row. A row of another case gets a name no file id
+ * can have (ids never contain "/", CASE-011), so the engine finds it in no case.
  */
-function checkAppliedInOrder(snapshot: GameSnapshot): string[] {
-  const groups = new Map<number, GameSnapshot['done']>();
-  for (const action of snapshot.done) {
-    const time = action.doneAt.getTime();
-    groups.set(time, [...(groups.get(time) ?? []), action]);
-  }
-  const done = new Set<string>();
-  const owned = new Set<string>();
-  const violations: string[] = [];
-  for (const time of [...groups.keys()].sort((a, b) => a - b)) {
-    let pending = groups.get(time)!;
-    let progress = true;
-    while (pending.length > 0 && progress) {
-      const ready = pending.filter(
-        (a) =>
-          a.requires.every((r) => done.has(r.id)) &&
-          a.requiresItems.every((i) => owned.has(i.id)),
-      );
-      progress = ready.length > 0;
-      for (const action of ready) {
-        done.add(action.id);
-        action.gives.forEach((item) => owned.add(item.id));
-      }
-      pending = pending.filter((a) => !ready.includes(a));
-    }
-    for (const action of pending) {
-      const missing = [
-        ...action.requires.filter((r) => !done.has(r.id)),
-        ...action.requiresItems.filter((i) => !owned.has(i.id)),
-      ];
-      violations.push(
-        `ENG-003: "${action.code}" was done before ${codes(missing)}`,
-      );
-      // Count it as applied, so one violation is not repeated for what follows.
-      done.add(action.id);
-      action.gives.forEach((item) => owned.add(item.id));
-    }
-  }
-  return violations;
+function idOf(ref: Ref, caseId: string): string {
+  return ref.caseId === caseId ? ref.code : `${ref.caseId}/${ref.code}`;
 }
 
 /**
- * Returns every invariant the snapshot breaks, each prefixed with its rule ID. When
+ * ENG-003: the done actions in the order they were applied, by `doneAt`. Actions
+ * done at the same moment may have been applied in any order among themselves, so
+ * within such a group each action comes as soon as it could have been applied;
+ * those that never could come last, for the engine to report.
+ */
+export function doneInOrder(stored: StoredGame, caseData: CaseData): string[] {
+  const groups = new Map<number, string[]>();
+  for (const row of stored.done) {
+    const time = row.doneAt.getTime();
+    groups.set(time, [...(groups.get(time) ?? []), idOf(row, stored.caseId)]);
+  }
+  const order: string[] = [];
+  const done = new Set<string>();
+  const owned = new Set<string>();
+  const apply = (id: string) => {
+    order.push(id);
+    done.add(id);
+    caseData.actions.get(id)?.gives.forEach((item) => owned.add(item));
+  };
+  for (const time of [...groups.keys()].sort((a, b) => a - b)) {
+    let pending = groups.get(time)!;
+    let ready: string[];
+    do {
+      ready = pending.filter((id) => {
+        const action = caseData.actions.get(id);
+        return (
+          action !== undefined &&
+          action.requires.every((r) => done.has(r)) &&
+          action.requiresItems.every((i) => owned.has(i))
+        );
+      });
+      ready.forEach(apply);
+      pending = pending.filter((id) => !ready.includes(id));
+    } while (ready.length > 0);
+    pending.forEach(apply);
+  }
+  return order;
+}
+
+/** The stored game as the engine's state (DATA-004). */
+export function toGameState(stored: StoredGame, caseData: CaseData): GameState {
+  return {
+    phase: stored.phase,
+    done: new Set(doneInOrder(stored, caseData)),
+    items: new Set(stored.items.map((ref) => idOf(ref, stored.caseId))),
+    conditions: stored.conditions.map((c) => c.text),
+    actionsLeft: stored.actionsLeft,
+    resolutionTurnsLeft: stored.resolutionTurnsLeft,
+    endingId: stored.ending && idOf(stored.ending, stored.caseId),
+    unusableAnswers: stored.unusableAnswers,
+    startedAt: stored.startedAt,
+    finishedAt: stored.finishedAt,
+  };
+}
+
+/**
+ * Returns every invariant the stored game breaks, each starting with its rule ID:
+ * the engine's checkInvariants, then what its GameState cannot show. When
  * `previous` is given (the same game before a turn), also checks that the counters
  * only decreased (ENG-005).
  */
 export function checkGameInvariants(
-  snapshot: GameSnapshot,
+  stored: StoredGame,
+  caseData: CaseData,
   limits: InvariantLimits,
-  previous?: GameSnapshot,
+  previous?: StoredGame,
 ): string[] {
-  const violations: string[] = [];
-  const caseId = snapshot.caseId;
+  const violations = checkInvariants(
+    toGameState(stored, caseData),
+    caseData,
+    limits,
+  );
 
-  // ENG-001, DATA-005: done holds actions of the game's case, once each.
-  for (const action of snapshot.done) {
-    if (action.caseId !== caseId) {
-      violations.push(
-        `ENG-001, DATA-005: done action "${action.code}" belongs to case ${action.caseId}`,
-      );
-    }
-  }
-  const doneIds = snapshot.done.map((a) => a.id);
+  // ENG-001: done is a set in the engine; the rows could still repeat an action.
+  const doneIds = stored.done.map((row) => idOf(row, stored.caseId));
   if (new Set(doneIds).size !== doneIds.length) {
     violations.push('ENG-001: done has duplicates');
   }
-
-  // ENG-002: items is exactly the union of the gives of done.
-  const given = new Map<string, Ref>();
-  snapshot.done.forEach((a) => a.gives.forEach((i) => given.set(i.id, i)));
-  const owned = new Map(snapshot.items.map((i) => [i.id, i]));
-  const notOwned = [...given.values()].filter((i) => !owned.has(i.id));
-  const notGiven = [...owned.values()].filter((i) => !given.has(i.id));
-  if (notOwned.length > 0) {
-    violations.push(`ENG-002: given but not owned: ${codes(notOwned)}`);
-  }
-  if (notGiven.length > 0) {
-    violations.push(`ENG-002: owned but never given: ${codes(notGiven)}`);
-  }
-  if (owned.size !== snapshot.items.length) {
-    violations.push('ENG-002: items has duplicates');
-  }
-
-  // ENG-003
-  violations.push(...checkAppliedInOrder(snapshot));
-
-  // ENG-004: conditions.
-  const texts = snapshot.conditions.map((c) => c.text.trim());
-  if (new Set(texts).size !== texts.length) {
-    violations.push('ENG-004: duplicate condition');
-  }
-  if (texts.length > limits.CONDITION_MAX_COUNT) {
-    violations.push(
-      `ENG-004: ${texts.length} conditions, at most ${limits.CONDITION_MAX_COUNT}`,
-    );
-  }
-  for (const text of texts) {
-    const length = codePointLength(text);
-    if (length < 1 || length > limits.CONDITION_MAX_LENGTH) {
-      violations.push(
-        `ENG-004: condition "${text}" is ${length} characters, 1 to ${limits.CONDITION_MAX_LENGTH} allowed`,
-      );
+  // DATA-005: the engine reports a foreign action as unknown (ENG-001); say why.
+  // Turn.actionId is not part of the engine's state at all.
+  for (const [what, refs] of [
+    ['done action', stored.done],
+    ['turn action', stored.turnActions],
+  ] as const) {
+    for (const ref of refs) {
+      if (ref.caseId !== stored.caseId) {
+        violations.push(
+          `DATA-005: ${what} "${ref.code}" belongs to case ${ref.caseId}`,
+        );
+      }
     }
   }
-
-  // ENG-005: counters never negative, and never increase.
-  if (snapshot.actionsLeft < 0) {
-    violations.push(`ENG-005: actionsLeft is ${snapshot.actionsLeft}`);
-  }
-  if (snapshot.resolutionTurnsLeft < 0) {
-    violations.push(
-      `ENG-005: resolutionTurnsLeft is ${snapshot.resolutionTurnsLeft}`,
-    );
-  }
+  // ENG-005: the counters never increase, which takes two states to see.
   if (previous !== undefined) {
-    if (snapshot.actionsLeft > previous.actionsLeft) {
-      violations.push(
-        `ENG-005: actionsLeft rose from ${previous.actionsLeft} to ${snapshot.actionsLeft}`,
-      );
-    }
-    if (snapshot.resolutionTurnsLeft > previous.resolutionTurnsLeft) {
-      violations.push(
-        `ENG-005: resolutionTurnsLeft rose from ${previous.resolutionTurnsLeft} to ${snapshot.resolutionTurnsLeft}`,
-      );
+    for (const name of ['actionsLeft', 'resolutionTurnsLeft'] as const) {
+      if (stored[name] > previous[name]) {
+        violations.push(
+          `ENG-005: ${name} rose from ${previous[name]} to ${stored[name]}`,
+        );
+      }
     }
   }
-
-  // ENG-006
-  const finished = snapshot.phase === 'FINISHED';
-  if (finished !== (snapshot.ending !== null)) {
-    violations.push(
-      `ENG-006: phase ${snapshot.phase} with ${snapshot.ending === null ? 'no' : 'an'} ending`,
-    );
-  }
-  if (finished !== (snapshot.finishedAt !== null)) {
-    violations.push(
-      `ENG-006: phase ${snapshot.phase} with ${snapshot.finishedAt === null ? 'no' : 'a'} finishedAt`,
-    );
-  }
-
-  // ENG-007, DATA-005: the ending.
-  if (snapshot.ending !== null) {
-    if (snapshot.ending.caseId !== caseId) {
-      violations.push(
-        `DATA-005: ending "${snapshot.ending.code}" belongs to case ${snapshot.ending.caseId}`,
-      );
-    }
-    const missing = snapshot.ending.requiresItems.filter(
-      (i) => !owned.has(i.id),
-    );
-    if (missing.length > 0) {
-      violations.push(
-        `ENG-007: ending "${snapshot.ending.code}" requires ${codes(missing)}`,
-      );
-    }
-  }
-
-  // DATA-005: items and triggered actions.
-  for (const item of snapshot.items) {
-    if (item.caseId !== caseId) {
-      violations.push(
-        `DATA-005: item "${item.code}" belongs to case ${item.caseId}`,
-      );
-    }
-  }
-  for (const action of snapshot.turnActions) {
-    if (action.caseId !== caseId) {
-      violations.push(
-        `DATA-005: turn action "${action.code}" belongs to case ${action.caseId}`,
-      );
-    }
-  }
-
   return violations;
 }
 
-const ref = { select: { id: true, code: true, caseId: true } } as const;
+const ref = { select: { code: true, caseId: true } } as const;
 
 /** Reads what the invariants need about one game. */
-export async function loadGameSnapshot(
+export async function loadStoredGame(
   db: Db,
   gameId: string,
-): Promise<GameSnapshot> {
+): Promise<StoredGame> {
   const game = await db.game.findUniqueOrThrow({
     where: { id: gameId },
     include: {
-      done: {
-        include: {
-          action: {
-            select: {
-              ...ref.select,
-              requires: ref,
-              requiresItems: ref,
-              gives: ref,
-            },
-          },
-        },
-      },
+      done: { include: { action: ref } },
       items: { include: { item: ref } },
-      ending: { select: { ...ref.select, requiresItems: ref } },
+      ending: ref,
       conditions: { orderBy: { position: 'asc' } },
       turns: {
         where: { actionId: { not: null } },
@@ -271,6 +193,8 @@ export async function loadGameSnapshot(
     phase: game.phase,
     actionsLeft: game.actionsLeft,
     resolutionTurnsLeft: game.resolutionTurnsLeft,
+    unusableAnswers: game.unusableAnswers,
+    startedAt: game.startedAt,
     finishedAt: game.finishedAt,
     done: game.done.map((d) => ({ ...d.action, doneAt: d.doneAt })),
     items: game.items.map((i) => i.item),
@@ -285,28 +209,30 @@ export async function loadGameSnapshot(
 
 export interface AssertOptions {
   /** The same game before the operation under test (ENG-005). */
-  previous?: GameSnapshot;
+  previous?: StoredGame;
   /** Default: from the config module (testConfig). */
   limits?: InvariantLimits;
 }
 
 /**
  * Throws an InvariantError listing every invariant of 1.1 and DATA-005 the stored
- * game breaks. Returns the snapshot, to pass as `previous` after the next turn.
+ * game breaks. Returns the stored game, to pass as `previous` after the next turn.
  */
 export async function assertGameInvariants(
   db: Db,
   gameId: string,
   options: AssertOptions = {},
-): Promise<GameSnapshot> {
-  const snapshot = await loadGameSnapshot(db, gameId);
+): Promise<StoredGame> {
+  const stored = await loadStoredGame(db, gameId);
+  const caseData = await loadCaseData(db, stored.caseId);
   const violations = checkGameInvariants(
-    snapshot,
+    stored,
+    caseData,
     options.limits ?? testConfig().constants,
     options.previous,
   );
   if (violations.length > 0) {
     throw new InvariantError(gameId, violations);
   }
-  return snapshot;
+  return stored;
 }

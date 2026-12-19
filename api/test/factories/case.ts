@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { codePointLength } from '../../src/common/text.js';
 import type {
   Action,
   Case,
@@ -38,7 +39,7 @@ export type CreatedCase = Case & {
 /** The references and images that must exist before anything is written. */
 function problemsOf(file: CaseFile, id: string, imagesDir: string): string[] {
   const problems: string[] = [];
-  if (!CASE_ID.test(id) || id.length > CASE_ID_MAX) {
+  if (!CASE_ID.test(id) || codePointLength(id) > CASE_ID_MAX) {
     problems.push(`2.3: "${id}" is not a valid case id`);
   }
   // CASE-003: a file name only, checked before any disk access; then CASE-022:
