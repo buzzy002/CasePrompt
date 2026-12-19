@@ -49,11 +49,18 @@ const inResolution = (
   history: HistoryTurn[] = [],
 ) => valueOf(onMarks.renderResolution(officeCase, state, history), placeholder);
 
+const actionOf = (code: string) => officeCase.actions.get(code)!;
+const itemOf = (code: string) => officeCase.items.get(code)!;
+const endingOf = (code: string) => officeCase.endings.get(code)!;
+
 /** The drawer is searched: the player owns the key and the knife. */
 const drawerSearched = {
   done: new Set(['search_drawer']),
   items: new Set(['knife', 'key']),
 };
+
+/** items_owned once the drawer is searched: the key has no meaning (AI-015). */
+const keyAndKnife = `- ${itemOf('key').name}\n- ${itemOf('knife').name}: ${itemOf('knife').meaning}`;
 
 const withAction = (code: string, overrides: Partial<ActionData>): CaseData => {
   const action = officeCase.actions.get(code);
@@ -66,7 +73,7 @@ const withAction = (code: string, overrides: Partial<ActionData>): CaseData => {
 
 describe('renderInvestigation', () => {
   it.each([
-    ['title', "Death in the CEO's office"],
+    ['title', officeCase.title],
     ['side', 'DEFENCE'],
     ['intro', officeCase.intro],
     ['truth', officeCase.truth],
@@ -95,7 +102,7 @@ describe('renderInvestigation', () => {
 
   it('AI-015: items_owned is sorted by id, with the meaning when there is one', () => {
     expect(inInvestigation('items_owned', gameState(drawerSearched))).toBe(
-      '- Brass key\n- Knife: Planted.',
+      keyAndKnife,
     );
   });
 
@@ -107,8 +114,18 @@ describe('renderInvestigation', () => {
     });
 
     expect(inInvestigation('available_actions', state, [], caseData)).toBe(
-      '- open_door: Description of open_door. | hint: Easy with the key. | helped by: Brass key, Knife\n' +
-        '- search_drawer: Description of search_drawer. | hint: (none) | helped by: (none)',
+      `- open_door: ${actionOf('open_door').description} | hint: Easy with the key. | helped by: ${itemOf('key').name}, ${itemOf('knife').name}\n` +
+        `- search_drawer: ${actionOf('search_drawer').description} | hint: ${actionOf('search_drawer').aiHint} | helped by: (none)`,
+    );
+  });
+
+  it('AI-015: an action without ai_hint is written hint: (none)', () => {
+    const caseData = withAction('search_drawer', { aiHint: null });
+
+    expect(
+      inInvestigation('available_actions', gameState(), [], caseData),
+    ).toContain(
+      `- search_drawer: ${actionOf('search_drawer').description} | hint: (none) | helped by: (none)`,
     );
   });
 
@@ -116,8 +133,8 @@ describe('renderInvestigation', () => {
     const state = gameState({ done: new Set(['search_drawer', 'open_door']) });
 
     expect(inInvestigation('done_actions', state)).toBe(
-      '- Description of open_door. → Result of open_door.\n' +
-        '- Description of search_drawer. → Result of search_drawer.',
+      `- ${actionOf('open_door').description} → ${actionOf('open_door').result}\n` +
+        `- ${actionOf('search_drawer').description} → ${actionOf('search_drawer').result}`,
     );
   });
 
@@ -168,10 +185,12 @@ describe('renderInvestigation', () => {
     // Neither available nor done.
     for (const code of ['open_chest', 'read_letter']) {
       expect(prompt).not.toContain(code);
+      expect(prompt).not.toContain(actionOf(code).description);
+      expect(prompt).not.toContain(actionOf(code).result);
     }
     // Not owned.
-    expect(prompt).not.toContain('Letter');
-    expect(prompt).not.toContain('Motive.');
+    expect(prompt).not.toContain(itemOf('letter').name);
+    expect(prompt).not.toContain(itemOf('letter').meaning);
     for (const ending of officeCase.endings.values()) {
       expect(prompt).not.toContain(ending.code);
       expect(prompt).not.toContain(ending.aiHint);
@@ -186,7 +205,7 @@ describe('renderInvestigation', () => {
     const prompt = real.renderInvestigation(officeCase, gameState(), []);
 
     expect(prompt).toContain('open_door');
-    expect(prompt).not.toContain('Brass key');
+    expect(prompt).not.toContain(itemOf('key').name);
   });
 
   it('AI-021, PRIV-002: extra fields such as an email or an id are ignored', () => {
@@ -210,13 +229,13 @@ describe('renderInvestigation', () => {
 
 describe('renderResolution', () => {
   it.each([
-    ['title', "Death in the CEO's office"],
+    ['title', officeCase.title],
     ['side', 'DEFENCE'],
     ['intro', officeCase.intro],
     ['truth', officeCase.truth],
     ['ai_guidance', officeCase.aiGuidance],
-    ['character', 'Judge Moreau'],
-    ['tone', 'Dry.'],
+    ['character', officeCase.resolutionCharacter],
+    ['tone', officeCase.resolutionTone],
     ['narration_max', '701'],
   ])('AI-015: %s is written as it is', (placeholder, expected) => {
     expect(inResolution(placeholder)).toBe(expected);
@@ -228,9 +247,7 @@ describe('renderResolution', () => {
     // The key is owned but is not evidence.
     expect(inResolution('evidence_found', state)).toBe('1');
     expect(inResolution('evidence_total', state)).toBe('2');
-    expect(inResolution('items_owned', state)).toBe(
-      '- Brass key\n- Knife: Planted.',
-    );
+    expect(inResolution('items_owned', state)).toBe(keyAndKnife);
   });
 
   it('AI-015: reachable_endings is sorted by id', () => {
@@ -239,9 +256,9 @@ describe('renderResolution', () => {
     });
 
     expect(inResolution('reachable_endings', state)).toBe(
-      '- acquitted (WIN): If the player shows the motive.\n' +
-        '- convicted (LOSS): If the player has no convincing argument.\n' +
-        '- doubt (MIXED): If the player shows the knife was planted.',
+      `- acquitted (WIN): ${endingOf('acquitted').aiHint}\n` +
+        `- convicted (LOSS): ${endingOf('convicted').aiHint}\n` +
+        `- doubt (MIXED): ${endingOf('doubt').aiHint}`,
     );
   });
 
@@ -283,9 +300,9 @@ describe('renderResolution', () => {
 
     // An unreachable ending, and the item it needs.
     expect(prompt).not.toContain('acquitted');
-    expect(prompt).not.toContain('If the player shows the motive.');
-    expect(prompt).not.toContain('Letter');
-    expect(prompt).not.toContain('Motive.');
+    expect(prompt).not.toContain(endingOf('acquitted').aiHint);
+    expect(prompt).not.toContain(itemOf('letter').name);
+    expect(prompt).not.toContain(itemOf('letter').meaning);
     for (const action of officeCase.actions.values()) {
       expect(prompt).not.toContain(action.code);
       expect(prompt).not.toContain(action.description);
@@ -293,9 +310,9 @@ describe('renderResolution', () => {
     }
     expect(prompt).not.toContain('burned hand');
     expect(prompt).not.toContain(officeCase.sceneDescription);
-    expect(prompt).not.toContain('The window is closed.');
+    expect(prompt).not.toContain(officeCase.sceneDetails[0]);
     // The text of an ending is for the player, not for the model.
-    expect(prompt).not.toContain('Doubt remains.');
+    expect(prompt).not.toContain(endingOf('doubt').text);
   });
 
   it('AI-011: the real template is completely filled', () => {
