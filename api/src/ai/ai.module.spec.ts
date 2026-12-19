@@ -4,6 +4,7 @@ import { ConfigModule } from '../config/config.module.js';
 import { AiModule } from './ai.module.js';
 import { AiProvider } from './ai.provider.js';
 import { FakeProvider } from './fake.provider.js';
+import { OpenRouterProvider } from './openrouter.provider.js';
 import { PromptRenderer } from './prompt.renderer.js';
 
 // A missing or unknown AI_PROVIDER is refused by loadConfig: see config.spec.ts.
@@ -31,13 +32,13 @@ describe('AiModule', () => {
     expect(module.get(PromptRenderer)).toBeInstanceOf(PromptRenderer);
   });
 
-  it('AI-001: refuses to start with openrouter until E7 adds it', async () => {
-    await expect(
-      start({
-        AI_PROVIDER: 'openrouter',
-        OPENROUTER_API_KEY: 'test-key',
-        OPENROUTER_MODEL: 'test/model',
-      }),
-    ).rejects.toThrow(/not implemented, see E7/);
+  it('AI-001: AI_PROVIDER=openrouter provides the OpenRouterProvider', async () => {
+    const module = await start({
+      AI_PROVIDER: 'openrouter',
+      OPENROUTER_API_KEY: 'test-key',
+      OPENROUTER_MODEL: 'test/model',
+    });
+
+    expect(module.get(AiProvider)).toBeInstanceOf(OpenRouterProvider);
   });
 });
