@@ -8,6 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Public } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { z } from 'zod';
@@ -25,7 +26,8 @@ const querySchema = z.strictObject({ page: z.string().regex(/^\d+$/) });
 const bigSchema = z.strictObject({ text: text({ max: 20000 }) });
 const looseSchema = z.object({ name: z.string() });
 
-/** Test-only routes: A1 itself has none. */
+/** Test-only routes: A1 itself has none. Public, so SEC-007 lets them through. */
+@Public()
 @Controller('test')
 class TestController {
   constructor(private readonly config: AppConfig) {}

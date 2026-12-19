@@ -254,3 +254,25 @@ export function loadSeedConfig(env: Env = process.env): SeedConfig {
 export function currentEnvironment(): Env {
   return { ...process.env };
 }
+
+/** Settings of `npm run make-admin` (API-030), which only needs the database. */
+export interface DatabaseConfig {
+  readonly databaseUrl: string;
+}
+
+const databaseSchema = z.object({
+  DATABASE_URL: z.string({ error: 'is required' }),
+});
+
+/**
+ * Parses the settings of a server script that only reads the database, such as
+ * `npm run make-admin` (API-030). Unlike the API, it does not require JWT_SECRET
+ * or AI_PROVIDER, and it runs in production too.
+ */
+export function loadDatabaseConfig(env: Env = process.env): DatabaseConfig {
+  const parsed = databaseSchema.safeParse(withoutEmpty(env));
+  if (!parsed.success) {
+    throw new ConfigError(problemsOf(parsed.error));
+  }
+  return Object.freeze({ databaseUrl: parsed.data.DATABASE_URL });
+}

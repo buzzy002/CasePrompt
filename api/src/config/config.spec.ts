@@ -264,3 +264,20 @@ describe('loadSeedConfig', () => {
     }
   });
 });
+
+describe('loadDatabaseConfig', () => {
+  it('API-030: needs only DATABASE_URL, not JWT_SECRET or AI_PROVIDER', async () => {
+    const { loadDatabaseConfig } = await import('./config.js');
+    expect(loadDatabaseConfig({ DATABASE_URL: 'postgresql://x' })).toEqual({
+      databaseUrl: 'postgresql://x',
+    });
+  });
+
+  it('SEC-004: refuses to run without DATABASE_URL, naming it', async () => {
+    const { ConfigError, loadDatabaseConfig } = await import('./config.js');
+    expect(() => loadDatabaseConfig({ DATABASE_URL: ' ' })).toThrow(
+      ConfigError,
+    );
+    expect(() => loadDatabaseConfig({})).toThrow(/DATABASE_URL/);
+  });
+});

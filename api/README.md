@@ -70,6 +70,17 @@ Everything below runs in `api/`, except the first command, which runs at the roo
 
 Database tests create their own rows with the factories of `test/factories/` (`createUser`, `createCase`, `createGame`, `createTurn`, `createAiCall`), which give every row unique data, and delete only those rows afterwards (`deleteTestRows`): shared tables are never truncated. The factories only build states the engine can reach; `{ unsafe: true }` builds an invalid one on purpose, for tests of the engine's own checks. `assertGameInvariants` checks a stored game against ENG-001 to ENG-007 and DATA-005, with the engine's own `checkInvariants` (`src/engine/invariants.ts`). The test case lives in `test/fixtures/`, never in `cases/`, which CI checks and production loads (CASE-001, OPS-036).
 
+## Administrators
+
+Roles change on the server only, never through the API (API-030):
+
+```bash
+npm run make-admin -- <email>            # makes the account ADMINISTRATOR
+npm run make-admin -- <email> --demote   # back to PLAYER, and clears its simulated failure (DATA-023)
+```
+
+The script only needs `DATABASE_URL`. The change applies on the next request, without logging in again (API-002).
+
 ## Compile and run the project
 
 ```bash
