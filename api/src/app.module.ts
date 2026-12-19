@@ -7,6 +7,7 @@ import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { ValidationPipe } from './common/validation.pipe.js';
 import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
+import { GamesModule } from './games/games.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({})
@@ -22,6 +23,8 @@ export class AppModule {
         AuthModule,
         // Section 5.5: administrator routes.
         AdminModule,
+        // Chapter 1: games and turns.
+        GamesModule,
       ],
       providers: [
         // API-010, API-011: one error shape for every response.
