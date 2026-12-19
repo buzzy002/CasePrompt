@@ -220,6 +220,18 @@ describe('loadSeedConfig', () => {
     ).toBe(DEV_SEED_PASSWORD);
   });
 
+  it('section 0: a SEED_PASSWORD of spaces only is refused, never replaced by the default', () => {
+    try {
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: ' '.repeat(8) });
+      throw new Error('expected loadSeedConfig to throw');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      expect((error as ConfigError).problems).toEqual([
+        'SEED_PASSWORD must not be only spaces',
+      ]);
+    }
+  });
+
   it('API-020: SEED_PASSWORD is 8 to 128 code points, so the seeded accounts can log in', () => {
     expect(() =>
       loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: 'short' }),

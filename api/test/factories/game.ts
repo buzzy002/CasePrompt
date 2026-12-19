@@ -23,9 +23,15 @@ export interface GameOverrides {
   phase?: Phase;
   /** Code of the reached ending; required when phase is FINISHED (ENG-006, ENG-007). */
   ending?: string | null;
-  /** Default: the case's action_limit (ENG-010). */
+  /**
+   * Default: the case's action_limit minus one turn per done action (ENG-010,
+   * ENG-052). Never higher, since each done action took a turn.
+   */
   actionsLeft?: number;
-  /** Default: RESOLUTION_TURN_LIMIT (ENG-010). */
+  /**
+   * Default: RESOLUTION_TURN_LIMIT (ENG-010), minus the turn that reached the
+   * ending when FINISHED (ENG-076). Never higher.
+   */
   resolutionTurnsLeft?: number;
   /** Default: 0 (ENG-010). */
   unusableAnswers?: number;
@@ -148,18 +154,28 @@ export async function createGame(
 
   // ENG-005, ENG-010: the counters.
   const phase = overrides.phase ?? 'INVESTIGATION';
-  const actionsLeft = overrides.actionsLeft ?? content.actionLimit;
+  // ENG-052: every done action was triggered by a turn, which used one.
+  const maxActionsLeft = content.actionLimit - doneCodes.length;
+  // ENG-076: the turn that finishes the game uses a resolution turn.
+  const maxResolutionTurnsLeft =
+    constants.RESOLUTION_TURN_LIMIT - (phase === 'FINISHED' ? 1 : 0);
+  const actionsLeft = overrides.actionsLeft ?? maxActionsLeft;
   const resolutionTurnsLeft =
-    overrides.resolutionTurnsLeft ?? constants.RESOLUTION_TURN_LIMIT;
+    overrides.resolutionTurnsLeft ?? maxResolutionTurnsLeft;
   const unusableAnswers = overrides.unusableAnswers ?? 0;
   if (actionsLeft < 0 || resolutionTurnsLeft < 0) {
     problems.push(
       'ENG-005: actionsLeft and resolutionTurnsLeft are at least 0',
     );
   }
-  if (actionsLeft > content.actionLimit) {
+  if (actionsLeft > maxActionsLeft) {
     problems.push(
-      `ENG-005: actionsLeft ${actionsLeft} is above the action_limit ${content.actionLimit}`,
+      `ENG-052: actionsLeft ${actionsLeft} is above the action_limit ${content.actionLimit} minus ${doneCodes.length} done actions`,
+    );
+  }
+  if (resolutionTurnsLeft > maxResolutionTurnsLeft) {
+    problems.push(
+      `ENG-076: resolutionTurnsLeft ${resolutionTurnsLeft} is above ${maxResolutionTurnsLeft}`,
     );
   }
   if (phase === 'INVESTIGATION' && actionsLeft === 0) {

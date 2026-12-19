@@ -226,9 +226,19 @@ const seedSchema = z.object({
  * require JWT_SECRET or AI_PROVIDER like the API does (SEC-004).
  */
 export function loadSeedConfig(env: Env = process.env): SeedConfig {
+  // An empty SEED_PASSWORD counts as unset (SEC-004), but one made only of
+  // spaces is a typed value: passwords are never trimmed (section 0), so it is
+  // refused instead of being replaced by the development default.
+  const password = env['SEED_PASSWORD'];
+  const blank =
+    password !== undefined && password !== '' && password.trim() === '';
   const parsed = seedSchema.safeParse(withoutEmpty(env));
-  if (!parsed.success) {
-    throw new ConfigError(problemsOf(parsed.error));
+  const problems = [
+    ...(blank ? ['SEED_PASSWORD must not be only spaces'] : []),
+    ...(parsed.success ? [] : problemsOf(parsed.error)),
+  ];
+  if (!parsed.success || blank) {
+    throw new ConfigError(problems);
   }
   return Object.freeze({
     isProduction: parsed.data.NODE_ENV === 'production',

@@ -233,6 +233,21 @@ describe('createCase', () => {
     expect(await prisma.case.count({ where: { id } })).toBe(0);
   });
 
+  it('CASE-003: refuses an image field that is not a plain file name, before any disk access', async () => {
+    const file = testCaseFile();
+    file.scene.image = '../test-office.png';
+    file.resolution.image = 'images/test-court.png';
+    const id = `test-office-${randomUUID().slice(0, 8)}`;
+    rows.cases.push(id);
+    // Both files exist one folder up, but the names are refused anyway.
+    expect(
+      await refusal(
+        createCase(prisma, file, { id, imagesDir: join(TEST_IMAGES_DIR, 'x') }),
+      ),
+    ).toEqual(['CASE-003', 'CASE-003']);
+    expect(await prisma.case.count({ where: { id } })).toBe(0);
+  });
+
   it('CASE-020, CASE-021: refuses unknown references, and writes nothing', async () => {
     const file = testCaseFile();
     file.actions.open_chest.requires = ['open_dor'];
@@ -397,6 +412,55 @@ describe('createGame', () => {
         }),
       ),
     ).toEqual(['ENG-006']);
+  });
+
+  it('ENG-052: actionsLeft defaults to action_limit minus one turn per done action, and is never higher', async () => {
+    const { game: row, kase: content } = await game({ done: ALL_DONE });
+    expect(row.actionsLeft).toBe(content.actionLimit - ALL_DONE.length);
+    await assertGameInvariants(prisma, row.id);
+
+    const owner = await user();
+    const other = await kase();
+    expect(
+      await refusal(
+        createGame(prisma, owner, other, {
+          done: ['open_door'],
+          actionsLeft: other.actionLimit,
+        }),
+      ),
+    ).toEqual(['ENG-052']);
+    // Turns that triggered no action also count, so lower is fine.
+    const lower = await createGame(prisma, owner, other, {
+      done: ['open_door'],
+      actionsLeft: 1,
+    });
+    expect(lower.actionsLeft).toBe(1);
+  });
+
+  it('ENG-076: a FINISHED game used a resolution turn to reach its ending', async () => {
+    const { game: row } = await game({
+      phase: 'FINISHED',
+      ending: 'convicted',
+    });
+    expect(row.resolutionTurnsLeft).toBe(constants.RESOLUTION_TURN_LIMIT - 1);
+    await assertGameInvariants(prisma, row.id);
+
+    const owner = await user();
+    const other = await kase();
+    expect(
+      await refusal(
+        createGame(prisma, owner, other, {
+          phase: 'FINISHED',
+          ending: 'convicted',
+          resolutionTurnsLeft: constants.RESOLUTION_TURN_LIMIT,
+        }),
+      ),
+    ).toEqual(['ENG-076']);
+    // A game still in the resolution may have every turn left (ENG-010).
+    const resolving = await createGame(prisma, owner, other, {
+      phase: 'RESOLUTION',
+    });
+    expect(resolving.resolutionTurnsLeft).toBe(constants.RESOLUTION_TURN_LIMIT);
   });
 
   it('ENG-005, ENG-054: refuses negative counters, or an investigation with no turn left', async () => {

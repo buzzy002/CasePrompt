@@ -13,6 +13,8 @@ import type {
 import { type CaseFile, TEST_IMAGES_DIR, testCaseFile } from './case-file.js';
 import { type Db, FactoryError, inTransaction } from './db.js';
 
+/** Section 2.3: the pattern of an image field, a file name only (CASE-003). */
+const IMAGE = /^[a-z0-9-]+\.(png|jpg|webp)$/;
 /** Section 2.3: the pattern of a case id, 1 to 50 characters. */
 const CASE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const CASE_ID_MAX = 50;
@@ -39,9 +41,12 @@ function problemsOf(file: CaseFile, id: string, imagesDir: string): string[] {
   if (!CASE_ID.test(id) || id.length > CASE_ID_MAX) {
     problems.push(`2.3: "${id}" is not a valid case id`);
   }
-  // CASE-022: every image named in the file exists.
+  // CASE-003: a file name only, checked before any disk access; then CASE-022:
+  // every image named in the file exists.
   for (const image of [file.scene.image, file.resolution.image]) {
-    if (!existsSync(join(imagesDir, image))) {
+    if (!IMAGE.test(image)) {
+      problems.push(`CASE-003: image "${image}" is not a plain file name`);
+    } else if (!existsSync(join(imagesDir, image))) {
       problems.push(`CASE-022: image "${image}" is not in ${imagesDir}`);
     }
   }
