@@ -1,155 +1,48 @@
-Branch feat/b2-test-infra compared with `origin/main...HEAD` (`reviews/` excluded): 26 files reviewed.
+Branch feat/b2-engine-case compared as `origin/main...HEAD`. I reviewed 5 files.
 
-### api/.env.example
+Note: the task says the E2/E3 engine tests (`src/engine/*.spec.ts`) were adapted, but none of them is in the diff. I read them all. They still hold with the new fixture: they use only action, item and ending ids, and those keep their order. `action_limit` is 20 in the old copy and in the new fixture.
 
-- SEC-004 OK: the new `SEED_PASSWORD` is listed with a comment, and its only value is a default marked as for local development only, not a production value (.env.example:38-43).
-- 0.1 OK: `SEED_PASSWORD` is a seed setting, not a tunable constant, and the 0.1 block is unchanged (.env.example:45-80).
+### api/src/ai/prompt.renderer.spec.ts
 
-### api/README.md
-
-No rule applies.
-
-### api/package-lock.json
-
-No rule applies.
-
-### api/package.json
-
-No rule applies.
-
-### api/prisma.config.ts
-
-- SEC-004 OK: the only change adds the seed command, and `DATABASE_URL` still comes from the environment (prisma.config.ts:11, 14).
-
-### api/prisma/seed.spec.ts
-
-- CASE-001 OK: tests check that only `cases/*.json` minus `case.schema.json` are listed, that a missing or empty folder loads no case, and that a file not named after its id is refused (seed.spec.ts:42, 87, 122, 142).
-- SEC-005 OK: a test checks that seeded accounts get a hash at the library's default cost (`ln=17`), never the password itself (seed.spec.ts:104-118).
-- Section 0 OK: the test uses `vi.fn()` and English names, and needs no length counting.
-
-### api/prisma/seed.ts
-
-- CASE-001 OK: the seed reads only `cases/*.json` minus `case.schema.json`, refuses a file whose name differs from its id, and never reads the fixtures (seed.ts:40-48, 91-94).
-- CASE-022 OK: cases from `cases/` are checked against the images in `cases/images/` (seed.ts:88, 99).
-- SEC-005 OK: passwords are hashed with the default `PasswordHasher` at its default slow cost (seed.ts:66, 76).
-- SEC-008 / PRIV-001 OK: the seed logs only email, role and case id, never the password (seed.ts:69, 79, 96, 100).
-- 0.1 / SEC-004 OK: settings come only from `loadSeedConfig` in the config module, and the seed refuses to run in production (seed.ts:61-63, 107).
-- DATA-003 OK: seeded cases keep the file's own id as `Case.id` (seed.ts:99).
-- CASE-023 WARNING: until steps B4/B6 the seed writes cases through the test factory `createCase`, so a file in `cases/` that breaks the shape or design rules of 2.4 (CASE-010, CASE-023 to CASE-029) is still written to the development database; this is a known stub and breaks no rule (seed.ts:99).
-
-### api/src/config/config.spec.ts
-
-- Section 0 OK: tests check that `SEED_PASSWORD` is never trimmed, that a value of spaces only is refused, and that length is counted in code points (8 emoji pass) (config.spec.ts:212-246).
-- SEC-004 OK: a test checks that error messages name the variable and never its value (config.spec.ts:255-265).
-
-### api/src/config/config.ts
-
-- Section 0 OK: `SEED_PASSWORD` is measured with `codePointLength` and never trimmed, and a blank value is refused instead of being replaced by the default (config.ts:216-221, 232-241).
-- 0.1 OK: the seed's settings and the development default are parsed in the config module itself, and no 0.1 constant changes (config.ts:202-248).
-- SEC-004 OK: `loadSeedConfig` requires `DATABASE_URL` and `ConfigError` names variables, never values (config.ts:214, 235-241).
-
-### api/test/factories/ai-call.spec.ts
-
-- DATA-008 OK: a test checks that `costEur` is `costUsd × rate`, rounded half-up to 8 decimals (ai-call.spec.ts:5-11).
-
-### api/test/factories/ai-call.ts
-
-- DATA-008 OK: `costEur` is computed from `costUsd` and `USD_TO_EUR_RATE` with `ROUND_HALF_UP`, and a given `costEur` is refused unless `unsafe` (ai-call.ts:42-47, 95-100, 121-123).
-- DATA-021 OK: a `FINISHED` phase is refused, and a finished game logs its calls in `RESOLUTION` by default (ai-call.ts:101-112).
-- DATA-022 OK: the factory enforces "`failureKind` null if and only if success" and "`costEur` null if and only if `costUsd` null", and simulated calls carry no usage (ai-call.ts:113-120, 131-133).
-- AI-063 OK: simulated calls are failures, allowed only for an administrator's games (ai-call.ts:127-139).
-- 0.1 OK: the rate is read from `testConfig().constants`, never hard-coded (ai-call.ts:53).
-
-### api/test/factories/case-data.ts
-
-- CASE-035 / DATA-004 OK: `loadCaseData` maps every relation to file ids (`code`), never database UUIDs (case-data.ts:13-83).
-- Section 2.3 OK: `caseDataFromFile` trims every string, as the loader will (case-data.ts:86-138).
-
-### api/test/factories/case-file.ts
-
-- CASE-001 OK: the test case and its images live in `api/test/fixtures/`, never in `cases/` (case-file.ts:50-56).
-- DATA-002 OK: `Side` and `Outcome` use capital enum values (case-file.ts:10-11).
-
-### api/test/factories/case.ts
-
-- DATA-003 OK: by default the factory adds a random suffix to the case id for unique test data, which still matches the case-id pattern and length of 2.3, and the seed passes the file's own id (case.ts:42, 97-98).
-- CASE-035 OK: file ids are stored as `code` (case.ts:127, 145, 176).
-- DATA-024 / CASE-020 / CASE-021 OK: every reference is checked against the same file before writing, and links connect only rows created in this case's transaction (case.ts:54-83, 136-170, 180).
-- CASE-003 / CASE-022 OK: the image name is checked against the 2.3 pattern before any disk access, then looked up in the `imagesDir` parameter (case.ts:47-53).
-- CASE-033 OK: everything is written in one transaction (case.ts:104).
-- Section 0 / 2.3 OK: strings are stored trimmed, and the id length is counted with `codePointLength` (case.ts:42, 108-182).
-
-### api/test/factories/db.ts
-
-- 0.1 OK: `testConfig` and `defaultConstants` read the constants through `loadConfig`, and only placeholder secrets are filled in (db.ts:48-67).
-- DATA-006 / DATA-007 OK: cleanup deletes only the test's rows, users first so that games cascade before the Restrict references are removed, and never truncates (db.ts:94-102).
+- Section 0 OK: everything is in English, and enum values are in capitals (`DEFENCE`, `WIN`, `MIXED`, `LOSS`) at prompt.renderer.spec.ts:233 and :259-261.
+- 0.1 OK: the limits are the test's own non-default values, passed to the renderer, so a hard-coded limit would be caught; the changed lines add no configuration constant (prompt.renderer.spec.ts:15-20).
+- AI-015 OK: expected values for `available_actions`, `done_actions`, `items_owned` and `reachable_endings` are now built from the fixture with `actionOf`/`itemOf`/`endingOf`, keeping the format `- <id>: <description> | hint: … | helped by: …` and the sorting by id (prompt.renderer.spec.ts:52-54, :63, :116-119, :135-138, :258-262).
+- AI-015 / AI-011 OK: a new test removes `search_drawer`'s `ai_hint` and checks that it is written `hint: (none)`, a fallback the fixture texts no longer exercise (prompt.renderer.spec.ts:122-130).
+- AI-021 / ENG-025 OK: for unreached actions the test now also checks that the description and result stay out of the prompt, not only the ids; it also checks the name and meaning of the unowned letter (prompt.renderer.spec.ts:186-193).
+- AI-020 OK: the name of the unowned `helped_by` key is taken from the fixture, and none of the fixture texts that do reach the prompt contain it (prompt.renderer.spec.ts:204-209).
+- AI-030 / AI-031 OK: the evidence counts, `items_owned`, and the absence of the unreachable ending, the unowned item, every action, the scene and the ending text are all checked against the fixture's values (prompt.renderer.spec.ts:244-251, :294-316).
+- PRIV-002 OK: the test that extra personal fields are ignored is unchanged (prompt.renderer.spec.ts:211-221).
 
 ### api/test/factories/factories.e2e-spec.ts
 
-- ENG-001 to ENG-007 / DATA-005 OK: every game a factory writes is checked with `assertGameInvariants`, including rejection of foreign items and of rising counters (factories.e2e-spec.ts:277, 283, 361, 390, 482-525).
-- ENG-010 OK: a test checks the starting state of a new game (factories.e2e-spec.ts:266-279).
-- DATA-020 to DATA-024 OK: the factory checks are tested, including condition positions 1..n, `FINISHED`/resolution turns, call-log nullability, simulated failures of non-admins, and same-case relations (factories.e2e-spec.ts:108, 159, 349, 578, 635-724).
-- Section 0 OK: each test uses unique data (`randomUUID` emails and case ids) and deletes only its own rows (factories.e2e-spec.ts:48-54, 227).
-
-### api/test/factories/game.ts
-
-- ENG-010 OK: defaults are `INVESTIGATION`, empty done/items/conditions, `actionsLeft = actionLimit`, `resolutionTurnsLeft = RESOLUTION_TURN_LIMIT`, `unusableAnswers = 0` and no ending (game.ts:156-165, 199).
-- ENG-001 / ENG-003 OK: done actions are applied in order, unknown or repeated ones are refused even when `unsafe`, and unmet `requires`/`requires_items` are refused (game.ts:91-116).
-- ENG-004 OK: conditions are trimmed, then checked for duplicates, count and code-point length from the config module (game.ts:137-153).
-- ENG-005 / ENG-006 / ENG-007 OK: negative counters, an ending or `finishedAt` that does not match the phase, and an ending whose items are not owned are all refused (game.ts:166-230).
-- DATA-005 OK: items and endings are looked up only in the game's own case (game.ts:127-133, 199-208).
-- DATA-004 / DATA-020 OK: `done` is written as `GameAction`, items as `GameItem`, and conditions as `Condition` with positions 1..n (game.ts:250-267).
-
-### api/test/factories/index.ts
-
-No rule applies.
+- Section 0 OK: the changed lines are in English and use only the enum values in capitals.
+- DATA-024 OK: the test now also checks the new relation `read_letter.gives = [key]`, which links rows of the same case, plus `requiresItems = [letter]` (factories.e2e-spec.ts:177-179, :188-197).
+- CASE-035 / DATA-003 OK: the expected action codes follow the renamed action through `ALL_DONE`, and `actionLimit` follows the fixture's value of 20 (factories.e2e-spec.ts:86, :127-129, :143).
+- ENG-002 / ENG-090 OK: with all actions done, the owned items are still key, knife and letter, each stored once. The key is gained when `search_drawer` is done, not again when `read_letter` gives it (factories.e2e-spec.ts:283-305; game.ts:111-115).
+- ENG-003 OK: doing `read_letter` before the letter is owned is still refused with ENG-003 alone, and no game is written (factories.e2e-spec.ts:320-331).
 
 ### api/test/factories/invariants.spec.ts
 
-- ENG-001 to ENG-007 OK: there are unit tests for each invariant, including duplicate done rows, actions replayed in `doneAt` order, conditions measured in code points after trimming, and rising counters (invariants.spec.ts:60-265).
-- DATA-005 OK: tests cover a foreign done action, item, ending and turn action (invariants.spec.ts:70-78, 267-293).
+- ENG-002 / ENG-003 OK: the `requires_items` case now owns the key that `read_letter` gives, so ENG-002 holds and the only violation reported is the intended ENG-003 one (invariants.spec.ts:116-132).
+- ENG-001 to ENG-007 and DATA-005 OK: the rest of the suite is unchanged and still built on `caseDataFromFile(testCaseFile())` (invariants.spec.ts:17).
 
-### api/test/factories/invariants.ts
+### api/test/fixtures/engine-case.ts
 
-- ENG-001 to ENG-007 OK: the stored game is mapped to a `GameState` and checked with the engine's own `checkInvariants`, with duplicate rows (ENG-001) and counters that rise between two states (ENG-005) checked on top (invariants.ts:132-166).
-- ENG-003 OK: done actions are replayed in `doneAt` order before checking (invariants.ts:70-102, 108).
-- DATA-005 OK: rows of another case are renamed `caseId/code` so the engine cannot find them in the game's case, and foreign done or turn actions are reported (invariants.ts:60-62, 143-156).
-- DATA-004 / DATA-020 OK: the state is read from `GameAction`, `GameItem` and `Condition` rows in ascending `position` (invariants.ts:173-207).
-- 0.1 OK: limits come from `testConfig().constants` (invariants.ts:231).
-
-### api/test/factories/turn.ts
-
-- ENG-055 OK: the turn number is the game's highest number + 1, starting at 1, inside one transaction (turn.ts:54, 123-127).
-- ENG-021 / ENG-035 OK: text and narration are trimmed and measured in code points against `PLAYER_TEXT_MAX` / `NARRATION_MAX` from the config module (turn.ts:65-79).
-- DATA-021 OK: a `FINISHED` turn and a resolution turn with an action are both refused (turn.ts:81-87).
-- DATA-005 OK: the triggered action is looked up by `(caseId, code)` in the game's own case (turn.ts:102-110).
-
-### api/test/factories/user.ts
-
-- DATA-023 OK: a simulated failure on a user who is not an `ADMINISTRATOR` is refused unless `unsafe` (user.ts:40-45).
-- SEC-005 OK: a real `PasswordHasher` hash is stored; the lower cost is limited to the test factory, and the algorithm stays the library's (user.ts:16, 51).
-- API-020 OK: emails are stored trimmed and lowercased (user.ts:48-50).
-
-### api/test/fixtures/images/test-court.png
-
-- CASE-003 OK: the name matches the image pattern of 2.3, and the file sits outside `cases/` as a test fixture (CASE-001, CASE-022).
-
-### api/test/fixtures/images/test-office.png
-
-- CASE-003 OK: the name matches the image pattern of 2.3, and the file sits outside `cases/` as a test fixture (CASE-001, CASE-022).
+- ENG-001 to ENG-007 OK: the invariant suite still runs after every simulated turn on the same structure (4 actions in the same order, `action_limit` 20), now taken from the file (engine-case.ts:16; simulation.spec.ts:128).
+- DATA-005 OK: the engine tests that refuse a foreign action, ending or item are unchanged and still pass with the new data (apply-turn.spec.ts:89, :140; src/engine/invariants.spec.ts:58, :65).
+- 0.1 OK: `testLimits` and `RESOLUTION_TURNS` are deliberately non-default test values passed to the engine; nothing here is read in place of the config module (engine-case.ts:19-25).
+- Section 0 OK: `caseDataFromFile` trims every string, as the loader stores them (2.3), and the import has no runtime dependency on Prisma (case-data.ts:5-7, :86-138).
+- CASE-001 WARNING: until the B4/B6 loader exists, the engine and prompt tests read the fixture through an unchecked `JSON.parse(...) as CaseFile`, so a mistyped key such as `"require"` would silently become an empty list instead of failing (engine-case.ts:16; case-file.ts:59-61). The loader's validation should be called on the fixture once it lands.
 
 ### api/test/fixtures/test-case.json
 
-- CASE-001 OK: the fixture is under `api/test/fixtures/`, not `cases/`, so it is not a case file and is never seeded or deployed (test-case.json:3).
-- DATA-002 / section 0 OK: all text is in English, and `DEFENCE`, `WIN`, `MIXED` and `LOSS` are in capitals (test-case.json:5, 54, 60, 66).
-- CASE-023 to CASE-029 OK: all 4 actions are reachable, `action_limit` 6 ≥ 4, every item is given, `convicted` has no `requires_items`, there is a `WIN` ending, and endings are distinct (test-case.json:6, 22-70).
-
-### docs/SPEC.md
-
-No rule applies.
-
-### Repository checks
-
+- CASE-001 OK: this is a test fixture outside `cases/`, so it is not a case file for `case:check` or deployment. Its validation through the loader is owed to B4/B6, which do not exist yet.
+- CASE-024 OK: `action_limit` 20 is at least the 4 actions, as in the example of 2.2 (test-case.json:6).
+- CASE-023 / CASE-025 / CASE-026 OK: all 4 actions are reachable (`read_letter` after `open_chest` gives the letter), every item is given by some action, and `read_letter` requires the letter while giving the key, not the same item (test-case.json:41-46).
+- CASE-011 / CASE-020 / CASE-021 OK: every id matches `^[a-z][a-z0-9_]{0,49}$`, no id is used in two dictionaries, and every reference points to an existing action or item (test-case.json:22-71).
+- CASE-027 / CASE-028 / CASE-029 OK: `convicted` has no `requires_items`, `acquitted` is a `WIN`, and the three endings have different item sets (test-case.json:53-71).
+- CASE-003 / CASE-022 OK: the image fields are plain file names, and `test-office.png` and `test-court.png` exist in `api/test/fixtures/images/` (test-case.json:13, :19).
+- 2.3 / Section 0 OK: every new string is English and within its length limit; `outcome` and `side` values are in capitals.
 - OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
