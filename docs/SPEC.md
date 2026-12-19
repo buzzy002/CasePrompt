@@ -884,7 +884,7 @@ All require role `ADMINISTRATOR`. ENG-061 does not apply to them, but they MUST 
 ### 5.6 Images
 
 - **API-040** Images are served by the API from `cases/images/`, so a case and its images are deployed together. The folder is a parameter of the image module so end-to-end tests can serve fixture images (CASE-022); outside tests it is always `cases/images/`, and it is not an environment variable.
-- **API-041** `GET /api/images/:fileName` is **public** (an `<img>` tag cannot send a token). It serves only file names referenced as `sceneImage` or `resolutionImage` by a loaded case; any other name gives 404 `NOT_FOUND`. The file name is checked against the image pattern of section 2.3 (`scene.image`) before any disk access, so `../` cannot be used to read other files.
+- **API-041** `GET /api/images/:fileName` is **public** (an `<img>` tag cannot send a token). It serves only file names referenced as `sceneImage` or `resolutionImage` by a loaded case; any other name gives 404 `NOT_FOUND`. The file name is checked against the image pattern of section 2.3 (`scene.image`) before any disk access, so `../` cannot be used to read other files. A referenced name whose file is missing from the folder also gives 404 `NOT_FOUND`.
 
 ### 5.7 Front end obligations
 
@@ -909,7 +909,7 @@ The API cannot enforce these; the review agent checks them in the Vue code.
 - New checkout routes and plans route (API-025, API-026, API-056), with two new error codes.
 - `UserView` gains `simulatedFailure` (version 1.10), so the admin dashboard can read the current simulated failure back after a reload (API-031, OPS-023). Before, the value could be set but never read.
 - `GameView` gains `playerTextMax`, and API-057 is new (version 1.11): section 0.1 forbids hard-coding `PLAYER_TEXT_MAX` in the front end, and no route gave it before.
-- The images folder of API-040 is a parameter of the image module, for end-to-end tests with fixture images (version 1.13).
+- The images folder of API-040 is a parameter of the image module, for end-to-end tests with fixture images (version 1.13). API-041 now says what happens when a referenced image file is missing (404).
 
 ---
 
