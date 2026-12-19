@@ -9,9 +9,9 @@ import { caseDataFromFile } from '../factories/case-data.js';
 import { testCaseFile } from '../factories/case-file.js';
 
 /**
- * The test case (test/fixtures/test-case.json, the example of section 2.2) as the
- * database gives it to the engine. Its `read_letter` covers `requires_items` and an
- * item given by two actions.
+ * The test case (test/fixtures/test-case.json, the example of section 2.2) as engine
+ * data, with its actions, items and endings in the file's order. Its `read_letter`
+ * covers `requires_items` and an item given by two actions.
  */
 export const officeCase: CaseData = caseDataFromFile(testCaseFile());
 
