@@ -119,6 +119,16 @@ describe('renderInvestigation', () => {
     );
   });
 
+  it('AI-015: an action without ai_hint is written hint: (none)', () => {
+    const caseData = withAction('search_drawer', { aiHint: null });
+
+    expect(
+      inInvestigation('available_actions', gameState(), [], caseData),
+    ).toContain(
+      `- search_drawer: ${action('search_drawer').description} | hint: (none) | helped by: (none)`,
+    );
+  });
+
   it('AI-015: done_actions is sorted by id and gives the results', () => {
     const state = gameState({ done: new Set(['search_drawer', 'open_door']) });
 
