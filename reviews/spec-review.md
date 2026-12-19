@@ -1,53 +1,44 @@
-Branch feat/e7-openrouter compared as `origin/main...HEAD`; 4 files reviewed (reviews/ excluded; no uncommitted changes).
+Branch feat/a3-quota compared as `origin/main...HEAD`, 4 files reviewed.
 
-Note: the shell starts in `frontend/`, so the agent file's `-- . ':(exclude)reviews/'` pathspec only covered `frontend/` and listed no files. I used `':(top)' ':(top,exclude)reviews/'` instead.
+### api/src/quota/quota.module.ts
 
-### api/src/ai/ai.module.spec.ts
+- Section 0 OK: code and comments are in English, and the enum values are in capitals.
+- 0.1 OK: the module only provides QuotaService and holds no constants (quota.module.ts:5).
 
-- AI-001 OK: a test checks that `AI_PROVIDER=openrouter` with a key and a model provides an `OpenRouterProvider` (ai.module.spec.ts:35).
-- Section 0 OK: English, Vitest, tests named after rule IDs (ai.module.spec.ts:23-43).
+### api/src/quota/quota.service.spec.ts
 
-### api/src/ai/ai.module.ts
+- OPS-001 OK: the tests check that the month bounds are UTC, including at the edge of a month (quota.service.spec.ts:5).
+- OPS-002 OK: the tests check that the FREE and PREMIUM limits come from the config constants (quota.service.spec.ts:27).
+- ENG-083 OK: a test checks that administrators get no limit, whatever their plan (quota.service.spec.ts:37).
+- Section 0 OK: everything is in English, the enum values are in capitals, and the tests are named after rule IDs.
 
-- AI-001 OK: `createAiProvider` picks `FakeProvider` or `OpenRouterProvider` once at startup and throws if the key or model is missing, on top of `loadConfig` (ai.module.ts:33-50).
-- AI-003 OK: the startup error names the missing variables and never their values (ai.module.ts:40-43).
-- Section 0.1 OK: the timeout comes from `config.constants.AI_TIMEOUT_MS`, not a literal (ai.module.ts:48).
-- SEC-004 OK: `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` are read only from the config module, and `api/.env.example` already lists both (ai.module.ts:34).
+### api/src/quota/quota.service.ts
 
-### api/src/ai/openrouter.provider.spec.ts
+- OPS-001 OK: it counts the user's games with `startedAt` in [first instant of the UTC month, first instant of the next month), computed with `Date.UTC` (quota.service.ts:9, quota.service.ts:73).
+- OPS-002 OK: the limit is `QUOTA_FREE_GAMES_PER_MONTH` or `QUOTA_PREMIUM_GAMES_PER_MONTH` from `AppConfig.constants`, and administrators have none (quota.service.ts:22).
+- 0.1 OK: no quota value is hard-coded; both limits are read from the config module (quota.service.ts:70).
+- OPS-003 OK: one `$transaction` first locks the user's row with `SELECT ... FOR UPDATE`, then counts and runs `create(tx)` inside the same transaction (quota.service.ts:58, quota.service.ts:60).
+- OPS-003 OK (test): `api/test/quota.e2e-spec.ts:194` sends two parallel starts on the last slot against the real PostgreSQL, checks that exactly one game is created, and checks that the other gets `QUOTA_EXHAUSTED` (quota.service.ts:58).
+- OPS-004 OK: role and plan are read inside the transaction after the lock, so a plan change applies at once (quota.service.ts:60).
+- ENG-083 OK: when the quota is used up it throws 429 `QUOTA_EXHAUSTED` before `create` runs, so no game is created (quota.service.ts:77).
+- API-002 OK: a user row that no longer exists gives 401 `UNAUTHENTICATED` (quota.service.ts:63).
+- API-010 / API-011 OK: errors go through `AppException`, which only accepts codes of API-011 and builds the API-010 body (quota.service.ts:64, quota.service.ts:78).
+- API-004 OK: this is not a handler; it returns whatever the caller's `create` returns, and the mapping to the 5.3 shapes is left to the route of step E4 (quota.service.ts:85).
+- OPS-012 OK: no AiCall is written; the quota check makes no model call (quota.service.ts:54).
+- Section 0 OK: everything is in English, the enum values are in capitals, and no length is measured.
+- OPS-003 WARNING: the interactive transaction keeps Prisma's default `timeout` and `maxWait`, so under heavy contention on one user's row a start could fail with a Prisma transaction error, which would become 500 `INTERNAL_ERROR` instead of a clean answer; this breaks no rule (quota.service.ts:58).
 
-- AI-003 OK: tests check that the key is sent only in the Authorization header, and that no error's message, stack or JSON contains the key, the prompt, the player text or the provider text (openrouter.provider.spec.ts:115, 574).
-- AI-040 / AI-041 / AI-042 / AI-043 OK: tests check strict `json_schema`, the `provider` options, the enum of the turn's ids plus null, null as the only value when no action is available, and no null on a final turn (openrouter.provider.spec.ts:147-223).
-- AI-044 / ENG-030 / 3.4 OK: tests cover one tolerated fence, two fences, text around the JSON, bad shapes, empty, blank or null content, refusals, `finish_reason` other than `stop` and an HTTP 200 body that is not JSON (openrouter.provider.spec.ts:267, 300-426, 607-616).
-- AI-045 OK: tests check that the reported usage is kept, that nothing missing is estimated, and that the requested model and null usage are used when there is no answer (openrouter.provider.spec.ts:227-265, 101-107).
-- AI-050 / AI-004 / 3.4 OK: tests map 408, 402, 429, 5xx, other 4xx, HTTP 200 errors, network failures and timeouts (also during the body), check `httpStatus`, and check that only one attempt is made (openrouter.provider.spec.ts:430-572).
-- Section 0 OK: English, `vi.fn`, tests named after rule IDs; the `TIMEOUT_MS` literal is test input passed to the constructor, not configuration read by the code (openrouter.provider.spec.ts:18).
+### api/test/quota.e2e-spec.ts
 
-### api/src/ai/openrouter.provider.ts
+- OPS-003 OK: two parallel `withQuota` calls run on the real database, each with a 300 ms pause between the check and the insert. The test asserts one fulfilled and one rejected with `QUOTA_EXHAUSTED` (429 through `ERROR_STATUS`), and that the game count rises by exactly one (quota.e2e-spec.ts:194).
+- OPS-001 OK: the tests cover games from last month (not counted), a game at the first instant of the month (counted), finished games and replays (counted), and only the user's own games (quota.e2e-spec.ts:124).
+- OPS-004 OK: the tests check that a plan change in both directions applies at once to the current month (quota.e2e-spec.ts:177).
+- ENG-083 OK: the tests check that at the limit `create` is never called and no game is created, and that an administrator is not limited (quota.e2e-spec.ts:102, quota.e2e-spec.ts:118).
+- 0.1 OK: the low limits are passed through `loadConfig`, not hard-coded in the code under test (quota.e2e-spec.ts:37).
+- Section 0 OK: everything is in English, the tests are named after rule IDs, mocks use `vi.fn()`, each test has its own rows deleted afterwards, and no shared table is truncated.
 
-- AI-001 OK: `OpenRouterProvider` extends the abstract `AiProvider`, and the engine never sees OpenRouter directly (openrouter.provider.ts:42).
-- AI-002 OK: every path that reaches the network ends in a parsed answer with usage or one of the four typed errors, each carrying the usage known so far (openrouter.provider.ts:75, 83-86, 133, 177-187).
-- AI-002 WARNING: an impossible request (final resolution turn with no reachable id) makes `buildJsonSchema` throw a plain `Error` instead of one of the four typed errors, which strays from "throws exactly one of four typed errors". The case cannot happen with a valid case (CASE-027), but the comment wrongly cites AI-050, which covers OpenRouter statuses, and test openrouter.provider.spec.ts:496 locks this behaviour in (openrouter.provider.ts:52-54).
-- AI-003 OK: the key is used only in the Authorization header, and no error, log or result carries it (openrouter.provider.ts:66).
-- AI-004 OK: one `fetch` per call and no retry loop (openrouter.provider.ts:63).
-- AI-040 OK: `response_format` is `json_schema` with `strict: true`, plus `provider: { require_parameters: true, data_collection: 'deny' }` (openrouter.provider.ts:109-120).
-- AI-041 / AI-042 / AI-043 OK: the JSON Schema is built per turn from the Zod schemas with `allowedIds` and `nullAllowed`, without the `$schema` keyword (openrouter.provider.ts:98-102).
-- AI-044 OK: one surrounding fence (`json` or no info string) is removed, and anything else that is not JSON is unusable (openrouter.provider.ts:163, 242-247).
-- ENG-030 OK: the parsed answer must match the fixed phase schema or it is `AiUnusableAnswerError`, and the ids are left to the engine as AI-002 allows (openrouter.provider.ts:166-172).
-- AI-045 OK: tokens and `cost` are taken from the provider's `usage` and are null when absent or invalid; with no answer they are null and `model` is the requested one (openrouter.provider.ts:189-221).
-- OPS-011 OK: `durationMs` runs from just before the fetch to the answer or error, and `model` is the one the provider reports (openrouter.provider.ts:55, 210-215, 223-225).
-- 3.4 OK: the timer covers the fetch and the body read; 408 is a timeout, 402 is credit exhausted, 429 / 5xx / network failure are unavailable, and an empty, refused or cut-short HTTP 200 is unusable (openrouter.provider.ts:58, 84-86, 154-162, 177-187).
-- AI-050 OK: every other status, including the code of an `error` inside an HTTP 200, gives `AiUnavailableError` with that status for the call log (openrouter.provider.ts:139-144, 184-186).
-- AI-051 OK: the error body is cancelled unread, and the provider writes nothing to the server log (openrouter.provider.ts:73-74, 38-40).
-- AI-051 WARNING: the errors carry no answer length, so the engine cannot log "the length of the answer" that AI-051 allows; this is a gap for the engine step, not a broken rule (openrouter.provider.ts:133).
-- AI-052 OK: error messages are fixed, and no provider text reaches an error or a result (openrouter.provider.ts:75, 133).
-- PRIV-001 OK: no prompt, player text or model answer is logged (openrouter.provider.ts:38-40).
-- PRIV-002 OK: only the system and user messages are sent, with no `user` field and no game or user id, and only to providers with `data_collection: 'deny'` (openrouter.provider.ts:104-108, 120).
-- SEC-004 OK: the key and the model come in through `OpenRouterSettings` from the config module (openrouter.provider.ts:22-29).
-- Section 0 / 0.1 OK: English throughout, `trim() === ''` tests emptiness and measures no length, and the timeout comes from the injected settings (openrouter.provider.ts:58, 157-159).
-
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` exist.
+OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
 ```
