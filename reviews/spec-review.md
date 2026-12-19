@@ -1,9 +1,4 @@
-Branch feat/b2-test-infra compared with `origin/main...HEAD` (`reviews/` excluded): 26 files reviewed.
-
-### api/.env.example
-
-- SEC-004 OK: the new `SEED_PASSWORD` is listed with a comment, and its only value is a default marked as for local development only, not a production value (.env.example:38-43).
-- 0.1 OK: `SEED_PASSWORD` is a seed setting, not a tunable constant, and the 0.1 block is unchanged (.env.example:45-80).
+Branch feat/a2-auth compared with `origin/main...HEAD`: 26 files reviewed (reviews/ excluded). There are no uncommitted changes.
 
 ### api/README.md
 
@@ -15,142 +10,133 @@ No rule applies.
 
 ### api/package.json
 
-No rule applies.
+- API-030 OK: the `make-admin` script runs `tsx scripts/make-admin.ts`, matching `npm run make-admin -- <email> [--demote]` (package.json:27).
+- SEC-005 OK: the dependency is `@nestjs/authentication`, the library SEC-005 requires for `PasswordHasher` (package.json:30).
 
-### api/prisma.config.ts
+### api/scripts/make-admin.ts
 
-- SEC-004 OK: the only change adds the seed command, and `DATABASE_URL` still comes from the environment (prisma.config.ts:11, 14).
+- API-030 OK: it parses `<email> [--demote]`, then calls `changeRole`. No API route exists for roles (make-admin.ts:14-41).
+- SEC-004 OK: `DATABASE_URL` is read through the config module (`loadDatabaseConfig`), and the script exits non-zero when the value is missing (make-admin.ts:20-29).
+- Section 0 OK: messages are in English, and the role values are in capitals (make-admin.ts:37-40).
 
-### api/prisma/seed.spec.ts
+### api/src/app.module.ts
 
-- CASE-001 OK: tests check that only `cases/*.json` minus `case.schema.json` are listed, that a missing or empty folder loads no case, and that a file not named after its id is refused (seed.spec.ts:42, 87, 122, 142).
-- SEC-005 OK: a test checks that seeded accounts get a hash at the library's default cost (`ln=17`), never the password itself (seed.spec.ts:104-118).
-- Section 0 OK: the test uses `vi.fn()` and English names, and needs no length counting.
+- API-002, SEC-007, API-012 OK: `AuthModule` is imported globally, so its authentication, authorization and throttler setup applies to every route (app.module.ts:21).
 
-### api/prisma/seed.ts
+### api/src/auth/admin.policy.ts
 
-- CASE-001 OK: the seed reads only `cases/*.json` minus `case.schema.json`, refuses a file whose name differs from its id, and never reads the fixtures (seed.ts:40-48, 91-94).
-- CASE-022 OK: cases from `cases/` are checked against the images in `cases/images/` (seed.ts:88, 99).
-- SEC-005 OK: passwords are hashed with the default `PasswordHasher` at its default slow cost (seed.ts:66, 76).
-- SEC-008 / PRIV-001 OK: the seed logs only email, role and case id, never the password (seed.ts:69, 79, 96, 100).
-- 0.1 / SEC-004 OK: settings come only from `loadSeedConfig` in the config module, and the seed refuses to run in production (seed.ts:61-63, 107).
-- DATA-003 OK: seeded cases keep the file's own id as `Case.id` (seed.ts:99).
-- CASE-023 WARNING: until steps B4/B6 the seed writes cases through the test factory `createCase`, so a file in `cases/` that breaks the shape or design rules of 2.4 (CASE-010, CASE-023 to CASE-029) is still written to the development database; this is a known stub and breaks no rule (seed.ts:99).
+- SEC-007 OK: `AdminPolicy.administer` is a policy method for `@Can(AdminPolicy, 'administer')` and allows only `ADMINISTRATOR` (admin.policy.ts:12-14).
+- API-002 OK: a guest gets 401 and a player gets 403, as the e2e test confirms (admin.policy.ts:12).
+
+### api/src/auth/auth.controller.ts
+
+- SEC-007 OK: every route declares access. register and login are `@Public()`; `GET /me` and `DELETE /me` are `@Can.Anyone()` (auth.controller.ts:38,49,66,76).
+- Section 5.4 OK: the four `/api/auth/*` routes have the specified methods, bodies and statuses (201 UserView, 200 `{ accessToken, expiresIn }`, 200 UserView, 204) (auth.controller.ts:40-88).
+- API-020 OK: login returns the same `INVALID_CREDENTIALS` 401 for an unknown email and for a wrong password (auth.controller.ts:26-27,57-59).
+- API-021 OK: `DELETE /me` checks the password again before deleting, and administrators are not excluded (auth.controller.ts:84-87).
+- PRIV-003 OK: the account is deleted at once through `UsersRepository.delete` (auth.controller.ts:87).
+- API-004 OK: responses are explicit mappings (`toUserView`, a `{ accessToken, expiresIn }` literal), never a Prisma or library object (auth.controller.ts:45,62,69).
+- API-012 OK: register is in the `register` group; login and `DELETE /me` share the `login` group (auth.controller.ts:39,50,77).
+- API-010, API-011 OK: errors are `AppException` with the codes `INVALID_CREDENTIALS` and `EMAIL_TAKEN` from the API-011 table (auth.controller.ts:27).
+- API-003 OK: every body is validated by a strict Zod schema through `@Body({ schema })` (auth.controller.ts:42,54,82).
+
+### api/src/auth/auth.module.ts
+
+- SEC-006 OK: the access token TTL is `1d`, and `refreshToken: false` means there are no refresh tokens (auth.module.ts:16,31,35).
+- API-002 OK: the global authentication guard requires a token on every route not marked `@Public()` (auth.module.ts:24-37).
+- SEC-007 OK: `AuthorizationModule` refuses any route that has no declaration, as the e2e test confirms (auth.module.ts:40).
+- SEC-004 OK: the JWT key comes from `config.jwtSecret` (config module) (auth.module.ts:28).
+- API-012 OK: one named throttler per group, with the limits injected from `RATE_LIMITS` (auth.module.ts:42-47).
+
+### api/src/auth/auth.schemas.spec.ts
+
+- API-020, API-021, API-003, section 0 OK: tests cover trimming and lowercasing, the 254 limit, 8 to 128 code points with no trimming, unknown fields and the delete-account body (auth.schemas.spec.ts:8-65).
+
+### api/src/auth/auth.schemas.ts
+
+- API-020 OK: the email is trimmed, measured in code points (max 254), lowercased, then checked with `z.email` (auth.schemas.ts:14-16).
+- Section 0, API-020 OK: the sign-up password is 8 to 128 code points, measured with `trim: false` (auth.schemas.ts:28).
+- API-003 OK: every schema is a `z.strictObject` (auth.schemas.ts:25,32,36).
+
+### api/src/auth/credentials.service.spec.ts
+
+- SEC-005 OK: tests check that an unknown email is still verified against a dummy hash, and that only a hash is stored (credentials.service.spec.ts:8-28).
+
+### api/src/auth/credentials.service.ts
+
+- SEC-005 OK: hashing uses the library's `PasswordHasher` with its default (slow) settings, and the password is never stored in clear (credentials.service.ts:11,16).
+- SEC-005 OK: for an unknown email, `verify(password, undefined)` runs the library's dummy-hash check, so response time does not reveal which emails exist (credentials.service.ts:24-27).
+- API-021 OK: `checkPassword` verifies against the stored hash of the current account (credentials.service.ts:32-35).
+
+### api/src/auth/jwt.auth.ts
+
+- API-002 OK: bearer JWTs are verified for signature and expiry, and the user is read again from the database on every request (jwt.auth.ts:27-29).
+- API-002 OK: if the user no longer exists (`null`), the request gets 401 `UNAUTHENTICATED`, as the e2e test confirms (jwt.auth.ts:28).
+
+### api/src/auth/rate-limit.spec.ts
+
+- API-012 OK: tests cover the limits of the table, per-user versus per-IP tracking, and one key per group and client (rate-limit.spec.ts:10-37).
+
+### api/src/auth/rate-limit.ts
+
+- API-012 OK: the five groups and their limits match the table (5/15 min, 5/min, 20/min, 10/min, 5/15 min) (rate-limit.ts:40-52).
+- API-012 OK: routes of one group share one counter per client, because the key is `group:tracker` and not the route (rate-limit.ts:106).
+- API-012 OK: signed-in requests are counted per user and all others per IP; `req.ip` comes from `trust proxy` 1 (SEC-001) (rate-limit.ts:87-89).
+- API-007 OK: the throttler is a route guard, so it runs after the global authentication (401) and authorization (403) guards and before validation (400) (rate-limit.ts:66-71).
+- API-012 WARNING: a request without a valid token on a signed-in route (for example `DELETE /api/auth/me`) gets 401 before the throttler runs, so it is never counted. API-012 says "every request counts" and "any request without a valid token [is] counted per client IP", but API-007 puts the 401 first, so the spec is ambiguous here and a clarification is worth proposing (rate-limit.ts:66).
+- Section 0.1 OK: the limits are spec values of API-012, not tunable constants of 0.1 (rate-limit.ts:35-52).
+
+### api/src/auth/rate-limits.module.ts
+
+- API-012 OK: provides `DEFAULT_RATE_LIMITS` under `RATE_LIMITS`; only the tests override it (rate-limits.module.ts:6).
 
 ### api/src/config/config.spec.ts
 
-- Section 0 OK: tests check that `SEED_PASSWORD` is never trimmed, that a value of spaces only is refused, and that length is counted in code points (8 emoji pass) (config.spec.ts:212-246).
-- SEC-004 OK: a test checks that error messages name the variable and never its value (config.spec.ts:255-265).
+- SEC-004, API-030 OK: tests check that `loadDatabaseConfig` needs only `DATABASE_URL`, and refuses to run without it, naming the variable (config.spec.ts:268-282).
 
 ### api/src/config/config.ts
 
-- Section 0 OK: `SEED_PASSWORD` is measured with `codePointLength` and never trimmed, and a blank value is refused instead of being replaced by the default (config.ts:216-221, 232-241).
-- 0.1 OK: the seed's settings and the development default are parsed in the config module itself, and no 0.1 constant changes (config.ts:202-248).
-- SEC-004 OK: `loadSeedConfig` requires `DATABASE_URL` and `ConfigError` names variables, never values (config.ts:214, 235-241).
+- Section 0.1, SEC-004 OK: `DATABASE_URL` for the script is read and validated in the config module, and a missing value raises `ConfigError` (config.ts:263-278).
 
-### api/test/factories/ai-call.spec.ts
+### api/src/users/make-admin.spec.ts
 
-- DATA-008 OK: a test checks that `costEur` is `costUsd × rate`, rounded half-up to 8 decimals (ai-call.spec.ts:5-11).
+- API-030 OK: tests cover parsing the arguments, the position of `--demote`, and refusing invalid input (make-admin.spec.ts:4-27).
 
-### api/test/factories/ai-call.ts
+### api/src/users/make-admin.ts
 
-- DATA-008 OK: `costEur` is computed from `costUsd` and `USD_TO_EUR_RATE` with `ROUND_HALF_UP`, and a given `costEur` is refused unless `unsafe` (ai-call.ts:42-47, 95-100, 121-123).
-- DATA-021 OK: a `FINISHED` phase is refused, and a finished game logs its calls in `RESOLUTION` by default (ai-call.ts:101-112).
-- DATA-022 OK: the factory enforces "`failureKind` null if and only if success" and "`costEur` null if and only if `costUsd` null", and simulated calls carry no usage (ai-call.ts:113-120, 131-133).
-- AI-063 OK: simulated calls are failures, allowed only for an administrator's games (ai-call.ts:127-139).
-- 0.1 OK: the rate is read from `testConfig().constants`, never hard-coded (ai-call.ts:53).
+- API-030 OK: makes the user `ADMINISTRATOR`, or `PLAYER` with `--demote` (make-admin.ts:38-43).
+- DATA-023 OK: demoting to `PLAYER` also sets `simulatedFailure` to null (make-admin.ts:41).
+- API-020 OK: the email argument is trimmed and lowercased, matching how emails are stored (make-admin.ts:23).
 
-### api/test/factories/case-data.ts
+### api/src/users/user.spec.ts
 
-- CASE-035 / DATA-004 OK: `loadCaseData` maps every relation to file ids (`code`), never database UUIDs (case-data.ts:13-83).
-- Section 2.3 OK: `caseDataFromFile` trims every string, as the loader will (case-data.ts:86-138).
+- API-004, DATA-023 OK: tests check that `toUserView` maps exactly the fields of UserView, and that `simulatedFailure` is null for a non-administrator (user.spec.ts:10-31).
 
-### api/test/factories/case-file.ts
+### api/src/users/user.ts
 
-- CASE-001 OK: the test case and its images live in `api/test/fixtures/`, never in `cases/` (case-file.ts:50-56).
-- DATA-002 OK: `Side` and `Outcome` use capital enum values (case-file.ts:10-11).
+- Section 5.3, API-004 OK: `UserView` is `{ id, email, role, plan, simulatedFailure }`, built by an explicit mapping (user.ts:16-38).
+- DATA-023 OK: `simulatedFailure` is forced to null unless the role is `ADMINISTRATOR` (user.ts:35-36).
+- SEC-006 OK: `refreshTokens: false` in the library's type declaration (user.ts:45).
 
-### api/test/factories/case.ts
-
-- DATA-003 OK: by default the factory adds a random suffix to the case id for unique test data, which still matches the case-id pattern and length of 2.3, and the seed passes the file's own id (case.ts:42, 97-98).
-- CASE-035 OK: file ids are stored as `code` (case.ts:127, 145, 176).
-- DATA-024 / CASE-020 / CASE-021 OK: every reference is checked against the same file before writing, and links connect only rows created in this case's transaction (case.ts:54-83, 136-170, 180).
-- CASE-003 / CASE-022 OK: the image name is checked against the 2.3 pattern before any disk access, then looked up in the `imagesDir` parameter (case.ts:47-53).
-- CASE-033 OK: everything is written in one transaction (case.ts:104).
-- Section 0 / 2.3 OK: strings are stored trimmed, and the id length is counted with `codePointLength` (case.ts:42, 108-182).
-
-### api/test/factories/db.ts
-
-- 0.1 OK: `testConfig` and `defaultConstants` read the constants through `loadConfig`, and only placeholder secrets are filled in (db.ts:48-67).
-- DATA-006 / DATA-007 OK: cleanup deletes only the test's rows, users first so that games cascade before the Restrict references are removed, and never truncates (db.ts:94-102).
-
-### api/test/factories/factories.e2e-spec.ts
-
-- ENG-001 to ENG-007 / DATA-005 OK: every game a factory writes is checked with `assertGameInvariants`, including rejection of foreign items and of rising counters (factories.e2e-spec.ts:277, 283, 361, 390, 482-525).
-- ENG-010 OK: a test checks the starting state of a new game (factories.e2e-spec.ts:266-279).
-- DATA-020 to DATA-024 OK: the factory checks are tested, including condition positions 1..n, `FINISHED`/resolution turns, call-log nullability, simulated failures of non-admins, and same-case relations (factories.e2e-spec.ts:108, 159, 349, 578, 635-724).
-- Section 0 OK: each test uses unique data (`randomUUID` emails and case ids) and deletes only its own rows (factories.e2e-spec.ts:48-54, 227).
-
-### api/test/factories/game.ts
-
-- ENG-010 OK: defaults are `INVESTIGATION`, empty done/items/conditions, `actionsLeft = actionLimit`, `resolutionTurnsLeft = RESOLUTION_TURN_LIMIT`, `unusableAnswers = 0` and no ending (game.ts:156-165, 199).
-- ENG-001 / ENG-003 OK: done actions are applied in order, unknown or repeated ones are refused even when `unsafe`, and unmet `requires`/`requires_items` are refused (game.ts:91-116).
-- ENG-004 OK: conditions are trimmed, then checked for duplicates, count and code-point length from the config module (game.ts:137-153).
-- ENG-005 / ENG-006 / ENG-007 OK: negative counters, an ending or `finishedAt` that does not match the phase, and an ending whose items are not owned are all refused (game.ts:166-230).
-- DATA-005 OK: items and endings are looked up only in the game's own case (game.ts:127-133, 199-208).
-- DATA-004 / DATA-020 OK: `done` is written as `GameAction`, items as `GameItem`, and conditions as `Condition` with positions 1..n (game.ts:250-267).
-
-### api/test/factories/index.ts
+### api/src/users/users.module.ts
 
 No rule applies.
 
-### api/test/factories/invariants.spec.ts
+### api/src/users/users.repository.ts
 
-- ENG-001 to ENG-007 OK: there are unit tests for each invariant, including duplicate done rows, actions replayed in `doneAt` order, conditions measured in code points after trimming, and rising counters (invariants.spec.ts:60-265).
-- DATA-005 OK: tests cover a foreign done action, item, ending and turn action (invariants.spec.ts:70-78, 267-293).
+- API-004 OK: queries select an explicit allowlist (`USER_FIELDS`), and `passwordHash` never leaves the repository except for the credential checks (users.repository.ts:8-14,26-45).
+- API-011 OK: a unique-email violation (P2002, races included) becomes 409 `EMAIL_TAKEN` (users.repository.ts:56-64).
+- PRIV-001 OK: sign-up stores only the email and the password hash; role and plan take their defaults (users.repository.ts:48-53).
+- DATA-006, API-021 OK: deleting the user relies on the schema's Cascade (games and child rows) and SetNull (AiCall), which the e2e test checks (users.repository.ts:74-76).
 
-### api/test/factories/invariants.ts
+### api/test/app.e2e-spec.ts
 
-- ENG-001 to ENG-007 OK: the stored game is mapped to a `GameState` and checked with the engine's own `checkInvariants`, with duplicate rows (ENG-001) and counters that rise between two states (ENG-005) checked on top (invariants.ts:132-166).
-- ENG-003 OK: done actions are replayed in `doneAt` order before checking (invariants.ts:70-102, 108).
-- DATA-005 OK: rows of another case are renamed `caseId/code` so the engine cannot find them in the game's case, and foreign done or turn actions are reported (invariants.ts:60-62, 143-156).
-- DATA-004 / DATA-020 OK: the state is read from `GameAction`, `GameItem` and `Condition` rows in ascending `position` (invariants.ts:173-207).
-- 0.1 OK: limits come from `testConfig().constants` (invariants.ts:231).
+- SEC-007 OK: the test-only controller is now marked `@Public()`, so the deny-by-default guard lets it through (app.e2e-spec.ts:30).
 
-### api/test/factories/turn.ts
+### api/test/auth.e2e-spec.ts
 
-- ENG-055 OK: the turn number is the game's highest number + 1, starting at 1, inside one transaction (turn.ts:54, 123-127).
-- ENG-021 / ENG-035 OK: text and narration are trimmed and measured in code points against `PLAYER_TEXT_MAX` / `NARRATION_MAX` from the config module (turn.ts:65-79).
-- DATA-021 OK: a `FINISHED` turn and a resolution turn with an action are both refused (turn.ts:81-87).
-- DATA-005 OK: the triggered action is looked up by `(caseId, code)` in the game's own case (turn.ts:102-110).
-
-### api/test/factories/user.ts
-
-- DATA-023 OK: a simulated failure on a user who is not an `ADMINISTRATOR` is refused unless `unsafe` (user.ts:40-45).
-- SEC-005 OK: a real `PasswordHasher` hash is stored; the lower cost is limited to the test factory, and the algorithm stays the library's (user.ts:16, 51).
-- API-020 OK: emails are stored trimmed and lowercased (user.ts:48-50).
-
-### api/test/fixtures/images/test-court.png
-
-- CASE-003 OK: the name matches the image pattern of 2.3, and the file sits outside `cases/` as a test fixture (CASE-001, CASE-022).
-
-### api/test/fixtures/images/test-office.png
-
-- CASE-003 OK: the name matches the image pattern of 2.3, and the file sits outside `cases/` as a test fixture (CASE-001, CASE-022).
-
-### api/test/fixtures/test-case.json
-
-- CASE-001 OK: the fixture is under `api/test/fixtures/`, not `cases/`, so it is not a case file and is never seeded or deployed (test-case.json:3).
-- DATA-002 / section 0 OK: all text is in English, and `DEFENCE`, `WIN`, `MIXED` and `LOSS` are in capitals (test-case.json:5, 54, 60, 66).
-- CASE-023 to CASE-029 OK: all 4 actions are reachable, `action_limit` 6 ≥ 4, every item is given, `convicted` has no `requires_items`, there is a `WIN` ending, and endings are distinct (test-case.json:6, 22-70).
-
-### docs/SPEC.md
-
-No rule applies.
-
-### Repository checks
-
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- API-002, API-012, API-020, API-021, API-030, DATA-006, DATA-023, SEC-005 to SEC-008, PRIV-003 OK: these rules are covered against a real database, with a unique email per test and cleanup of only those rows (auth.e2e-spec.ts:156-808).
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` exist.
 
 ```json
 {"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
