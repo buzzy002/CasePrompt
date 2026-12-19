@@ -1,7 +1,8 @@
 # OPS-031: on every Pull Request, CI runs lint, build, unit tests and end-to-end tests,
 # and any failure blocks the merge. `api` and `front` are required status checks of
-# `main` (OPS-030). The other checks of OPS-031 have their own workflows: case-check
-# (CASE-032), spec-review (OPS-038) and trap-check (AI-072).
+# `main` (OPS-030). The other checks of OPS-031 get their own workflow files: spec-review
+# (OPS-038, spec-review.yml), and later case-check (CASE-032, step B4) and trap-check
+# (AI-072, step B8).
 name: ci
 
 on:
@@ -9,8 +10,10 @@ on:
   push:
     branches: [main]
 
-# A new push cancels the older runs of the same branch, for Pull Requests only: a merge
-# into main deploys automatically (OPS-032), so a run on main is never cancelled.
+# One group per branch. On a Pull Request, a new push cancels the run in progress. On
+# main, a run in progress is not cancelled, but a pending run can still be replaced by a
+# newer one. A merge into main deploys automatically (OPS-032): the deploy workflow (B7)
+# serializes deployments in its own group, not here.
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
