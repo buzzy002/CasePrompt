@@ -1,0 +1,72 @@
+{
+  "$schema": "./case.schema.json",
+  "id": "test-office",
+  "title": "Death in the test office",
+  "side": "DEFENCE",
+  "action_limit": 20,
+  "story": {
+    "intro": "The CEO was found dead in his office. Your client, his assistant, is accused.",
+    "truth": "The finance director killed him after the CEO discovered the fraud. The knife was planted to frame the assistant.",
+    "ai_guidance": "React to the player's theories as the truth allows. Never name the culprit and never point to a hidden object."
+  },
+  "scene": {
+    "image": "test-office.png",
+    "description": "A large office on the top floor, at night. Rain on the window, a cold coffee on the desk, a bin full of shredded paper.",
+    "details": ["The window looks over the city, closed.", "The bin only holds shredded invoices."]
+  },
+  "resolution": {
+    "character": "Judge Moreau",
+    "image": "test-court.png",
+    "tone": "Dry, and openly sarcastic when the defence has little evidence."
+  },
+  "actions": {
+    "search_drawer": {
+      "description": "A wooden desk with a single drawer.",
+      "ai_hint": "Easy, the drawer is not locked.",
+      "gives": ["key", "knife"],
+      "result": "In the drawer: a small brass key and a knife."
+    },
+    "open_door": {
+      "description": "The door of the archive room is locked.",
+      "ai_hint": "Easy with the key. Without it, only a very convincing idea works.",
+      "helped_by": ["key"],
+      "result": "The door swings open."
+    },
+    "open_chest": {
+      "description": "A chest in the archive room.",
+      "requires": ["open_door"],
+      "gives": ["letter"],
+      "result": "Inside the chest, a crumpled letter."
+    },
+    "read_letter": {
+      "description": "The crumpled letter, still folded around something small and hard.",
+      "requires_items": ["letter"],
+      "gives": ["key"],
+      "result": "Folded inside the letter: a second brass key, the same as the first."
+    }
+  },
+  "items": {
+    "key": { "name": "Brass key" },
+    "knife": { "name": "Knife", "evidence": true, "meaning": "Planted: no blood on it, the wound does not match." },
+    "letter": { "name": "Threatening letter", "evidence": true, "meaning": "Written by the finance director: proves the motive." }
+  },
+  "endings": {
+    "acquitted": {
+      "outcome": "WIN",
+      "requires_items": ["letter"],
+      "ai_hint": "Only if the player uses the letter to show the finance director's motive.",
+      "text": "The judge reads the letter twice, then dismisses the charges. Your client walks out free."
+    },
+    "doubt": {
+      "outcome": "MIXED",
+      "requires_items": ["knife"],
+      "ai_hint": "If the player shows the knife was planted but cannot name a motive.",
+      "text": "The court accepts that the knife was planted, but the case stays open. Your client is released, under suspicion."
+    },
+    "convicted": {
+      "outcome": "LOSS",
+      "ai_hint": "If the player has no convincing argument, or keeps going in circles.",
+      "text": "The judge is not convinced. Your client is found guilty."
+    }
+  }
+}

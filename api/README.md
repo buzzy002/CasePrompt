@@ -31,6 +31,56 @@
 $ npm install
 ```
 
+## Database, seed and tests
+
+Everything below runs in `api/`, except the first command, which runs at the root of the repository.
+
+1. Start the local PostgreSQL of `compose.dev.yml` (development only, bound to `127.0.0.1:5432`):
+
+   ```bash
+   docker compose -f compose.dev.yml up -d
+   ```
+
+2. Create `api/.env` from the example. Its `DATABASE_URL` points at that database; set `JWT_SECRET` to start the API (SEC-004).
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Apply the migrations (DATA-001):
+
+   ```bash
+   npm run db:migrate
+   ```
+
+4. Seed the development data:
+
+   ```bash
+   npm run db:seed
+   ```
+
+   The seed creates `admin@caseprompt.local` (`ADMINISTRATOR`) and `player@caseprompt.local` (`PLAYER`) with the password `SEED_PASSWORD` (default `password123`, development only), and loads every case file of `cases/` (CASE-001), with its images from `cases/images/` (CASE-022). With no case file, it loads no case and says so. Test fixtures are never seeded: they are for tests only. It is idempotent: what already exists is left as it is. It refuses to run when `NODE_ENV=production`. Until the loader exists (steps B4, B6), it writes cases without the checks of section 2.4.
+
+5. Run the tests:
+
+   ```bash
+   npm run test       # unit tests, no database
+   npm run test:e2e   # database and HTTP tests: needs steps 1 to 3
+   ```
+
+Database tests create their own rows with the factories of `test/factories/` (`createUser`, `createCase`, `createGame`, `createTurn`, `createAiCall`), which give every row unique data, and delete only those rows afterwards (`deleteTestRows`): shared tables are never truncated. The factories only build states the engine can reach; `{ unsafe: true }` builds an invalid one on purpose, for tests of the engine's own checks. `assertGameInvariants` checks a stored game against ENG-001 to ENG-007 and DATA-005, with the engine's own `checkInvariants` (`src/engine/invariants.ts`). The test case lives in `test/fixtures/`, never in `cases/`, which CI checks and production loads (CASE-001, OPS-036).
+
+## Administrators
+
+Roles change on the server only, never through the API (API-030):
+
+```bash
+npm run make-admin -- <email>            # makes the account ADMINISTRATOR
+npm run make-admin -- <email> --demote   # back to PLAYER, and clears its simulated failure (DATA-023)
+```
+
+The script only needs `DATABASE_URL`. The change applies on the next request, without logging in again (API-002).
+
 ## Compile and run the project
 
 ```bash
