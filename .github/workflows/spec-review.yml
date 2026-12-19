@@ -25,8 +25,18 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      # review.mjs uses only Node built-ins: no npm install needed.
+      # The root package holds the tests of scripts/ (review.mjs included). They run
+      # first, so a broken review.mjs fails here rather than passing or failing the check
+      # below for the wrong reason. review.mjs itself uses only Node built-ins.
+      - name: Install the root dependencies
+        run: npm ci
+
+      - name: Test scripts/
+        run: npm test
+
       - name: Check the spec review
         run: node scripts/review.mjs check
         env:
