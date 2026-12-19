@@ -59,7 +59,7 @@ Everything below runs in `api/`, except the first command, which runs at the roo
    npm run db:seed
    ```
 
-   The seed creates `admin@caseprompt.local` (`ADMINISTRATOR`) and `player@caseprompt.local` (`PLAYER`) with the password `SEED_PASSWORD` (default `password123`, development only), the test case `test-office` (`test/fixtures/test-case.json`), and every case file of `cases/` (CASE-001). It is idempotent: what already exists is left as it is. It refuses to run when `NODE_ENV=production`. Until the loader exists (steps B4, B6), it writes cases without the checks of section 2.4.
+   The seed creates `admin@caseprompt.local` (`ADMINISTRATOR`) and `player@caseprompt.local` (`PLAYER`) with the password `SEED_PASSWORD` (default `password123`, development only), and loads every case file of `cases/` (CASE-001), with its images from `cases/images/` (CASE-022). With no case file, it loads no case and says so. Test fixtures are never seeded: they are for tests only. It is idempotent: what already exists is left as it is. It refuses to run when `NODE_ENV=production`. Until the loader exists (steps B4, B6), it writes cases without the checks of section 2.4.
 
 5. Run the tests:
 

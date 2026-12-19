@@ -1,6 +1,7 @@
 // `npm run db:seed` (step B2): local development data. Idempotent, never in
-// production. Creates two accounts, the test case "test-office", and every case
-// file of cases/ (CASE-001), so a demo can play a case before the loader exists.
+// production. Creates two accounts and every case file of cases/ (CASE-001), so a
+// demo can play a case before the loader exists. Test fixtures are never seeded:
+// they are for tests only (CASE-001, CASE-022).
 //
 // Until the loader (steps B4, B6) exists, cases are written by the test factory
 // createCase, which runs none of the checks of 2.4; step B6 switches this seed to
@@ -13,17 +14,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { loadSeedConfig, type SeedConfig } from '../src/config/config.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { Role } from '../src/generated/prisma/enums.js';
-import {
-  readCaseFile,
-  TEST_CASE_FILE,
-  TEST_IMAGES_DIR,
-} from '../test/factories/case-file.js';
+import { readCaseFile } from '../test/factories/case-file.js';
 import { createCase } from '../test/factories/case.js';
 
 /** CASE-001: the case files live in cases/ at the root of the repository. */
 export const CASES_DIR = join(import.meta.dirname, '..', '..', 'cases');
-/** CASE-003, CASE-022: their images. */
-const CASE_IMAGES_DIR = join(CASES_DIR, 'images');
+/** CASE-003, CASE-022: their images, in the images/ subfolder. */
+const IMAGES_SUBFOLDER = 'images';
 /** CASE-001: in cases/, the one JSON file that is not a case file. */
 const SCHEMA_FILE = 'case.schema.json';
 
@@ -50,10 +47,16 @@ export function caseFiles(dir: string = CASES_DIR): string[] {
     .map((name) => join(dir, name));
 }
 
+export interface SeedOptions {
+  /** Default: cases/ (CASE-001). Only tests pass another folder. */
+  casesDir?: string;
+  log?: (line: string) => void;
+}
+
 export async function seed(
   config: SeedConfig,
   db: PrismaClient,
-  log: (line: string) => void = console.log,
+  { casesDir = CASES_DIR, log = console.log }: SeedOptions = {},
 ): Promise<void> {
   if (config.isProduction) {
     throw new SeedRefusedError();
@@ -76,18 +79,19 @@ export async function seed(
     log(`user ${email}: created (${role})`);
   }
 
-  const cases = [
-    { file: readCaseFile(TEST_CASE_FILE), imagesDir: TEST_IMAGES_DIR },
-    ...caseFiles().map((path) => {
-      const file = readCaseFile(path);
-      // CASE-001: the file name equals the file's id.
-      if (`${file.id}.json` !== basename(path)) {
-        throw new Error(`${path}: the file name must be ${file.id}.json`);
-      }
-      return { file, imagesDir: CASE_IMAGES_DIR };
-    }),
-  ];
-  for (const { file, imagesDir } of cases) {
+  const files = caseFiles(casesDir);
+  if (files.length === 0) {
+    log(`no case file in ${casesDir}: no case loaded`);
+    return;
+  }
+  // CASE-022: the images of cases/ are in cases/images/.
+  const imagesDir = join(casesDir, IMAGES_SUBFOLDER);
+  for (const path of files) {
+    const file = readCaseFile(path);
+    // CASE-001: the file name equals the file's id.
+    if (`${file.id}.json` !== basename(path)) {
+      throw new Error(`${path}: the file name must be ${file.id}.json`);
+    }
     if (await db.case.findUnique({ where: { id: file.id } })) {
       log(`case ${file.id}: already there`);
       continue;
