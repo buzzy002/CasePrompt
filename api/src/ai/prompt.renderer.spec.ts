@@ -185,6 +185,8 @@ describe('renderInvestigation', () => {
     // Neither available nor done.
     for (const code of ['open_chest', 'read_letter']) {
       expect(prompt).not.toContain(code);
+      expect(prompt).not.toContain(action(code).description);
+      expect(prompt).not.toContain(action(code).result);
     }
     // Not owned.
     expect(prompt).not.toContain(item('letter').name);
