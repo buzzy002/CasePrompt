@@ -3,7 +3,7 @@
   "id": "test-office",
   "title": "Death in the test office",
   "side": "DEFENCE",
-  "action_limit": 6,
+  "action_limit": 20,
   "story": {
     "intro": "The CEO was found dead in his office. Your client, his assistant, is accused.",
     "truth": "The finance director killed him after the CEO discovered the fraud. The knife was planted to frame the assistant.",
@@ -38,10 +38,11 @@
       "gives": ["letter"],
       "result": "Inside the chest, a crumpled letter."
     },
-    "show_letter": {
-      "description": "The night guard sits at the entrance and knows every handwriting in the building.",
+    "read_letter": {
+      "description": "The crumpled letter, still folded around something small and hard.",
       "requires_items": ["letter"],
-      "result": "The guard frowns: this is the finance director's handwriting."
+      "gives": ["key"],
+      "result": "Folded inside the letter: a second brass key, the same as the first."
     }
   },
   "items": {
