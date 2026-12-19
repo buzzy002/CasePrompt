@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { codePointLength } from '../common/text.js';
 
 /**
  * The only file that reads process.env (section 0.1, SEC-004). Every other file
@@ -195,6 +196,45 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     s.FRONT_URL,
   );
+}
+
+/** Default password of the seeded accounts, for local development only. */
+export const DEV_SEED_PASSWORD = 'password123';
+
+/** Settings of `npm run db:seed` (step B2), which never runs in production. */
+export interface SeedConfig {
+  readonly isProduction: boolean;
+  readonly databaseUrl: string;
+  /** SEED_PASSWORD, measured as typed: never trimmed (section 0, API-020). */
+  readonly seedPassword: string;
+}
+
+const seedSchema = z.object({
+  NODE_ENV: z.string().optional(),
+  DATABASE_URL: z.string({ error: 'is required' }),
+  // API-020: 8 to 128 characters, so the seeded accounts can log in.
+  SEED_PASSWORD: z
+    .string()
+    .refine((s) => codePointLength(s) >= 8 && codePointLength(s) <= 128, {
+      error: 'must be 8 to 128 characters long',
+    })
+    .default(DEV_SEED_PASSWORD),
+});
+
+/**
+ * Parses the seed's settings. The seed only needs the database, so it does not
+ * require JWT_SECRET or AI_PROVIDER like the API does (SEC-004).
+ */
+export function loadSeedConfig(env: Env = process.env): SeedConfig {
+  const parsed = seedSchema.safeParse(withoutEmpty(env));
+  if (!parsed.success) {
+    throw new ConfigError(problemsOf(parsed.error));
+  }
+  return Object.freeze({
+    isProduction: parsed.data.NODE_ENV === 'production',
+    databaseUrl: parsed.data.DATABASE_URL,
+    seedPassword: parsed.data.SEED_PASSWORD,
+  });
 }
 
 /**

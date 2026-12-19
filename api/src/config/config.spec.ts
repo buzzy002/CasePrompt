@@ -1,4 +1,10 @@
-import { ConfigError, loadConfig, parseDiscountCodes } from './config.js';
+import {
+  ConfigError,
+  DEV_SEED_PASSWORD,
+  loadConfig,
+  loadSeedConfig,
+  parseDiscountCodes,
+} from './config.js';
 
 const SECRET = 'x'.repeat(32);
 const REQUIRED = {
@@ -187,5 +193,62 @@ describe('parseDiscountCodes', () => {
   it('OPS-006: empty means no code works', () => {
     expect(parseDiscountCodes('')).toEqual([]);
     expect(parseDiscountCodes(' , ')).toEqual([]);
+  });
+});
+
+describe('loadSeedConfig', () => {
+  const DATABASE_URL = REQUIRED.DATABASE_URL;
+
+  it('SEC-004: the seed needs DATABASE_URL only, not JWT_SECRET or AI_PROVIDER', () => {
+    const config = loadSeedConfig({ DATABASE_URL });
+    expect(config).toEqual({
+      isProduction: false,
+      databaseUrl: DATABASE_URL,
+      seedPassword: DEV_SEED_PASSWORD,
+    });
+    expect(() => loadSeedConfig({})).toThrow(ConfigError);
+  });
+
+  it('SEC-004: SEED_PASSWORD is read as typed, never trimmed (section 0)', () => {
+    expect(
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: ' secret pass ' })
+        .seedPassword,
+    ).toBe(' secret pass ');
+    // Empty counts as unset: the development default applies.
+    expect(
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: '' }).seedPassword,
+    ).toBe(DEV_SEED_PASSWORD);
+  });
+
+  it('API-020: SEED_PASSWORD is 8 to 128 code points, so the seeded accounts can log in', () => {
+    expect(() =>
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: 'short' }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: 'x'.repeat(129) }),
+    ).toThrow(ConfigError);
+    // Counted in code points: 8 emoji are 8 characters, 16 UTF-16 units.
+    expect(
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: '😀'.repeat(8) })
+        .seedPassword,
+    ).toBe('😀'.repeat(8));
+  });
+
+  it('SEC-009: NODE_ENV=production is reported, so the seed can refuse to run', () => {
+    expect(
+      loadSeedConfig({ DATABASE_URL, NODE_ENV: 'production' }).isProduction,
+    ).toBe(true);
+  });
+
+  it('SEC-004: error messages name the variable, never its value', () => {
+    try {
+      loadSeedConfig({ DATABASE_URL, SEED_PASSWORD: 'tiny-pw' });
+      throw new Error('expected loadSeedConfig to throw');
+    } catch (error) {
+      expect((error as ConfigError).problems).toEqual([
+        'SEED_PASSWORD must be 8 to 128 characters long',
+      ]);
+      expect((error as Error).message).not.toContain('tiny-pw');
+    }
   });
 });
