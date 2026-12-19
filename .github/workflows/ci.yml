@@ -1,0 +1,108 @@
+# OPS-031: on every Pull Request, CI runs lint, build, unit tests and end-to-end tests,
+# and any failure blocks the merge. `api` and `front` are required status checks of
+# `main` (OPS-030). The other checks of OPS-031 get their own workflow files: spec-review
+# (OPS-038, spec-review.yml), and later case-check (CASE-032, step B4) and trap-check
+# (AI-072, step B8).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# One group per branch. On a Pull Request, a new push cancels the run in progress. On
+# main, a run in progress is not cancelled, but a pending run can still be replaced by a
+# newer one. A merge into main deploys automatically (OPS-032): the deploy workflow (B7)
+# serializes deployments in its own group, not here.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    # A throwaway database on the GitHub runner, gone when the job ends: never the
+    # VPS database. Its port is published only on the runner, for this job's steps.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: caseprompt
+          POSTGRES_PASSWORD: caseprompt
+          POSTGRES_DB: caseprompt_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U caseprompt -d caseprompt_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://caseprompt:caseprompt@localhost:5432/caseprompt_test
+      AI_PROVIDER: fake
+      NODE_ENV: test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      # JWT_SECRET: a fresh random test value for each run, at least 32 bytes (SEC-004).
+      - name: Generate a test JWT_SECRET
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      # The Prisma client is generated, not committed (api/src/generated/ is ignored),
+      # and the type-aware lint needs it before `npm run build` generates it again.
+      - run: npx prisma generate
+
+      - run: npx prisma migrate deploy
+
+      - run: npm run lint
+
+      - run: npm run build
+
+      - run: npm test
+
+      - run: npm run test:e2e
+
+  front:
+    name: front
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run build
+
+      - run: npm test
