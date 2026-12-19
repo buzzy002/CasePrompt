@@ -83,7 +83,7 @@ async function refusal(promise: Promise<unknown>): Promise<string[]> {
   return (error as FactoryError).problems.map((p) => p.split(':')[0]);
 }
 
-const ALL_DONE = ['search_drawer', 'open_door', 'open_chest', 'show_letter'];
+const ALL_DONE = ['search_drawer', 'open_door', 'open_chest', 'read_letter'];
 
 describe('createUser', () => {
   it('SEC-005: stores a real PasswordHasher hash of the password', async () => {
@@ -140,7 +140,7 @@ describe('createCase', () => {
     expect(content).toMatchObject({
       title: 'Death in the test office',
       side: 'DEFENCE',
-      actionLimit: 6,
+      actionLimit: 20,
       sceneImage: 'test-office.png',
       resolutionImage: 'test-court.png',
       sceneDetails: [
@@ -174,7 +174,9 @@ describe('createCase', () => {
     expect(codes(byCode.get('open_door')!.helpedBy)).toEqual(['key']);
     expect(codes(byCode.get('open_chest')!.requires)).toEqual(['open_door']);
     expect(codes(byCode.get('open_chest')!.gives)).toEqual(['letter']);
-    expect(codes(byCode.get('show_letter')!.requiresItems)).toEqual(['letter']);
+    expect(codes(byCode.get('read_letter')!.requiresItems)).toEqual(['letter']);
+    // An item given by two actions (ENG-050).
+    expect(codes(byCode.get('read_letter')!.gives)).toEqual(['key']);
     const endings = await prisma.ending.findMany({
       where: { caseId: content.id },
       include: { requiresItems: select },
@@ -321,7 +323,7 @@ describe('createGame', () => {
     expect(
       await refusal(
         createGame(prisma, owner, content, {
-          done: ['show_letter', 'open_door', 'open_chest'],
+          done: ['read_letter', 'open_door', 'open_chest'],
         }),
       ),
     ).toEqual(['ENG-003']);

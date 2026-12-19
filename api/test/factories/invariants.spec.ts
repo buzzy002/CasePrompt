@@ -117,16 +117,17 @@ describe('checkGameInvariants', () => {
     const violations = violationsOf(
       valid({
         done: [
-          done('show_letter', 1),
+          done('read_letter', 1),
           done('open_door', 2),
           done('open_chest', 3),
         ],
-        items: [ref('letter')],
+        // read_letter gives the key, which is owned (ENG-002).
+        items: [ref('letter'), ref('key')],
         turnActions: [],
       }),
     );
     expect(violations).toEqual([
-      'ENG-003: action show_letter was done too early',
+      'ENG-003: action read_letter was done too early',
     ]);
   });
 
