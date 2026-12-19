@@ -1,148 +1,146 @@
-Branch `feat/a1-api-skeleton` compared as `origin/main...HEAD`: 24 files reviewed (`reviews/` left out, no uncommitted changes).
-
-Not applicable yet, because the code does not exist in this Pull Request or in `main`: the engine (ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024, OPS-003), accounts and guards (API-002, SEC-005 to SEC-007), rate limits (API-012), and `deploy/`. The application declares no route, so no MISSING TEST applies. This was a static review: I did not run the tests.
+Branch feat/b2-test-infra compared as `origin/main...HEAD`, 25 files reviewed (all changes committed; `reviews/` left out).
 
 ### api/.env.example
 
-- SEC-004 OK: every variable read by `config.ts` is listed with a comment, and the only filled values are development defaults marked as such (.env.example:21-26).
-- 0.1 OK: the 17 constants are listed, empty, and the defaults in the comments match the spec table (.env.example:40-73).
-- AI-001 OK: `AI_PROVIDER`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` are documented with the condition that makes them required (.env.example:24-32).
-- AI-003 OK: the API key is empty (.env.example:29).
+- SEC-004 OK: `SEED_PASSWORD` is listed with a comment, an empty value and the development default named in the comment as "for local development only" (.env.example:38-43).
+- 0.1 OK: the tunable constants are still listed empty, with their defaults only in comments (.env.example:45-80).
+
+### api/README.md
+
+No rule applies.
 
 ### api/package-lock.json
 
-- No rule applies.
+No rule applies.
 
 ### api/package.json
 
-- No rule applies: it only adds `zod` (runtime) and `@standard-schema/spec` (types only).
+- SEC-005 OK: adds `@nestjs/authentication`, the library whose `PasswordHasher` the seed and the factories use (package.json:29).
 
-### api/src/ai/ai.module.spec.ts
+### api/prisma.config.ts
 
-- AI-001 OK: covers `fake` and the startup refusal of `openrouter`; the missing and unknown value cases removed here are covered in `config.spec.ts:91` and `config.spec.ts:111` (ai.module.spec.ts:21).
+- DATA-001 OK: only a `seed` command is added; `schema.prisma` does not change, so no migration is needed (prisma.config.ts:10-11).
 
-### api/src/ai/ai.module.ts
+### api/prisma/seed.spec.ts
 
-- 0.1 OK: the provider name comes from the injected `AppConfig`, and `process.env` is no longer read here (ai.module.ts:10).
-- AI-001 OK: the provider is chosen once at startup with no fallback to `fake`; `openrouter` still stops the server because `OpenRouterProvider` belongs to step E7, unchanged from `main` (ai.module.ts:22-28).
-- AI-003 OK: the startup error contains no key (ai.module.ts:28).
+- CASE-001 OK: tests check that `caseFiles` skips `case.schema.json`, non-JSON files and a missing folder, and that a file not named after its id is refused (seed.spec.ts:87-146).
+- SEC-005 OK: a test checks that the seeded hashes use the library's default scrypt cost and do not contain the password (seed.spec.ts:104-118).
 
-### api/src/app.controller.spec.ts (deleted)
+### api/prisma/seed.ts
 
-- No rule applies.
-
-### api/src/app.controller.ts (deleted)
-
-- Chapter 5 introduction OK: the "hello" route, which is not listed in 5.4, is gone.
-
-### api/src/app.module.ts
-
-- API-010 OK: the exception filter is registered globally (app.module.ts:18).
-- API-003 OK: the validation pipe is registered globally (app.module.ts:20).
-- 0.1 OK: the configuration parsed at startup is provided to every module through `ConfigModule.forRoot` (app.module.ts:15).
-
-### api/src/app.service.ts (deleted)
-
-- No rule applies.
-
-### api/src/app.setup.ts
-
-- API-001 OK: the global prefix is `api`, and only a JSON parser is registered (app.setup.ts:19, 26).
-- SEC-001 OK: `trust proxy` is `1`, never `true` (app.setup.ts:22).
-- SEC-003 OK: CORS is given only the origin of `FRONT_URL`, and is disabled when it is unset (app.setup.ts:24).
-- API-003 (body limit) OK: JSON bodies are limited to 16 kB, and the filter turns the parser error into 400 `VALIDATION_FAILED` (app.setup.ts:26).
-- API-003 (unknown path) OK: paths outside `/api` also get 404 `NOT_FOUND` in the API-010 shape (app.setup.ts:32).
-- API-007 WARNING: the JSON parser is a global middleware, so it runs before any guard; once guards exist, malformed or oversized JSON sent without a token will get 400 instead of 401, and API-012 will not count it if the rate limit is a guard (app.setup.ts:26).
-- API-003 WARNING: the parser skips any body whose type is not JSON, so a route with no body accepts a `text/plain` body of any size or content as if it were empty; nothing in it is read, but it is not rejected (app.setup.ts:26).
-
-### api/src/common/errors.spec.ts
-
-- API-011 OK: checks the exact list of codes and statuses (errors.spec.ts:6).
-- API-010 OK: checks the body shape, and `details` only for `VALIDATION_FAILED` (errors.spec.ts:31, 44).
-
-### api/src/common/errors.ts
-
-- API-011 OK: the 20 codes and their HTTP statuses match the spec table exactly (errors.ts:7-28).
-- API-010 OK: the body is `statusCode`, `code`, `message`, plus `details` only for `VALIDATION_FAILED` (errors.ts:60, 65).
-
-### api/src/common/http-exception.filter.ts
-
-- API-010 OK: every caught error is sent in the spec shape, including errors raised outside the `/api` prefix, because Nest also mounts its error handler at the root (http-exception.filter.ts:85-101).
-- API-011 OK: unknown errors give 500 `INTERNAL_ERROR` with a fixed message, and framework messages are replaced by fixed ones (http-exception.filter.ts:51-56, 81).
-- API-003 OK: malformed JSON and a body over 16 kB give 400 `VALIDATION_FAILED`, and an unmatched route gives 404 `NOT_FOUND` (http-exception.filter.ts:47, 63).
-- SEC-008 OK: request bodies are never logged, and body parser errors are not logged at all (http-exception.filter.ts:91).
-- API-005 WARNING: every `URIError` becomes 400 `VALIDATION_FAILED`, so a future `GET /api/games/%FF` will give 400 where API-005 requires 404 for a malformed id; no id route exists yet (http-exception.filter.ts:36).
-- API-003 WARNING: body parser errors are recognised only by a list of `type` values, and a corrupt compressed body (`Content-Encoding: gzip`) has no `type`, so this client error gives 500 `INTERNAL_ERROR` instead of 400 (http-exception.filter.ts:12-26, 81).
-- PRIV-001 WARNING: the full `error.stack` of any unexpected error is logged, and Prisma validation errors print the query arguments, so player texts, emails or password hashes could reach the server log once queries exist (http-exception.filter.ts:93-95).
-
-### api/src/common/text.spec.ts
-
-- Section 0 OK: covers code-point counting, trimming before measuring, and untrimmed passwords (text.spec.ts:4-30).
-
-### api/src/common/text.ts
-
-- Section 0 OK: lengths use `[...text].length`, texts are trimmed before measuring and returned trimmed, and passwords can opt out (text.ts:10, 31-33).
-
-### api/src/common/validation.pipe.ts
-
-- API-003 (validation) OK: a declared schema on a body, query or URL parameter is checked before the handler runs, and a failure gives 400 `VALIDATION_FAILED` (validation.pipe.ts:42-45).
-- API-003 (empty body) OK: `emptyBody` accepts no body or `{}` and rejects unknown fields (validation.pipe.ts:10).
-- API-010 OK: `details` is a list of `{ path, message }` (validation.pipe.ts:24-27).
-- API-003 WARNING: the strictness check covers only a top-level `ZodObject`, so a non-strict object that is nested or wrapped in `.optional()` silently drops unknown fields, and a parameter declared without a schema is passed through unvalidated (validation.pipe.ts:52).
-
-### api/src/config/config.module.ts
-
-- 0.1 OK: one global module provides the parsed `AppConfig` (config.module.ts:8-16).
+- CASE-001 OK: it loads only `cases/*.json` except `case.schema.json` from the repository's `cases/`, never the fixtures, and refuses a file whose name is not `<id>.json` (seed.ts:21, 40-48, 92-94).
+- CASE-022 OK: it passes `cases/images/` as the images folder (seed.ts:88, 99).
+- DATA-003 OK: a seeded case keeps the file's `id` as `Case.id` (seed.ts:99).
+- SEC-005 OK: passwords are hashed with `PasswordHasher` at the library's default cost (seed.ts:66, 76).
+- SEC-008 OK: the log lines name only emails and case ids, and errors print only `message`, never the password (seed.ts:69, 79, 113).
+- 0.1 / SEC-004 OK: settings come only from `loadSeedConfig` in the config module (seed.ts:107).
 
 ### api/src/config/config.spec.ts
 
-- 0.1 OK: checks every default, the refused values and the frozen configuration (config.spec.ts:21, 64, 168).
-- SEC-004 OK: checks each required variable, `FRONT_URL` in production, and that error messages never contain a value (config.spec.ts:91, 135, 150).
-- AI-001 OK: checks the missing and unknown provider, and the missing OpenRouter settings (config.spec.ts:91, 111, 117).
-- OPS-006 OK: checks the splitting, trimming and empty list of discount codes (config.spec.ts:176, 187).
+- Section 0 OK: tests check that `SEED_PASSWORD` is counted in code points and never trimmed (config.spec.ts:213-236).
+- SEC-004 OK: a test checks that the error message names the variable, never its value (config.spec.ts:244-253).
 
 ### api/src/config/config.ts
 
-- 0.1 (constants) OK: all 17 constants are read here under their spec names with the spec defaults (config.ts:54-75).
-- 0.1 (validation) OK: whole numbers must be at least 1, the price and the rate must be positive decimals kept as strings, and the currency three capital letters (config.ts:19-35, 68-72).
-- 0.1 (startup) OK: an invalid value throws a `ConfigError`, which stops the API (config.ts:178-180).
-- SEC-004 OK: `JWT_SECRET`, `DATABASE_URL` and `AI_PROVIDER` are always required, the OpenRouter settings with `openrouter`, and `FRONT_URL` in production (config.ts:82-122).
-- AI-001 OK: a missing or unknown `AI_PROVIDER` is refused, with no default (config.ts:89-94).
-- AI-003 and SEC-008 OK: error messages give the variable name and a fixed reason, never the value (config.ts:159-164).
-- OPS-006 OK: discount codes are split on commas, trimmed, and empty entries dropped (config.ts:43-48).
-- SEC-003 OK: `FRONT_URL` is reduced to its origin, so a trailing slash or path cannot break the CORS comparison (config.ts:97-100).
+- 0.1 OK: the seed settings are parsed in the config module, the only file that reads `process.env` (config.ts:201-238, 244-246).
+- Section 0 OK: the `SEED_PASSWORD` length is counted with `codePointLength`, and the value is returned as typed, not trimmed (config.ts:216-221, 236).
+- SEC-004 OK: a `ConfigError` lists variable names and fixed reasons, never values (config.ts:160-165, 231).
+- Section 0 WARNING: `withoutEmpty` checks `value.trim() !== ''`, so a `SEED_PASSWORD` made only of spaces (for example eight spaces, a valid untrimmed password under API-020) is treated as unset and silently replaced by `password123` (config.ts:153, 229).
 
-### api/src/main.ts
+### api/test/factories/ai-call.spec.ts
 
-- 0.1 and SEC-004 OK: the configuration is loaded before the application is created, and an invalid one ends the process with exit code 1 (main.ts:9-19, 23).
-- 0.1 OK: the port comes from the config module instead of `process.env.PORT ?? 3000` (main.ts:29).
-- API-003 OK: Nest's default body parser is disabled, so the 16 kB parser is the only one (main.ts:26).
+- DATA-008 / API-006 OK: a test checks that `costEur` is `costUsd × rate` rounded half-up to 8 decimals (ai-call.spec.ts:5-11).
 
-### api/src/prisma/prisma.service.spec.ts
+### api/test/factories/ai-call.ts
 
-- SEC-004 OK: the service is built from the configuration; the removed missing `DATABASE_URL` cases are covered by `config.spec.ts:91` (prisma.service.spec.ts:5).
+- DATA-022 OK: it refuses rows where `failureKind` is not null exactly when `success` is false, where `costEur` and `costUsd` are not both null or both set, and simulated rows that carry usage (ai-call.ts:113-133).
+- DATA-021 OK: it refuses a call in the `FINISHED` phase, and a finished game's calls default to `RESOLUTION` (ai-call.ts:101-112).
+- DATA-008 OK: `costEur` is always computed from `costUsd` and `USD_TO_EUR_RATE` and can be given only with `unsafe` (ai-call.ts:42-47, 95-100, 121-123).
+- 0.1 OK: `USD_TO_EUR_RATE` is read through `testConfig()`, which uses the config module (ai-call.ts:53).
 
-### api/src/prisma/prisma.service.ts
+### api/test/factories/case-file.ts
 
-- SEC-004 OK: `DATABASE_URL` comes from `AppConfig`, which refuses to start without it (prisma.service.ts:12-14).
-- Chapter 4 OK: PostgreSQL is still accessed only through Prisma (prisma.service.ts:9).
+- CASE-001 OK: the test case and its images live in `api/test/fixtures/`, outside `cases/` (case-file.ts:50-56).
 
-### api/test/app.e2e-spec.ts
+### api/test/factories/case.ts
 
-- API-001 OK: checks that routes answer under `/api` only (app.e2e-spec.ts:109).
-- API-003 OK: covers unknown fields, missing, malformed and oversized bodies, empty bodies, query strings, parameters and unknown routes (app.e2e-spec.ts:120-233).
-- API-010 and API-011 OK: checks the error shape and that a crash leaks no internal detail (app.e2e-spec.ts:247, 256).
-- SEC-001 and SEC-003 OK: checks `trust proxy` and the allowed origin (app.e2e-spec.ts:275, 292).
+- DATA-003 OK: actions, items and endings keep their file id in `code` and get Prisma UUIDs; `Case.id` is the given or suffixed file id (case.ts:91-92, 119-177).
+- DATA-024 OK: every relation is checked against the file's own actions and items before anything is written, and connects only rows created in the same transaction (case.ts:48-77, 130-177).
+- CASE-022 OK: the images folder is a parameter, the test images by default (case.ts:43-46, 93).
+- CASE-003 WARNING: the image names are joined to `imagesDir` without checking the image pattern of 2.3, so the seed, which loads `cases/` with this factory, would accept and store a path such as `../x.png` until the loader exists (case.ts:43-44).
 
-### api/test/schema.e2e-spec.ts
+### api/test/factories/db.ts
 
-- SEC-004 OK: `DATABASE_URL` still comes from the environment, now through `loadConfig` (schema.e2e-spec.ts:20-27).
-- DATA-003, DATA-006 and DATA-007 OK: the database tests are unchanged and still run against a real PostgreSQL (schema.e2e-spec.ts:135-315).
+- 0.1 OK: constants come from `loadConfig` (`testConfig`, `defaultConstants`), never hard-coded (db.ts:48-67).
 
-### Repository check
+### api/test/factories/factories.e2e-spec.ts
 
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- ENG-010 OK: a test checks the starting state of a new game and runs `assertGameInvariants` on it (factories.e2e-spec.ts:251-264).
+- ENG-001 to ENG-007 OK: every game the factories write is checked with `assertGameInvariants`, and the refusals are tested by rule ID (factories.e2e-spec.ts:266-461).
+- DATA-005 OK: a test checks that an owned item of another case is rejected (factories.e2e-spec.ts:439-449).
+- DATA-020 OK: a test checks that conditions are stored trimmed with positions 1 to n (factories.e2e-spec.ts:334-347).
+- DATA-024 OK: a test checks that every relation links rows of the same case (factories.e2e-spec.ts:159-196).
+
+### api/test/factories/game.ts
+
+- ENG-010 OK: the defaults are `INVESTIGATION`, empty `done`, `items` and `conditions`, `actionsLeft = actionLimit`, `resolutionTurnsLeft = RESOLUTION_TURN_LIMIT`, `unusableAnswers = 0` and no ending (game.ts:150-154, 183).
+- DATA-004 OK: `done` is written as `GameAction` rows, `items` as `GameItem` rows and `conditions` as `Condition` rows with positions; the other fields are columns of `Game` (game.ts:222-252).
+- DATA-005 OK: action, item and ending codes are resolved only within the game's case and refused otherwise, even with `unsafe` (game.ts:85-91, 121-127, 184-192).
+- ENG-003 / ENG-004 / ENG-006 / ENG-007 OK: these are enforced in the order of application, with code-point lengths and limits from the config module (game.ts:95-103, 130-147, 193-214).
+- ENG-052 WARNING: `actionsLeft` defaults to `action_limit` whatever `done` holds, and only `actionsLeft > actionLimit` is refused, so a game with 4 done actions and `actionsLeft = 6` is accepted, which ENG-052 makes unreachable; this breaks the claim that the factory builds only reachable states (game.ts:2, 151, 160).
+- ENG-076 WARNING: a `FINISHED` game defaults to `resolutionTurnsLeft = RESOLUTION_TURN_LIMIT` with no resolution Turn, but ENG-076 decrements the counter on the turn that finishes the game, so the default state is unreachable (game.ts:152-153).
+
+### api/test/factories/index.ts
+
+No rule applies.
+
+### api/test/factories/invariants.spec.ts
+
+- ENG-001 to ENG-007 OK: each invariant has a valid and a violating case named after its rule ID, including code-point lengths and the counters that only decrease (invariants.spec.ts:71-279).
+- DATA-005 OK: a foreign item, ending and turn action are each reported (invariants.spec.ts:281-311).
+
+### api/test/factories/invariants.ts
+
+- ENG-001 OK: done actions must belong to the game's case, with no duplicates (invariants.ts:115-126).
+- ENG-003 OK: `done` is replayed in `doneAt` order against `requires` and `requires_items` (invariants.ts:61-100).
+- ENG-004 OK: no duplicates after trimming (case-sensitive), at most `CONDITION_MAX_COUNT`, each 1 to `CONDITION_MAX_LENGTH` code points (invariants.ts:148-164).
+- ENG-005 OK: counters are never negative and never above the previous snapshot (invariants.ts:167-186).
+- ENG-006 OK: `endingId` and `finishedAt` are set exactly when the game is `FINISHED` (invariants.ts:189-199).
+- ENG-007 OK: the ending's `requiresItems` must be owned (invariants.ts:202-216).
+- DATA-005 OK: items, the ending and `Turn.actionId` must belong to the game's case (invariants.ts:203-207, 219-232).
+- DATA-020 OK: conditions are read in ascending `position` (invariants.ts:261).
+
+### api/test/factories/turn.ts
+
+- ENG-055 OK: `number` is the last number + 1, starting at 1, across both phases (turn.ts:123-127).
+- ENG-053 / ENG-021 / ENG-035 OK: text and narration are stored trimmed and measured in code points against limits from the config module (turn.ts:35-45, 53, 65-79).
+- DATA-021 OK: refuses `FINISHED` and an action on a resolution turn (turn.ts:82-87).
+- DATA-005 OK: the triggered action is looked up by `(caseId, code)` in the game's case (turn.ts:103-110).
+
+### api/test/factories/user.ts
+
+- DATA-023 OK: refuses a `simulatedFailure` for a user who is not an `ADMINISTRATOR`, unless `unsafe` (user.ts:40-45).
+- SEC-005 OK: uses the real `PasswordHasher` with the default algorithm, at a cheaper cost limited to tests and documented as such (user.ts:12-16, 51).
+
+### api/test/fixtures/images/test-court.png
+
+- CASE-022 OK: a fixture image outside `cases/images/`, whose name matches the image pattern of 2.3.
+
+### api/test/fixtures/images/test-office.png
+
+- CASE-022 OK: a fixture image outside `cases/images/`, whose name matches the image pattern of 2.3.
+
+### api/test/fixtures/test-case.json
+
+- CASE-001 OK: the test fixture lives in `api/test/fixtures/`, not in `cases/`, so `case:check` and deployment never see it.
+- Section 0 / DATA-002 OK: all texts are in English and `side`, `outcome` use capital enum values (test-case.json:5, 54, 60, 66).
+
+### docs/SPEC.md
+
+No rule applies.
+
+OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist. No engine or loader exists yet in `main` or in this Pull Request, so the invariant suite (ENG-001 to ENG-007), DATA-005 and DATA-020 to DATA-024 get no MISSING TEST finding.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 6, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 4, "verdict": "PASS"}
 ```
