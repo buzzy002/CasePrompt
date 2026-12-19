@@ -1,6 +1,6 @@
 # Case Prompt — Specification
 
-> Version 1.12 · 12 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
+> Version 1.13 · 19 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
 > This file is normative. Code is reviewed against it, rule by rule.
 
 ## 0. Conventions
@@ -185,7 +185,7 @@ A case is written as one JSON file and imported into the database by the loader.
 
 ### 2.1 Files
 
-- **CASE-001** Each case is one file `cases/<id>.json` at the root of the repository, UTF-8, where `<id>` equals the file's `id` field. "The case files" means every `cases/*.json` except `cases/case.schema.json`; subfolders such as `cases/images/` are not case files.
+- **CASE-001** Each case is one file `cases/<id>.json` at the root of the repository, UTF-8, where `<id>` equals the file's `id` field. "The case files" means every `cases/*.json` except `cases/case.schema.json`; subfolders such as `cases/images/` are not case files. Test fixtures (for example in `api/test/fixtures/`) are not case files either: they are never checked by CI's `case:check` (CASE-032) nor loaded at deployment (OPS-036); tests validate them by calling the loader's validation code directly.
 - **CASE-002** The format is defined once, as a Zod schema in `api/src/cases/case.schema.ts`. The JSON Schema used by editors (`cases/case.schema.json`) MUST be generated from it, never written by hand. Every case file starts with `"$schema": "./case.schema.json"` so editors autocomplete and underline mistakes.
 - **CASE-003** Case images live in `cases/images/`. Image fields hold a file name only, no path.
 
@@ -314,7 +314,7 @@ The loader rejects the file if any rule fails. Shape rules come from the schema;
 
 - **CASE-020** Every id in `requires` is an action of the case, and not the action itself.
 - **CASE-021** Every id in `requires_items`, `helped_by`, `gives` and in an ending's `requires_items` is an item of the case.
-- **CASE-022** Every image named in the file exists in `cases/images/`.
+- **CASE-022** Every image named in the file exists in `cases/images/`. The validation code takes the images folder as a parameter: the commands of CASE-030 always pass `cases/images/`, and only tests pass another folder (fixture images).
 
 **Game design** (a valid file must give a playable, winnable case)
 
@@ -345,6 +345,7 @@ The loader rejects the file if any rule fails. Shape rules come from the schema;
 - Every text of the case is in English, player-visible or not (the analysis said the game is in French).
 - `ending.ai_hint` is required; `action.ai_hint` stays optional.
 - Game-design checks (CASE-023 to CASE-029) are new: the analysis only asked to check that ids exist.
+- Test fixtures are not case files, and the images folder of the validation is a parameter so tests can use fixture images (CASE-001, CASE-022, version 1.13).
 
 ---
 
@@ -882,8 +883,8 @@ All require role `ADMINISTRATOR`. ENG-061 does not apply to them, but they MUST 
 
 ### 5.6 Images
 
-- **API-040** Images are served by the API from `cases/images/`, so a case and its images are deployed together.
-- **API-041** `GET /api/images/:fileName` is **public** (an `<img>` tag cannot send a token). It serves only file names referenced as `sceneImage` or `resolutionImage` by a loaded case; any other name gives 404 `NOT_FOUND`. The file name is checked against the image pattern of section 2.3 (`scene.image`) before any disk access, so `../` cannot be used to read other files.
+- **API-040** Images are served by the API from `cases/images/`, so a case and its images are deployed together. The folder is a parameter of the image module so end-to-end tests can serve fixture images (CASE-022); outside tests it is always `cases/images/`, and it is not an environment variable.
+- **API-041** `GET /api/images/:fileName` is **public** (an `<img>` tag cannot send a token). It serves only file names referenced as `sceneImage` or `resolutionImage` by a loaded case; any other name gives 404 `NOT_FOUND`. The file name is checked against the image pattern of section 2.3 (`scene.image`) before any disk access, so `../` cannot be used to read other files. A referenced name whose file is missing from the folder also gives 404 `NOT_FOUND`.
 
 ### 5.7 Front end obligations
 
@@ -908,6 +909,7 @@ The API cannot enforce these; the review agent checks them in the Vue code.
 - New checkout routes and plans route (API-025, API-026, API-056), with two new error codes.
 - `UserView` gains `simulatedFailure` (version 1.10), so the admin dashboard can read the current simulated failure back after a reload (API-031, OPS-023). Before, the value could be set but never read.
 - `GameView` gains `playerTextMax`, and API-057 is new (version 1.11): section 0.1 forbids hard-coding `PLAYER_TEXT_MAX` in the front end, and no route gave it before.
+- The images folder of API-040 is a parameter of the image module, for end-to-end tests with fixture images (version 1.13). API-041 now says what happens when a referenced image file is missing (404).
 
 ---
 

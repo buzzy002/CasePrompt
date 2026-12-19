@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { codePointLength } from '../common/text.js';
 
 /**
  * The only file that reads process.env (section 0.1, SEC-004). Every other file
@@ -195,6 +196,55 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     s.FRONT_URL,
   );
+}
+
+/** Default password of the seeded accounts, for local development only. */
+export const DEV_SEED_PASSWORD = 'password123';
+
+/** Settings of `npm run db:seed` (step B2), which never runs in production. */
+export interface SeedConfig {
+  readonly isProduction: boolean;
+  readonly databaseUrl: string;
+  /** SEED_PASSWORD, measured as typed: never trimmed (section 0, API-020). */
+  readonly seedPassword: string;
+}
+
+const seedSchema = z.object({
+  NODE_ENV: z.string().optional(),
+  DATABASE_URL: z.string({ error: 'is required' }),
+  // API-020: 8 to 128 characters, so the seeded accounts can log in.
+  SEED_PASSWORD: z
+    .string()
+    .refine((s) => codePointLength(s) >= 8 && codePointLength(s) <= 128, {
+      error: 'must be 8 to 128 characters long',
+    })
+    .default(DEV_SEED_PASSWORD),
+});
+
+/**
+ * Parses the seed's settings. The seed only needs the database, so it does not
+ * require JWT_SECRET or AI_PROVIDER like the API does (SEC-004).
+ */
+export function loadSeedConfig(env: Env = process.env): SeedConfig {
+  // An empty SEED_PASSWORD counts as unset (SEC-004), but one made only of
+  // spaces is a typed value: passwords are never trimmed (section 0), so it is
+  // refused instead of being replaced by the development default.
+  const password = env['SEED_PASSWORD'];
+  const blank =
+    password !== undefined && password !== '' && password.trim() === '';
+  const parsed = seedSchema.safeParse(withoutEmpty(env));
+  const problems = [
+    ...(blank ? ['SEED_PASSWORD must not be only spaces'] : []),
+    ...(parsed.success ? [] : problemsOf(parsed.error)),
+  ];
+  if (!parsed.success || blank) {
+    throw new ConfigError(problems);
+  }
+  return Object.freeze({
+    isProduction: parsed.data.NODE_ENV === 'production',
+    databaseUrl: parsed.data.DATABASE_URL,
+    seedPassword: parsed.data.SEED_PASSWORD,
+  });
 }
 
 /**
