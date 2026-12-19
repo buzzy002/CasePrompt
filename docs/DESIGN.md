@@ -1,0 +1,188 @@
+# DESIGN.md: CasePrompt
+
+The visual identity and interface rules of the front end (`frontend/`). It describes what exists in the code today, so that a new screen looks like the others, and how the screens still to build should look.
+
+Three sources, in this order:
+
+1. **`docs/SPEC.md` wins over everything.** The rules quoted here (API-050 to API-057, PRIV-004, PRIV-005, ENG-063, ENG-090, ENG-091) are requirements, and the review agent checks them in the Vue code.
+2. **The code comes next**: `frontend/src/style.css` and `frontend/src/components/common/`. If this file and the code disagree, the code is right and this file must be fixed.
+3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements.
+
+> Status (19 December 2026, spec v1.13): the identity is **provisional**. The shared components exist, but every view is still an empty placeholder.
+
+## 1. The idea
+
+A detective's case file on a desk at night.
+
+- **The desk**: a near-black, warm page background (`bg-dark`), with a black top bar (`noir`).
+- **Paper**: the content sits on light paper cards, with a paperclip.
+- **Kraft**: the brown of a file folder, for the secondary accent.
+- **The stamp**: a single red, the colour of a rubber stamp, for what is serious: errors, deletion, a lost case.
+- **The typewriter**: one monospace font everywhere, Courier Prime.
+
+The theme is dark only: there is no light theme.
+
+## 2. Colours
+
+Every colour comes from the Tailwind v4 theme in `frontend/src/style.css` (`@theme static`), used through Tailwind classes such as `bg-kraft` or `text-stamp`. Do not add a new hexadecimal value in a component: add a theme variable instead.
+
+| Variable | Value | Tailwind classes | Role |
+| --- | --- | --- | --- |
+| `--color-bg-dark` | `#1a1613` | `bg-bg-dark` | Page background (`html`, `body`) |
+| `--color-noir` | `#141414` | `bg-noir`, `text-noir` | Top bar; primary button; text on paper and on kraft |
+| `--color-cream` | `#f4eedb` | `text-cream`, `bg-cream` | Main text on dark backgrounds; text of the primary button |
+| `--color-kraft` | `#dec594` | `bg-kraft`, `text-kraft` | Secondary accent: kraft button, navigation hover |
+| `--color-kraft-dark` | `#cbb384` | `bg-kraft-dark` | Hover of the kraft button |
+| `--color-paper` | `#fcfcfc` | `bg-paper` | Declared, not used yet |
+| `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper |
+| `--color-stamp-dark` | `#932b1e` | `bg-stamp-dark` | Declared, not used yet (could be the danger hover) |
+| `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Declared, not used yet (red text on dark backgrounds, see below) |
+
+Hard-coded values still in the components, to move into the theme (section 11):
+
+| Value | Where | Role |
+| --- | --- | --- |
+| `#332d27` | `BaseButton.vue` | Hover of the primary button |
+| `#9c2e20` | `BaseButton.vue` | Hover of the danger button (close to `stamp-dark`) |
+| `#fbfbf9` | `PaperCard.vue` | Paper card background (close to `paper`) |
+| `#d9d2c5` | `PaperCard.vue` | Paper card border |
+| `#757b85` | `PaperCard.vue` | Paperclip |
+| `text-white` | `BaseButton.vue` | Text of the danger button |
+
+### Contrasts (computed, WCAG 2)
+
+| Text | Background | Ratio |
+| --- | --- | --- |
+| `cream` | `bg-dark` / `noir` | 15.5 / 15.9 |
+| `kraft` | `bg-dark` / `noir` | 10.7 / 11.0 |
+| `noir` | paper card (`#fbfbf9`) / `cream` / `kraft` | 17.8 / 15.9 / 11.0 |
+| `stamp` | paper card / `cream` | 5.4 / 4.9 |
+| white / `cream` | `stamp` | 5.6 / 4.9 |
+| `stamp-light` | `bg-dark` | **4.5** |
+| `stamp` | `bg-dark` | **3.2** |
+
+What to remember:
+
+- **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, at the limit, so only in bold; or the error goes on a paper card, where `text-stamp` reaches 5.4.
+- A colour is never the only signal: an error also has a text, an outcome also has its label written out.
+
+## 3. Typography
+
+**One family: Courier Prime** (`font-mono`, defined as `--font-mono` with `Courier, monospace` as fallbacks).
+
+- It is served by the site itself through `@fontsource/courier-prime`, imported in `style.css`. **No request goes to Google Fonts**, so visitors' IP addresses are not sent to a third party (O7). Keep it that way: never add a `<link>` to fonts.googleapis.com.
+- Loaded weights: **400, 700 and 400 italic**. Use only `font-normal`, `font-bold` and `italic`. `font-medium` or `font-semibold` would be faked by the browser.
+- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. The browser's default sizes apply to the body and the headings.
+
+With a single font, the player cannot tell the authors' text from the model's text by the typeface. The difference comes from the **"AI-generated" label** on every narration (API-053, PRIV-005) and from the layout of the history (section 7).
+
+## 4. Shapes, spacing and motion
+
+- **Corners**: square. Buttons and cards have no rounded corners. The only round shape is the paperclip.
+- **Inputs**: no box, only a 2 px line underneath (`border-b-2`), like a form to fill in.
+- **Shadow**: only the paper card has one (`shadow-2xl`): it is a sheet of paper lying on the desk. No other element gets a shadow.
+- **Spacing**: the Tailwind scale. Top bar: `px-6 py-4`. Page content (`main`): `p-6`. Paper card: `p-8`, `sm:p-10`.
+- **Motion**: almost none. Colour transitions of 150 ms on buttons and inputs, nothing else. No entrance animation.
+
+## 5. Components
+
+In `frontend/src/components/common/`:
+
+| Component | Look | When |
+| --- | --- | --- |
+| `BaseButton` `variant="primary"` (default) | `noir` background, `cream` text, bold | The main action of a group. One per group. |
+| `BaseButton` `variant="kraft"` | `kraft` background, `noir` text | A secondary action next to a primary one |
+| `BaseButton` `variant="danger"` | `stamp` background, white text | Deleting, or another action that cannot be undone |
+| `BaseInput` | Bold `text-xs` label above, underlined field; the line turns `stamp` on focus | Every text field. The `<label>` is tied to the field with `useId()`. |
+| `PaperCard` | Light paper, fine border, shadow, optional paperclip (`hasPaperclip`, on by default) | Every block of content: forms, game history, legal text, dashboard tiles |
+
+Rules for using them:
+
+- **`BaseInput` goes on paper.** Its label is `noir`, so it is unreadable on the dark desk (1.1:1). Put forms inside a `PaperCard`.
+- **Lengths are counted in code points** (section 0, API-057), never with the native `minlength` or `maxlength` attributes, which count UTF-16 units on untrimmed text. Count with `[...value.trim()].length`, or `[...value].length` for passwords, which are never trimmed. The comment in `BaseInput.vue` says the same.
+- **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
+- **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
+- **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account.
+
+## 6. What the spec requires on screen
+
+The API cannot enforce these rules, so the review agent checks them in the Vue code (5.7).
+
+| Rule | On screen |
+| --- | --- |
+| API-050 | After a failed turn, the player's text stays in the input field. |
+| API-051 | An error message is chosen from the `code`, through `frontend/src/api/errorMessages.ts`. Never show the API's `message`, and never write a new error text in a component. |
+| API-052 | Narration, `result`, item names and ending texts are rendered with `{{ }}`, never with `v-html` (`CLAUDE.md` too). |
+| API-053, PRIV-005 | Every narration carries the "AI-generated" label. |
+| API-054 | "Go to trial" asks for confirmation before calling the API. |
+| API-055 | Plan names come from `GET /api/plans` ("Rookie", "Detective" by default). `FREE` and `PREMIUM` never appear on screen. |
+| API-056 | The checkout page shows the plan, its price, a discount code field with an "Apply" button, and the total. "Confirm" is enabled only once a valid code brings the total to 0. There is no card, bank or billing field, and the page says: "This is a school project: no payment is taken." |
+| API-057 | The input field shows and enforces `GameView.playerTextMax`, counted in code points after trimming. Never hard-code 500. |
+| ENG-063 | The player sees the scene only through its image, the case `title` and `story.intro`. |
+| ENG-090 | The evidence file lists the owned items by `name` and marks the evidence ones. It never shows `meaning`. |
+| ENG-091 | The history shows, in order, each turn's player text, the narration with its label, and the `result` of the triggered action, if any. |
+| OPS-023 | The admin dashboard is hidden from players. |
+| PRIV-004 | The legal page (`/legal`) is linked from the landing page and from the sign-up form. |
+
+## 7. The game screen (proposal)
+
+Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the API (5.3).
+
+- **Scene**: the case image (`GET /api/images/:fileName`), with the title and the number of turns left (`actionsLeft`). At the trial, the image and the caption switch to the courtroom, the character and `resolutionTurnsLeft`. The counter turns `stamp-light` at 3 turns or fewer, and always keeps its number.
+- **Evidence file**: a list on a `PaperCard`. An evidence item is marked with a `stamp` symbol and the word "Evidence" for screen readers; a plain item is in normal text.
+- **The four voices of the history**, all on paper:
+
+| Who speaks | Look |
+| --- | --- |
+| The player | Right-aligned, `noir` text |
+| The game master (AI) | Left-aligned, `kraft` line of 3 px on the left, "AI-generated" label above in `text-xs` bold capitals |
+| The case (`result` written by the authors) | A slip of `kraft` paper, `noir` text, `italic` |
+| The system | Centred, `text-sm`, `text-stamp`: "Added to the file: Brass key", "The trial" |
+
+- **Input**: a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
+- **Waiting**: while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
+- **Errors**: the message chosen from the `code` (API-051), on the paper, in `text-stamp`. The player's text stays in the field (API-050). A blocked game (`blocked: true`) says that it can no longer be played, and hides the input.
+- **End of the game**: a paper card with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). A lost case gets a `stamp` stamp; for "Won" and "Mixed" the palette has no colour of its own yet (section 11).
+
+## 8. Small screens (proposal)
+
+- Mobile first, with Tailwind's default breakpoints (`sm`, `md`, `lg`). `PaperCard` already uses `sm:`.
+- Check every screen at 390 px wide.
+- The game screen becomes one column: the scene, then the history, then the input, which stays at the bottom and respects `env(safe-area-inset-bottom)`.
+- The top bar wraps (`flex-wrap`) instead of using a hamburger menu.
+- Wide tables (admin dashboard) scroll horizontally in their own container.
+
+## 9. Images and logo
+
+- **Logo**: the word "CasePrompt", bold, in the top bar. No picture.
+- **Favicon**: still the Vite default (`frontend/public/favicon.svg`): to replace (section 11).
+- **Case images**: in `cases/images/`, served by the API (API-040, API-041), file names matching `^[a-z0-9-]+\.(png|jpg|webp)$`. Night palette, desk lamp light, readable in the centre if the image is cropped.
+- **Alternative text**: a scene image has an `alt` that describes the place. A thumbnail next to the case title has an empty `alt`, since the title already says it.
+
+## 10. Tone of the texts
+
+- **English everywhere** (section 0): interface, buttons, errors, case texts.
+- **Second person** ("you"), like the narration (AI-010): "What do you do?", "Make your case."
+- Short sentences, in the present or the imperative. A button is one verb, or a verb and its object: "Start", "Resume", "Play again", "Send", "Go to trial", "Apply", "Confirm".
+- Error texts are the fixed messages of section 5.2, chosen from the `code`. They say what happened and what it changes for the player, without technical codes.
+
+### Do not
+
+- Add a new hexadecimal value in a component, or a second red.
+- Write `text-stamp` on the dark desk.
+- Use pure white for text, except the existing danger button.
+- Put a shadow on anything other than the paper card, or a gradient in the interface (gradients belong in the images).
+- Load another font, a weight other than 400 or 700, or anything from Google Fonts.
+- Use `v-html`, or show an API `message` to the player.
+- Confirm with a modal window.
+- Put a `BaseInput` on the dark desk.
+
+## 11. Still open
+
+- Move the six hard-coded values of section 2 into the theme. `#9c2e20` could become `stamp-dark`, and `#fbfbf9` could become `paper`.
+- Use or remove the three declared colours that nothing uses yet: `paper`, `stamp-dark` and `stamp-light`.
+- Give the buttons a visible focus style: for example a 2 px `kraft` outline, offset by 2 px, with `focus-visible`.
+- Choose colours for the "Won" and "Mixed" outcomes in this palette. There is no green, and kraft already marks the game master.
+- Replace the Vite favicon with a CasePrompt one.
+- Final identity: logo, colours, font.
+- Case 1 images: they will arrive in `cases/images/` with step C1.
