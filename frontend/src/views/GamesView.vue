@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { api } from '../api/index.js';
-import { ApiError } from '../api/client.js';
-import { messageFor } from '../api/errorMessages.js';
-import type {
-  ErrorCode,
-  GameSummary,
-  Outcome,
-  Phase,
-} from '../api/types.js';
+import { errorCodeOf } from '../api/errorMessages.js';
+import type { ErrorCode, GameSummary, Outcome, Phase } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
+import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import { useStartGame } from '../composables/useStartGame.js';
+import { useAuthStore } from '../stores/auth.js';
 
-const router = useRouter();
+const auth = useAuthStore();
+const { startError, startingKey, startGame } = useStartGame();
 
 const games = ref<GameSummary[] | null>(null);
 const loadError = ref<ErrorCode | null>(null);
-const startError = ref<ErrorCode | null>(null);
-const startingCaseId = ref<string | null>(null);
 
+// The enum values never appear on screen (section 0).
 const PHASE_LABELS: Record<Phase, string> = {
   INVESTIGATION: 'Investigation',
   RESOLUTION: 'Trial',
@@ -32,10 +29,6 @@ const OUTCOME_LABELS: Record<Outcome, string> = {
   LOSS: 'Lost',
 };
 
-function codeOf(error: unknown): ErrorCode {
-  return error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
-}
-
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -47,25 +40,12 @@ function formatDate(iso: string): string {
 async function load(): Promise<void> {
   loadError.value = null;
   try {
-    // Already newest first (API-032): shown in the order received.
+    // The API sends the whole list, newest first (API-032): shown in the order received.
     games.value = await api.listGames();
   } catch (error) {
-    loadError.value = codeOf(error);
-  }
-}
-
-// Replaying a case is the same operation as starting it (ENG-082).
-async function playAgain(caseId: string): Promise<void> {
-  if (startingCaseId.value !== null) return;
-  startingCaseId.value = caseId;
-  startError.value = null;
-  try {
-    const game = await api.startGame(caseId);
-    await router.push({ name: 'game', params: { gameId: game.id } });
-  } catch (error) {
-    startError.value = codeOf(error);
-  } finally {
-    startingCaseId.value = null;
+    // An expired session goes back to the login page (API-002).
+    auth.handleApiError(error);
+    loadError.value = errorCodeOf(error);
   }
 }
 
@@ -76,30 +56,26 @@ onMounted(load);
   <section class="mx-auto flex max-w-3xl flex-col gap-6">
     <h1 class="text-2xl font-bold text-cream">My games</h1>
 
-    <PaperCard v-if="startError" :has-paperclip="false">
-      <p role="alert" class="text-sm font-bold text-stamp">
-        {{ messageFor(startError) }}
-        <RouterLink
-          v-if="startError === 'QUOTA_EXHAUSTED'"
-          :to="{ name: 'plans' }"
-          class="underline"
-        >
-          See the plans
-        </RouterLink>
-      </p>
-    </PaperCard>
+    <ErrorCard v-if="startError" :code="startError">
+      <RouterLink
+        v-if="startError === 'QUOTA_EXHAUSTED'"
+        :to="{ name: 'plans' }"
+        class="underline"
+      >
+        See the plans
+      </RouterLink>
+    </ErrorCard>
 
-    <PaperCard v-if="loadError" :has-paperclip="false">
-      <p role="alert" class="text-sm font-bold text-stamp">
-        {{ messageFor(loadError) }}
-      </p>
-    </PaperCard>
+    <ErrorCard v-if="loadError" :code="loadError" />
 
     <p v-else-if="games === null" class="text-cream">Loading your games…</p>
 
     <p v-else-if="games.length === 0" class="text-cream">
       You have not played yet.
-      <RouterLink :to="{ name: 'cases' }" class="font-bold text-kraft underline">
+      <RouterLink
+        :to="{ name: 'cases' }"
+        class="font-bold text-kraft underline"
+      >
         Pick a case
       </RouterLink>
     </p>
@@ -112,6 +88,7 @@ onMounted(load);
           class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
         >
           <div class="flex flex-col gap-1">
+            <!-- Every game stays readable, finished or not (ENG-080, ENG-081). -->
             <RouterLink
               :to="{ name: 'game', params: { gameId: game.id } }"
               class="font-bold underline"
@@ -119,36 +96,35 @@ onMounted(load);
               {{ game.caseTitle }}
             </RouterLink>
             <p class="text-sm">
-              <template v-if="game.phase === 'FINISHED' && game.outcome">
-                <span
-                  :class="game.outcome === 'LOSS' ? 'font-bold text-stamp' : 'font-bold'"
-                >
-                  {{ OUTCOME_LABELS[game.outcome] }}
-                </span>
-              </template>
+              <!-- The outcome is written out: the colour is never the only signal. -->
+              <span
+                v-if="game.phase === 'FINISHED' && game.outcome"
+                class="font-bold"
+                :class="{ 'text-stamp': game.outcome === 'LOSS' }"
+              >
+                {{ OUTCOME_LABELS[game.outcome] }}
+              </span>
               <template v-else>{{ PHASE_LABELS[game.phase] }}</template>
               · Started {{ formatDate(game.startedAt) }}
             </p>
           </div>
 
+          <!-- Replaying is the same request as starting (ENG-082). "Starting…" is shown on
+               the clicked row only, hence the game id as the key. -->
           <BaseButton
             v-if="game.phase === 'FINISHED'"
             variant="kraft"
-            :disabled="startingCaseId !== null"
-            @click="playAgain(game.caseId)"
+            :disabled="startingKey !== null"
+            @click="startGame(game.caseId, game.id)"
           >
-            {{ startingCaseId === game.caseId ? 'Starting…' : 'Play again' }}
+            {{ startingKey === game.id ? 'Starting…' : 'Play again' }}
           </BaseButton>
-          <!-- A link, not a button: it navigates. Same size and look as BaseButton "primary"
-               (py-2.5 px-5, tracking-wide). The hover stays noir/80 until the hard-coded
-               BaseButton hover colour moves into the theme (DESIGN.md, section 11). -->
-          <RouterLink
+          <BaseButton
             v-else
             :to="{ name: 'game', params: { gameId: game.id } }"
-            class="bg-noir px-5 py-2.5 text-center text-sm font-bold tracking-wide text-cream transition-colors duration-150 hover:bg-noir/80"
           >
             Resume
-          </RouterLink>
+          </BaseButton>
         </li>
       </ul>
     </PaperCard>

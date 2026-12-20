@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { api } from '../api/index.js';
 import type { CaseView } from '../api/types.js';
-import BaseButton from '../components/common/BaseButton.vue';
-import PaperCard from '../components/common/PaperCard.vue';
+import BaseButton from './common/BaseButton.vue';
+import PaperCard from './common/PaperCard.vue';
 
 const props = defineProps<{
   // The case to show (CaseView, SPEC 5.3).
@@ -26,7 +26,8 @@ const sideLabel = computed(() =>
 <template>
   <PaperCard>
     <div class="flex flex-col gap-6 sm:flex-row">
-      <!-- Decorative: the title right next to it already names the case. -->
+      <!-- The player sees the scene only through its image, title and intro (ENG-063).
+           Thumbnail next to the title: empty alt (DESIGN.md, section 9). -->
       <img
         :src="api.imageUrl(caseView.sceneImage)"
         alt=""
@@ -34,11 +35,13 @@ const sideLabel = computed(() =>
       />
       <div class="flex flex-1 flex-col gap-3 text-noir">
         <h2 class="text-lg font-bold">{{ caseView.title }}</h2>
+        <!-- actionLimit counts every turn, with or without an action (ENG-052). -->
         <p class="text-sm font-bold">
-          {{ sideLabel }} · {{ caseView.actionLimit }} actions
+          {{ sideLabel }} · {{ caseView.actionLimit }} turns
         </p>
         <p class="text-sm">{{ caseView.intro }}</p>
-        <div class="mt-auto">
+        <!-- Full width on a small screen, like the buttons of the games page. -->
+        <div class="mt-auto flex flex-col sm:flex-row">
           <BaseButton :disabled="busy" @click="emit('start', caseView.id)">
             {{ starting ? 'Starting…' : 'Start' }}
           </BaseButton>

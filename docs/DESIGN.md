@@ -8,7 +8,7 @@ Three sources, in this order:
 2. **The code comes next**: `frontend/src/style.css` and `frontend/src/components/common/`. If this file and the code disagree, the code is right and this file must be fixed.
 3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements.
 
-> Status (19 December 2026, spec v1.13): the identity is **provisional**. The shared components exist, but every view is still an empty placeholder.
+> Status (19 December 2026, spec v1.13): the identity is **provisional**. The shared components exist; the cases page and the games page (F5) use them, and the other views are still placeholders.
 
 ## 1. The idea
 
@@ -95,11 +95,13 @@ In `frontend/src/components/common/`:
 | `BaseButton` `variant="danger"` | `stamp` background, white text | Deleting, or another action that cannot be undone |
 | `BaseInput` | Bold `text-xs` label above, underlined field; the line turns `stamp` on focus | Every text field. The `<label>` is tied to the field with `useId()`. |
 | `PaperCard` | Light paper, fine border, shadow, optional paperclip (`hasPaperclip`, on by default) | Every block of content: forms, game history, legal text, dashboard tiles |
+| `ErrorCard` | A `PaperCard` without paperclip, holding the message chosen from the `code` (API-051) in bold `text-stamp`, with `role="alert"`; an optional slot for a follow-up link | Every error shown on a page: errors never go on the dark desk |
 
 Rules for using them:
 
 - **`BaseInput` goes on paper.** Its label is `noir`, so it is unreadable on the dark desk (1.1:1). Put forms inside a `PaperCard`.
 - **Lengths are counted in code points** (section 0, API-057), never with the native `minlength` or `maxlength` attributes, which count UTF-16 units on untrimmed text. Count with `[...value.trim()].length`, or `[...value].length` for passwords, which are never trimmed. The comment in `BaseInput.vue` says the same.
+- **A button that navigates is a link**: `BaseButton` with a `to` prop renders a `RouterLink` with the same look ("Resume"). Never copy the button classes onto a `RouterLink` by hand.
 - **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
 - **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
 - **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account.

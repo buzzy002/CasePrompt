@@ -1,3 +1,4 @@
+import { ApiError } from './client.js';
 import type { ErrorCode } from './types.js';
 
 // The only texts shown to the player for an error (API-051, AI-052).
@@ -36,4 +37,10 @@ export function messageFor(code: ErrorCode): string {
   return Object.prototype.hasOwnProperty.call(MESSAGES, code)
     ? MESSAGES[code]
     : INTERNAL_ERROR_MESSAGE;
+}
+
+// The code of a failed request. An error that is not an ApiError (network, bug) counts as
+// INTERNAL_ERROR, so the player still gets a fixed text (API-051).
+export function errorCodeOf(error: unknown): ErrorCode {
+  return error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
 }
