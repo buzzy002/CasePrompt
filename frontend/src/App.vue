@@ -25,17 +25,25 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
+  <!-- On a small screen the menu wraps under the logo instead of squeezing it. -->
   <header
-    class="flex items-center justify-between bg-noir px-6 py-4 font-mono text-cream"
+    class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-noir px-6 py-4 font-mono text-cream"
   >
-    <RouterLink to="/" class="text-lg font-bold tracking-wide">
+    <RouterLink
+      to="/"
+      class="text-lg font-bold tracking-wide whitespace-nowrap"
+    >
       CasePrompt
     </RouterLink>
-    <nav class="flex items-center gap-6 text-sm font-bold">
+    <nav
+      class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-bold whitespace-nowrap"
+    >
       <RouterLink to="/cases" class="hover:text-kraft">Cases</RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
       <template v-if="auth.isLoggedIn">
-        <span v-if="auth.user" class="font-normal">{{ auth.user.email }}</span>
+        <span v-if="auth.user" class="max-w-48 truncate font-normal">{{
+          auth.user.email
+        }}</span>
         <button
           type="button"
           class="cursor-pointer font-bold hover:text-kraft"

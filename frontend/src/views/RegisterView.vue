@@ -63,6 +63,7 @@ async function submit(): Promise<void> {
             type="email"
             autocomplete="email"
             name="email"
+            :invalid="emailErrors.length > 0"
             :disabled="sending"
           />
           <p
@@ -81,9 +82,13 @@ async function submit(): Promise<void> {
             type="password"
             autocomplete="new-password"
             name="password"
+            :invalid="passwordErrors.length > 0"
             :disabled="sending"
           />
-          <p class="text-xs">8 to 128 characters</p>
+          <!-- The hint is hidden while an error says the same thing. -->
+          <p v-if="passwordErrors.length === 0" class="text-xs">
+            8 to 128 characters
+          </p>
           <p
             v-for="message in passwordErrors"
             :key="message"

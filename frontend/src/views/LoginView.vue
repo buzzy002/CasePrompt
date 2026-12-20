@@ -62,6 +62,7 @@ async function submit(): Promise<void> {
             type="email"
             autocomplete="email"
             name="email"
+            :invalid="emailErrors.length > 0"
             :disabled="sending"
           />
           <p
@@ -80,6 +81,7 @@ async function submit(): Promise<void> {
             type="password"
             autocomplete="current-password"
             name="password"
+            :invalid="passwordErrors.length > 0"
             :disabled="sending"
           />
           <p
