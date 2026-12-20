@@ -35,11 +35,13 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 ## Front end
 
 - Before writing or restyling a screen or a component in `frontend/`, read `docs/DESIGN.md`
-  and follow it: theme colours only (no new hexadecimal value in a component), Courier Prime
-  400/700, the shared components of `frontend/src/components/common/`, and its "Do not" list.
-- Check every screen at 390 px wide as well as on a desktop.
-- If a change needs something DESIGN.md does not cover, or contradicts it, say so in the PR
-  and update DESIGN.md in the same PR.
+  and follow it, including its "Do not" list and its small-screens section.
+- The hard-coded colours in `frontend/src/components/common/` are known debt (see "Still open"
+  in DESIGN.md): never copy them. Use a theme variable from `frontend/src/style.css`; if none
+  fits, add one there.
+- If a change needs something DESIGN.md does not cover, or contradicts it, do not edit
+  DESIGN.md in that PR: say so in the PR description. The team member in charge of Design
+  updates DESIGN.md in a separate PR.
 
 ## Code and tests
 
