@@ -76,14 +76,16 @@ export const useAuthStore = defineStore('auth', () => {
 
   // The email whose account this page created, while the login that follows has not
   // succeeded yet. A second "Sign up" with it only logs in: creating the account again
-  // would give EMAIL_TAKEN although the account exists.
+  // would give EMAIL_TAKEN although the account exists. It is kept trimmed and lowercased,
+  // as the API stores it (API-020), so " Player@Test.local" is the same account.
   let createdEmail: string | null = null;
 
   // API-020: creates the account, then logs in with the same email and password.
   async function register(email: string, password: string): Promise<void> {
-    if (createdEmail !== email) {
+    const normalized = email.trim().toLowerCase();
+    if (createdEmail !== normalized) {
       await api.register(email, password);
-      createdEmail = email;
+      createdEmail = normalized;
     }
     await login(email, password);
     createdEmail = null;

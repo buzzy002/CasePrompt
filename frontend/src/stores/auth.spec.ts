@@ -94,7 +94,8 @@ describe('auth store', () => {
     });
     expect(auth.isLoggedIn).toBe(false);
 
-    await auth.register('player@test.local', 'password123');
+    // Same account, typed with a space and capitals: the API trims and lowercases it.
+    await auth.register(' Player@Test.local', 'password123');
 
     expect(api.register).toHaveBeenCalledTimes(1);
     expect(api.login).toHaveBeenCalledTimes(2);
