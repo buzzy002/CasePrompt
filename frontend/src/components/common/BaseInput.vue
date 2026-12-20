@@ -15,6 +15,8 @@ interface Props {
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
+  /** The field has an error shown under it: the line turns red, for screen readers too. */
+  invalid?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
@@ -23,6 +25,7 @@ withDefaults(defineProps<Props>(), {
   placeholder: '',
   required: false,
   disabled: false,
+  invalid: false,
 });
 
 defineEmits<{
@@ -45,7 +48,9 @@ const id = useId();
       :placeholder="placeholder"
       :required="required"
       :disabled="disabled"
-      class="bg-transparent border-b-2 border-noir p-2 text-sm outline-none focus:border-stamp transition-colors disabled:opacity-50"
+      :aria-invalid="invalid || undefined"
+      :class="invalid ? 'border-stamp' : 'border-noir'"
+      class="bg-transparent border-b-2 p-2 text-sm outline-none focus:border-stamp transition-colors disabled:opacity-50"
       @input="
         $emit('update:modelValue', ($event.target as HTMLInputElement).value)
       "
