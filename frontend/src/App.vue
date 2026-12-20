@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
-import { useAuthStore } from './stores/auth';
+import { useAuthStore } from './stores/auth.js';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -25,18 +25,18 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <!-- flex-wrap and gaps: on a small screen the links go to a new line instead of being
-       squeezed, so "Logout" always stays visible (DESIGN.md, section 8).
-       justify-center centres each line on a small screen; from 640 px the logo goes left
-       and the links right (sm:justify-between). -->
+  <!-- On a small screen the menu wraps under the logo instead of squeezing it. -->
   <header
-    class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 bg-noir px-6 py-4 font-mono text-cream sm:justify-between"
+    class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-noir px-6 py-4 font-mono text-cream"
   >
-    <RouterLink to="/" class="text-lg font-bold tracking-wide">
+    <RouterLink
+      to="/"
+      class="text-lg font-bold tracking-wide whitespace-nowrap"
+    >
       CasePrompt
     </RouterLink>
     <nav
-      class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-bold"
+      class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-bold whitespace-nowrap"
     >
       <RouterLink to="/cases" class="hover:text-kraft">Cases</RouterLink>
       <RouterLink v-if="auth.isLoggedIn" to="/games" class="hover:text-kraft">
@@ -44,7 +44,7 @@ async function logout(): Promise<void> {
       </RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
       <template v-if="auth.isLoggedIn">
-        <span v-if="auth.user" class="break-all font-normal">{{
+        <span v-if="auth.user" class="max-w-48 truncate font-normal">{{
           auth.user.email
         }}</span>
         <button

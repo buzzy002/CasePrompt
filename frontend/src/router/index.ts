@@ -4,7 +4,7 @@ import {
   type RouteRecordRaw,
   type RouterHistory,
 } from 'vue-router';
-import { setSessionExpiredHandler, useAuthStore } from '../stores/auth';
+import { setSessionExpiredHandler, useAuthStore } from '../stores/auth.js';
 import LandingView from '../views/LandingView.vue';
 import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';

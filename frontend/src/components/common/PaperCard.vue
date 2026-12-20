@@ -12,12 +12,29 @@ withDefaults(defineProps<Props>(), {
   <div
     class="relative w-full bg-[#fbfbf9] border border-[#d9d2c5] shadow-2xl p-8 sm:p-10 font-mono"
   >
-    <!-- Optional retro paperclip. h-11 (44 px) and -top-4 (16 px above the card) make it end
-         28 px inside the card, above the 32 px padding of small screens: it never covers the content. -->
-    <div
+    <!-- The paperclip holding the sheet: decoration only. One wire, two nested loops, on
+         the right so it never touches the heading. It sticks out above the sheet. -->
+    <svg
       v-if="hasPaperclip"
-      class="absolute -top-4 left-8 w-4 h-11 border-[2.5px] border-[#757b85] rounded-xl pointer-events-none shadow-sm"
-    ></div>
+      class="pointer-events-none absolute -top-5 right-8 h-14 w-5 drop-shadow-[1px_2px_1px_rgba(0,0,0,0.35)]"
+      viewBox="0 0 20 56"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        class="stroke-clip"
+        stroke-width="2.2"
+        d="M6 17 V42 a4 4 0 0 0 8 0 V9 a6 6 0 0 0 -12 0 V46 a8 8 0 0 0 16 0 V17"
+      />
+      <path
+        class="stroke-clip-shine"
+        stroke-width="0.8"
+        d="M2.8 10 a5.2 5.2 0 0 1 3.6 -5"
+      />
+    </svg>
     <slot />
   </div>
 </template>

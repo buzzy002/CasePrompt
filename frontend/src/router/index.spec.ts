@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
-import { createAppRouter } from './index';
+import { createAppRouter } from './index.js';
 import GameView from '../views/GameView.vue';
 
 describe('router', () => {
-  
-  // Test that the router resolves the /games/:gameId route correctly
   it('resolves /games/123 to GameView', () => {
     const router = createAppRouter(createMemoryHistory());
     const resolved = router.resolve('/games/123');
