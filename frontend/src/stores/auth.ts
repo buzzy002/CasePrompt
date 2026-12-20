@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { api } from '../api';
-import { ApiError, setTokenGetter } from '../api/client';
-import type { UserView } from '../api/types';
+import { api } from '../api/index.js';
+import { ApiError, setTokenGetter } from '../api/client.js';
+import type { UserView } from '../api/types.js';
 
 export const TOKEN_KEY = 'caseprompt.token';
 
@@ -74,9 +74,19 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // The email whose account this page created, while the login that follows has not
+  // succeeded yet. A second "Sign up" with it only logs in: creating the account again
+  // would give EMAIL_TAKEN although the account exists.
+  let createdEmail: string | null = null;
+
+  // API-020: creates the account, then logs in with the same email and password.
   async function register(email: string, password: string): Promise<void> {
-    await api.register(email, password);
+    if (createdEmail !== email) {
+      await api.register(email, password);
+      createdEmail = email;
+    }
     await login(email, password);
+    createdEmail = null;
   }
 
   function logout(): void {
@@ -97,5 +107,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, isLoggedIn, isAdmin, login, register, logout, fetchMe, handleApiError };
+  return {
+    user,
+    isLoggedIn,
+    isAdmin,
+    login,
+    register,
+    logout,
+    fetchMe,
+    handleApiError,
+  };
 });

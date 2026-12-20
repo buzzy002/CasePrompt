@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
-import { useAuthStore } from './stores/auth';
+import { useAuthStore } from './stores/auth.js';
 
 const auth = useAuthStore();
 const router = useRouter();
