@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorName } from '../common/error-name.js';
 import { AppException } from '../common/errors.js';
 import { AppConfig } from '../config/config.js';
 import type { CaseData, GameState } from '../engine/types.js';
@@ -13,6 +14,12 @@ export interface TurnContext {
   /** The state read with the lock held (1.3, step 6): the turn works from it. */
   state: GameState;
   caseData: CaseData;
+  /**
+   * The `turnStartedAt` this turn wrote (DATA-009). A write that must only happen while
+   * the turn still holds its lock filters on it: a lock taken over as abandoned, or a
+   * game deleted with its user (ENG-044), then matches no row.
+   */
+  claimedAt: Date;
 }
 
 /** The phase a turn route expects (ENG-014): never FINISHED. */
@@ -26,6 +33,8 @@ export type TurnPhase = 'INVESTIGATION' | 'RESOLUTION';
  */
 @Injectable()
 export class TurnGuardService {
+  private readonly logger = new Logger('TurnGuard');
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
@@ -90,14 +99,35 @@ export class TurnGuardService {
         caseData,
       );
       this.checkState(state, expectedPhase);
-      return await fn({ gameId, caseId: game.caseId, state, caseData });
+      return await fn({
+        gameId,
+        caseId: game.caseId,
+        state,
+        caseData,
+        claimedAt,
+      });
     } finally {
-      // DATA-009: release only this turn's own claim. If it was taken over as
-      // abandoned meanwhile, the newer turn keeps its lock.
+      await this.release(gameId, claimedAt);
+    }
+  }
+
+  /**
+   * DATA-009: releases only this turn's own claim. If it was taken over as abandoned
+   * meanwhile, the newer turn keeps its lock. A failed release is logged and
+   * swallowed, so it never hides what the turn did: its lock then counts as abandoned
+   * after AI_TIMEOUT_MS + TURN_LOCK_MARGIN_MS.
+   */
+  private async release(gameId: string, claimedAt: Date): Promise<void> {
+    try {
       await this.prisma.game.updateMany({
         where: { id: gameId, turnStartedAt: claimedAt },
         data: { turnStartedAt: null },
       });
+    } catch (error) {
+      // AI-051: the name only, a database error message may hold a player's text.
+      this.logger.error(
+        `Turn lock release failed: game ${gameId}, ${errorName(error)}`,
+      );
     }
   }
 

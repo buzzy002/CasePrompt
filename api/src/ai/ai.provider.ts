@@ -30,6 +30,13 @@ export interface AiResult {
   /** Parsed JSON. The engine still checks it against the rules of the turn (AI-002). */
   answer: unknown;
   usage: AiUsage;
+  /** The provider's HTTP status, when it answered with one: for the call log (OPS-010). */
+  httpStatus?: number;
+  /**
+   * The length of the model's raw answer in characters, when the provider has one: the
+   * only thing about the answer the server log may hold (AI-051).
+   */
+  answerLength?: number;
 }
 
 /**

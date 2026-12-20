@@ -1,3 +1,4 @@
+import { codePointLength } from '../common/text.js';
 import {
   buildJsonSchema,
   investigationAnswerSchema,
@@ -149,6 +150,11 @@ export class OpenRouterProvider extends AiProvider {
       throw unusable();
     }
     const { content, refusal } = choice.message;
+    // AI-051: the length of the model's answer is the only thing the log may keep of it.
+    const answerLength =
+      typeof content === 'string' ? codePointLength(content) : undefined;
+    const unusableAnswer = () =>
+      new AiUnusableAnswerError(usage, status, answerLength);
     // 3.4: cut short (finish_reason other than stop, `error` included), a refusal, or an
     // empty content.
     if (
@@ -158,7 +164,7 @@ export class OpenRouterProvider extends AiProvider {
       typeof content !== 'string' ||
       content.trim() === ''
     ) {
-      throw unusable();
+      throw unusableAnswer();
     }
     const answer = parseJson(withoutFence(content));
     // AI-002, ENG-030: valid JSON with the shape of the phase. The ids and every other
@@ -168,9 +174,9 @@ export class OpenRouterProvider extends AiProvider {
         ? investigationAnswerSchema
         : resolutionAnswerSchema;
     if (answer === NOT_JSON || !schema.safeParse(answer).success) {
-      throw unusable();
+      throw unusableAnswer();
     }
-    return { answer, usage };
+    return { answer, usage, httpStatus: status, answerLength };
   }
 
   /** The table of 3.4, and AI-050 for every other status. */

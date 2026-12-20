@@ -5,6 +5,7 @@ import {
   toCaseView,
   toGameSummary,
   toGameView,
+  toTurnResult,
 } from './mappers.js';
 
 const constants = defaultConstants();
@@ -268,5 +269,72 @@ describe('toGameSummary', () => {
     const json = JSON.stringify(toGameSummary(stored()));
     expect(json).not.toContain('SECRET');
     expect(json).not.toContain('unusableAnswers');
+  });
+});
+
+describe('toTurnResult', () => {
+  const turn = {
+    number: 4,
+    phase: 'INVESTIGATION' as const,
+    playerText: 'I open the drawer.',
+    narration: 'You open the drawer.',
+    action: {
+      result: 'In the drawer: a key.',
+      description: 'SECRET-description',
+    },
+  };
+  const items = [
+    { code: 'knife', name: 'Knife', evidence: true, meaning: 'SECRET-meaning' },
+    { code: 'key', name: 'Brass key', evidence: false, meaning: null },
+  ];
+  const game = {
+    phase: 'INVESTIGATION' as const,
+    actionsLeft: 15,
+    resolutionTurnsLeft: 5,
+  };
+
+  it('ENG-060, 5.3: the exact TurnResult, items by id, result apart from the narration', () => {
+    expect(
+      toTurnResult({
+        turn,
+        itemsGained: items,
+        game: { ...game, unusableAnswers: 3 } as typeof game,
+        ending: null,
+      }),
+    ).toEqual({
+      turn: {
+        number: 4,
+        phase: 'INVESTIGATION',
+        playerText: 'I open the drawer.',
+        narration: 'You open the drawer.',
+        aiGenerated: true,
+        result: 'In the drawer: a key.',
+      },
+      itemsGained: [
+        { code: 'key', name: 'Brass key', evidence: false },
+        { code: 'knife', name: 'Knife', evidence: true },
+      ],
+      game: { phase: 'INVESTIGATION', actionsLeft: 15, resolutionTurnsLeft: 5 },
+      ending: null,
+    });
+  });
+
+  it('ENG-061: no secret field reaches the result', () => {
+    const json = JSON.stringify(
+      toTurnResult({ turn, itemsGained: items, game, ending: null }),
+    );
+    expect(json).not.toContain('SECRET');
+    expect(json).not.toContain('unusableAnswers');
+  });
+
+  it('ENG-060: a turn without action has result null', () => {
+    const result = toTurnResult({
+      turn: { ...turn, action: null },
+      itemsGained: [],
+      game,
+      ending: null,
+    });
+    expect(result.turn.result).toBeNull();
+    expect(result.itemsGained).toEqual([]);
   });
 });
