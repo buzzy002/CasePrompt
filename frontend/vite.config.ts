@@ -11,5 +11,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Dates are shown in the player's time zone: the tests pin one, so that they give the
+    // same result on every machine.
+    env: { TZ: 'UTC' },
   },
 });

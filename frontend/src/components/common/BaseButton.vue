@@ -1,31 +1,49 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
+
 interface Props {
   variant?: 'primary' | 'danger' | 'kraft';
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
+  // When set, the button is a link that navigates (RouterLink), with the same look.
+  // A link cannot be disabled: `disabled` and `type` only apply to a real button.
+  to?: RouteLocationRaw;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   disabled: false,
   type: 'button',
+  to: undefined,
 });
 
 defineEmits<{
   (e: 'click', event: MouseEvent): void;
 }>();
+
+const variantClass = computed(() => ({
+  'bg-noir text-cream hover:bg-[#332d27]': props.variant === 'primary',
+  'bg-stamp text-white hover:bg-[#9c2e20]': props.variant === 'danger',
+  'bg-kraft text-noir hover:bg-kraft-dark': props.variant === 'kraft',
+}));
 </script>
 
 <template>
+  <RouterLink
+    v-if="to !== undefined"
+    :to="to"
+    class="inline-block text-center font-mono text-sm font-bold tracking-wide py-2.5 px-5 transition-colors duration-150"
+    :class="variantClass"
+  >
+    <slot />
+  </RouterLink>
   <button
+    v-else
     :type="type"
     :disabled="disabled"
     class="font-mono text-sm font-bold tracking-wide py-2.5 px-5 cursor-pointer transition-colors duration-150 border-none disabled:opacity-50 disabled:cursor-not-allowed"
-    :class="{
-      'bg-noir text-cream hover:bg-[#332d27]': variant === 'primary',
-      'bg-stamp text-white hover:bg-[#9c2e20]': variant === 'danger',
-      'bg-kraft text-noir hover:bg-kraft-dark': variant === 'kraft',
-    }"
+    :class="variantClass"
     @click="$emit('click', $event)"
   >
     <slot />

@@ -1,6 +1,5 @@
 import { ApiError } from './client.js';
-import { messageFor } from './errorMessages.js';
-import type { ErrorCode } from './types.js';
+import { errorCodeOf, messageFor } from './errorMessages.js';
 
 /** What a form shows after a failed request. */
 export type FormErrors<Field extends string> = {
@@ -20,8 +19,6 @@ export function formErrorsFor<Field extends string>(
   error: unknown,
   fieldNames: readonly Field[],
 ): FormErrors<Field> {
-  const code: ErrorCode =
-    error instanceof ApiError ? error.code : 'INTERNAL_ERROR';
   const fields = Object.fromEntries(
     fieldNames.map((name) => [name, [] as string[]]),
   ) as Record<Field, string[]>;
@@ -32,5 +29,5 @@ export function formErrorsFor<Field extends string>(
       }
     }
   }
-  return { message: messageFor(code), fields };
+  return { message: messageFor(errorCodeOf(error)), fields };
 }
