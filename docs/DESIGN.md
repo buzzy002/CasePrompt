@@ -95,7 +95,7 @@ In `frontend/src/components/common/`:
 | `BaseButton` `variant="kraft"` | `kraft` background, `noir` text | A secondary action next to a primary one |
 | `BaseButton` `variant="danger"` | `stamp` background, white text | Deleting, or another action that cannot be undone |
 | `BaseInput` | Bold `text-xs` label above, underlined field; the line turns `stamp` on focus | Every text field. The `<label>` is tied to the field with `useId()`. |
-| `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip (`hasPaperclip`, on by default) | Every block of content: forms, game history, legal text, dashboard tiles |
+| `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip at the top right (`hasPaperclip`, on by default): its inner loop lies on the paper and its outer loop goes behind the sheet | Every block of content: forms, game history, legal text, dashboard tiles |
 | `ErrorCard` | A `PaperCard` without paperclip, holding the message chosen from the `code` (API-051) in bold `text-stamp`, with `role="alert"`; an optional slot for a follow-up link | Every error shown on a page: errors never go on the dark desk |
 
 Rules for using them:
