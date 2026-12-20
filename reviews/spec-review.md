@@ -1,63 +1,81 @@
-Branch feat/a5-admin-users compared as `origin/main...HEAD`. 8 files reviewed.
+Branch feat/f4-auth-ui compared as `origin/main...HEAD`: 12 files reviewed (`reviews/` left out). There are no uncommitted changes. The spec-review files exist: `scripts/review.mjs` and `.github/workflows/spec-review.yml` are on HEAD (OPS-038 OK).
 
-### api/src/admin/admin-users.controller.ts
+### frontend/src/App.vue
 
-- SEC-007 OK: the class declares `@Can(AdminPolicy, 'administer')`, so all three routes are limited to administrators and none is left undeclared (admin-users.controller.ts:23).
-- API-002 OK: the global authentication guard gives 401 for a missing token, and AdminPolicy gives 403 FORBIDDEN to a player (admin-users.controller.ts:23).
-- API-007 OK: authorization is a global guard, so it runs before the `UserIdPipe` and the body schemas (401, then 403, then 400 or 404), and the e2e test proves 403 comes before 400 (admin-users.controller.ts:23).
-- API-012 OK: no `@RateLimit` group, which matches "every other route: no limit" (admin-users.controller.ts:24).
-- API-001 OK: the paths `users`, `users/:userId` and `admin/simulated-failure` sit under the global `/api` prefix and match the table of 5.5 (admin-users.controller.ts:29).
-- API-003 OK: both bodies are validated by strict Zod schemas through `@Body({ schema })` before the handler runs (admin-users.controller.ts:38).
-- API-003 WARNING: `:userId` is checked by a hand-written regex pipe, not by a Zod schema; the "URL ids are the exception" wording of API-003 can be read as covering this, but a Zod UUID schema mapped to 404 would follow the letter of the rule (admin-users.controller.ts:37).
-- API-031 OK: the simulated failure is set from `@CurrentUser()`, and no user id is accepted from the request (admin-users.controller.ts:47).
-- API-004 OK: every handler returns a value the service has mapped explicitly, never a Prisma object (admin-users.controller.ts:31).
+- Section 0 OK: the header texts ("Login", "Sign up", "Logout") are in English and no length is counted.
+- API-052 OK: the user's email is rendered with `{{ auth.user.email }}`, not `v-html` (App.vue:38).
+- SEC-006 OK: logout only clears the stored token and there is no refresh logic; after a reload, an UNAUTHENTICATED from `fetchMe` clears the session through the store (App.vue:10-19, 21-24).
+- OPS-023 OK: the header has no admin link, so the dashboard stays hidden from players (App.vue:34-51).
+- 0.1 OK: no configuration value is hard-coded.
 
-### api/src/admin/admin-users.service.ts
+### frontend/src/api/formErrors.spec.ts
 
-- Section 5.5 OK: `select` reads only `id, email, role, plan, createdAt`, so `passwordHash` is never read or returned (admin-users.service.ts:18).
-- API-004 OK: `toAdminUserView` maps each field explicitly to the 5.5 shape (admin-users.service.ts:27).
-- API-006 OK: `createdAt` is sent as `toISOString()`, an ISO 8601 string in UTC (admin-users.service.ts:39).
-- API-032 OK: `list()` returns every user without pagination (admin-users.service.ts:50).
-- API-030 OK: `changePlan` writes only `plan` (admin-users.service.ts:63).
-- OPS-004 OK: the plan is written to the database, and the guard reads the user again on every request, so the change applies at once (admin-users.service.ts:63).
-- API-005 OK: an unknown id gives 404 NOT_FOUND, also when the row is deleted between the two queries (admin-users.service.ts:67).
-- API-031 / AI-063 OK: the update targets only `callerId` (admin-users.service.ts:87).
-- DATA-023 OK: the update is limited to `role: 'ADMINISTRATOR'` in the same statement, so a user who is not an administrator can never get a non-null `simulatedFailure`, even if demoted during the request (admin-users.service.ts:87).
-- API-010 / API-011 OK: errors are `AppException`s with the codes `NOT_FOUND` and `FORBIDDEN`, both listed in API-011 (admin-users.service.ts:93).
-- DATA-002 OK: enum values are written in capitals (admin-users.service.ts:87).
+- API-051 OK: tests check that the shown text is `messageFor(code)` and never the API's `message`, and that a non-ApiError falls back to INTERNAL_ERROR (formErrors.spec.ts:9-27).
+- API-011 OK: tests check that VALIDATION_FAILED details go under their field, that details with no field are dropped, and that details are ignored for other codes (formErrors.spec.ts:29-52).
 
-### api/src/admin/admin.module.ts
+### frontend/src/api/formErrors.ts
 
-- No rule applies.
+- API-051 OK: the message comes only from `messageFor(code)`, and any error that is not an ApiError maps to INTERNAL_ERROR, so `error.message` is never shown (formErrors.ts:23-24, 35).
+- API-010 / API-011 OK: `details` are read only for VALIDATION_FAILED, which API-011 allows to show next to each field; their `path` values match the dot-joined paths of api/src/common/validation.pipe.ts:12-18 (formErrors.ts:28-34).
+- API-052 OK: this helper only returns strings, and the views render them with `{{ }}`.
 
-### api/src/admin/admin.schemas.ts
+### frontend/src/router/guard.spec.ts
 
-- API-003 OK: both schemas are `z.strictObject`, so unknown fields such as `role` or `userId` give 400 VALIDATION_FAILED (admin.schemas.ts:4).
-- API-030 OK: the body holds `plan` only, `FREE` or `PREMIUM` (admin.schemas.ts:4).
-- API-031 OK: `kind` is required and is one of the four failure kinds of 5.5, or null (admin.schemas.ts:13).
-- DATA-002 OK: enum values are in capitals (admin.schemas.ts:5).
+- API-002 OK: tests check that a protected route without a token goes to /login with `redirect`, that one with a token is allowed, and that a public route is allowed (guard.spec.ts:40-65).
+- OPS-023 OK: tests cover /admin with no token, an administrator after a reload, a player sent to /cases, and a non-auth error that keeps the session (guard.spec.ts:67-121).
+- SEC-006 OK: a test checks that an expired token on /admin clears the session and goes to /login (guard.spec.ts:97-109).
 
-### api/src/admin/admin.spec.ts
+### frontend/src/router/index.spec.ts
 
-- Tests are named after rule IDs (API-005, API-030, API-031, API-004, API-006) and check the pipe, the schemas and the mapping; nothing breaks a rule.
+- No rule applies: the change only adds the `.js` import suffix and uses `router.resolve` instead of pushing, now that a guard exists.
 
-### api/src/admin/user-id.pipe.ts
+### frontend/src/router/index.ts
 
-- API-005 OK: a `:userId` that is not a UUID gives 404 NOT_FOUND, never 400, and the 404 is the same as for an unknown id (user-id.pipe.ts:16).
-- API-010 / API-011 OK: the error is an `AppException('NOT_FOUND', …)` in the shape of API-010 (user-id.pipe.ts:9).
+- API-002 OK: routes with `requiresAuth` redirect to /login with `?redirect=` when no token is stored; the API still checks the token on every request (index.ts:80-82).
+- OPS-023 OK: /admin loads the user if needed, sends a cleared session to /login and any non-ADMINISTRATOR to /cases, so the dashboard is reachable only for an administrator (index.ts:84-100).
+- SEC-006 OK: the session-expired handler sends the player back to /login only from a protected page; there are no refresh tokens (index.ts:111-116).
+- SEC-008 OK: nothing is logged.
 
-### api/src/app.module.ts
+### frontend/src/router/redirect.spec.ts
 
-- No rule applies beyond registering AdminModule; the global filter and validation pipe from main are unchanged (app.module.ts:24).
+- Section 0 WARNING: these three tests cite no rule ID (redirect.spec.ts:5, 10, 23), which goes against the convention that tests cite IDs.
 
-### api/test/admin-users.e2e-spec.ts
+### frontend/src/router/redirect.ts
 
-- DATA-023 OK: the e2e tests check that `make-admin --demote` clears `simulatedFailure` and that the demoted user gets 403 at once (admin-users.e2e-spec.ts:297).
-- OPS-004 OK: a test checks that a plan change shows on the player's next `GET /api/auth/me` (admin-users.e2e-spec.ts:189).
-- Section 5.5 / API-030 / API-031 / API-005 / API-007 OK: the tests cover the role checks, the response shape without `passwordHash`, role changes refused, malformed and unknown ids, caller-only changes, and 403 before 400; each test uses its own unique users.
+- No spec rule covers the redirect target. The check accepts only same-site paths, refusing `//`, `/\`, absolute URLs and non-strings (redirect.ts:5-15). Control characters such as `/\t/evil.example` are not refused, but `router.push` cannot leave the origin, so no rule is broken.
 
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+### frontend/src/stores/auth.spec.ts
+
+- API-002 OK: tests check that the token is stored and loaded at startup, and that the client sends `Authorization: Bearer <token>` (auth.spec.ts:32-45, 191-217).
+- API-020 OK: tests cover a failed login, register-then-login, the retry that skips a second sign-up for the same email typed with a space and capitals, and a retry with another email (auth.spec.ts:47-123).
+- SEC-006 OK: tests check that UNAUTHENTICATED clears the token (with or without a redirect), that other errors keep the session, and that logout clears the token and the user (auth.spec.ts:125-189).
+
+### frontend/src/stores/auth.ts
+
+- API-002 OK: the token is given to the client's token getter and sent as a Bearer token on every request; UNAUTHENTICATED clears the session (auth.ts:45, 55-62).
+- API-020 OK: the email and password go to the API exactly as typed, and the API trims and lowercases the email. The local retry key uses the same trim and lowercase as api/src/auth/auth.schemas.ts:14-16 (auth.ts:84-92).
+- Section 0 OK: the password is never trimmed or measured, and only the email is trimmed (auth.ts:85).
+- SEC-006 OK: there is no refresh token, and an expired token ends the session at the next API answer (auth.ts:47-62, 99-110).
+- SEC-008 OK: no password or token is logged; the token is only kept in localStorage.
+- API-020 WARNING: once an account is created, a retried sign-up with the same email skips `api.register` and logs in with whatever password was typed. A retry with a different password therefore shows "Wrong email or password." on the sign-up form, and the 8 to 128 rule is not checked again. This is a UX risk, not a broken rule (auth.ts:86-90).
+
+### frontend/src/views/LoginView.vue
+
+- Section 0 OK: only the email is checked trimmed, and the password is checked only as non-empty, untrimmed (LoginView.vue:26-28).
+- API-051 OK: the error text comes from `formErrorsFor`, which picks it from the code (LoginView.vue:41).
+- API-052 OK: error and field messages are rendered with `{{ }}`, with no `v-html` (LoginView.vue:72, 90, 95).
+- API-020 OK: one message serves every login failure (INVALID_CREDENTIALS), so the form does not reveal which part was wrong.
+- 0.1 OK: no configuration value is hard-coded.
+
+### frontend/src/views/RegisterView.vue
+
+- PRIV-001 OK: sign-up asks only for an email and a password (RegisterView.vue:59-94).
+- PRIV-004 OK: the sign-up form links to the `/legal` page (RegisterView.vue:105-109).
+- Section 0 OK: the password is not trimmed and no length is counted with `.length`; the 8 to 128 limit is shown as a hint and enforced by the API (RegisterView.vue:25-29, 86).
+- API-051 OK: the error text comes from the code through `formErrorsFor`, and the typed email and password stay in the fields after a failure (RegisterView.vue:42).
+- API-052 OK: every message is rendered with `{{ }}` (RegisterView.vue:73, 92, 97).
+- 0.1 OK: "8 to 128" is the fixed rule of API-020, not a 0.1 configuration value.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```
