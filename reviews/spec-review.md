@@ -1,95 +1,94 @@
-Branch feat/f4-auth-ui compared as origin/main...HEAD, 15 files reviewed (`git diff HEAD --stat` shows no uncommitted changes).
+Branch `f5-merge-check` (head a2d37c5) compared as `origin/main...f5-merge-check`; I reviewed 14 files (`reviews/` excluded). The worktree `/tmp/claude-1000/s/965798164915/scratchpad/f5` has no uncommitted changes, as you said.
+
+There are no blockers and no missing tests, so the verdict is PASS. There are 2 warnings: a retired case's "Play again" shows a confusing message, and `docs/DESIGN.md` section 3 no longer matches the heading sizes.
+
+### docs/DESIGN.md
+
+- No spec rule applies; the new `ErrorCard` row (DESIGN.md:98) and the "button that navigates is a link" rule (DESIGN.md:104) match the code of `ErrorCard.vue` and `BaseButton.vue`.
+- DESIGN.md section 3 WARNING: line 75 still says headings use the browser's default sizes, but the new views use `text-2xl` on `h1` (CasesView.vue:38, GamesView.vue:60) and `text-lg` on `h2` (CaseCard.vue:44); by its own rule 2 the file should be updated to match.
 
 ### frontend/src/App.vue
 
-- Section 0 OK: every UI string is in English ("Cases", "Plans", "Logout", "Login", "Sign up") (App.vue:41-57).
-- 0.1 OK: no configuration constant is hard-coded in the header or the reload logic (App.vue:1-24).
-- API-052 OK: the signed-in email is rendered with `{{ }}`, not `v-html` (App.vue:44-46).
-- API-002 OK: after a reload with a stored token, the user is reloaded from `GET /api/auth/me`, and UNAUTHENTICATED is handed to the store, which clears the session (App.vue:10-19).
-- SEC-006 OK: logout clears the token and the user, with no refresh-token logic anywhere (App.vue:21-24).
-- OPS-023 OK: the header shows no admin entry, so nothing about the dashboard is visible to players (App.vue:38-59).
+- Section 0 OK: the new "My games" link text is in English (App.vue:42).
+- API-002 OK: the link is shown only when `auth.isLoggedIn`, and `/games` stays behind the `requiresAuth` guard (App.vue:42).
 
-### frontend/src/api/formErrors.spec.ts
+### frontend/src/api/errorMessages.spec.ts
 
-- API-051 OK: tests check that the text comes from `messageFor(code)` and never from the API's `message`, including for a non-ApiError (formErrors.spec.ts:9, formErrors.spec.ts:23).
-- API-011 OK: tests check that VALIDATION_FAILED `details` go under their field, unknown paths are dropped, and other codes show no details (formErrors.spec.ts:29, formErrors.spec.ts:46).
+- API-051 OK: both tests are named after the rule, use Vitest and import with `.js`, and they show that the text depends only on the code (errorMessages.spec.ts:6, errorMessages.spec.ts:14).
+
+### frontend/src/api/errorMessages.ts
+
+- API-051 / AI-052 OK: `errorCodeOf` returns the `ApiError` code, or `INTERNAL_ERROR` for any other error, so the text always comes from `MESSAGES` and never from `message` (errorMessages.ts:44).
+- API-011 OK: no code outside the API-011 table is added; the import of `client.js` ends in `.js` and creates no import cycle (errorMessages.ts:1).
 
 ### frontend/src/api/formErrors.ts
 
-- API-051 OK: the form message is always `messageFor(code)`, and an error that is not an ApiError maps to INTERNAL_ERROR (formErrors.ts:23-24, formErrors.ts:35).
-- API-010 / API-011 OK: `details` are read only for VALIDATION_FAILED and only for the form's own fields, which API-011 allows ("MAY also show `details` next to each field") (formErrors.ts:28-33).
-- Section 0 OK: English comments and identifiers, no length counted with `.length` (formErrors.ts:1-36).
+- API-051 OK: the form message is still `messageFor(errorCodeOf(error))`, and VALIDATION_FAILED details are still only placed under their own field (formErrors.ts:32).
 
-### frontend/src/components/common/BaseInput.vue
+### frontend/src/components/CaseCard.vue
 
-- Section 0 OK: the new `invalid` prop adds no native `minlength`/`maxlength`, and the comment keeps the code-point and no-trim rule for passwords (BaseInput.vue:4-8, BaseInput.vue:51-52).
-- API-052 OK: the label is rendered with `{{ }}` (BaseInput.vue:40-42).
+- ENG-063 OK: the card shows the scene only through `sceneImage`, `title` and `intro` (CaseCard.vue:38, CaseCard.vue:44, CaseCard.vue:47).
+- ENG-061 OK: only `CaseView` fields reach the template (`side` and `actionLimit` are visible in 2.3); no secret field is reachable from `CaseView`.
+- ENG-052 OK: `actionLimit` is labelled as "turns" (every turn counts, not just actions), with "1 turn" in the singular (CaseCard.vue:22).
+- API-052 OK: title and intro are rendered with `{{ }}`, there is no `v-html`, and the thumbnail has an empty `alt` as DESIGN.md section 9 says (CaseCard.vue:40).
+- Section 0 OK: the `DEFENCE` enum is compared in capitals and shown as "Defence" / "Prosecution", never as the raw value (CaseCard.vue:28).
+- Section 0.1 OK: no configuration value is hard-coded; the turn count comes from the case (CaseCard.vue:22).
 
-### frontend/src/components/common/PaperCard.vue
+### frontend/src/components/common/BaseButton.vue
 
-- Section 0 OK: the paperclip is a decorative SVG with `aria-hidden="true"` and `focusable="false"`, using theme colour classes, with English comments (PaperCard.vue:17-37).
-- 0.1 OK: the SVG holds no configuration constant (PaperCard.vue:17-37).
+- DESIGN.md section 5 OK: with `to`, it renders a `RouterLink` that shares the same `variantClass`, and the button branch keeps the disabled look (BaseButton.vue:34, BaseButton.vue:43).
+- Section 0 OK: the comments are in English; the two hover colours were already listed in DESIGN.md section 2 and are not new.
 
-### frontend/src/router/guard.spec.ts
+### frontend/src/components/common/ErrorCard.vue
 
-- API-002 OK: tests cover a protected route without a token (redirect to /login with `?redirect=`), with a token, and a public route (guard.spec.ts:40-63).
-- OPS-023 OK: tests cover the admin route without a token, after a reload as an administrator, as a player, and on a non-401 error (guard.spec.ts:67, guard.spec.ts:78, guard.spec.ts:88, guard.spec.ts:111).
-- SEC-006 OK: a test checks that an expired token on the admin route clears the session and goes to /login (guard.spec.ts:97).
+- API-051 OK: the only error text is `messageFor(code)`, the prop is an `ErrorCode`, and there is no `message` prop (ErrorCard.vue:16).
+- API-052 OK: the text is rendered with `{{ }}`, with `role="alert"`, on a `PaperCard` so `text-stamp` is never on the dark desk (ErrorCard.vue:15).
 
-### frontend/src/router/index.spec.ts
+### frontend/src/composables/useStartGame.ts
 
-- WARNING (style): the changed test is named "resolves /games/123 to GameView" with no rule ID, against the project convention of naming tests after the rules they check (index.spec.ts:5).
+- ENG-080 / ENG-082 / API-022 OK: Start and Play again both call `api.startGame(caseId)`, which is `POST /api/games { caseId }`, then open the new game (useStartGame.ts:28).
+- ENG-083 OK: one start at a time (`startingKey` guard), so a double click cannot use two games of the quota (useStartGame.ts:24).
+- API-002 OK: on UNAUTHENTICATED, `auth.handleApiError` clears the session and redirects to login (useStartGame.ts:32).
+- API-051 OK: the error is kept as a code through `errorCodeOf`, never as a message (useStartGame.ts:33).
+- CLAUDE.md OK: relative imports end in `.js`.
 
-### frontend/src/router/index.ts
+### frontend/src/views/CasesView.spec.ts
 
-- API-002 OK: a route with `requiresAuth` and no token goes to /login with the target in `?redirect=` (index.ts:80-82).
-- OPS-023 OK: the admin route loads the user if needed and lets only an ADMINISTRATOR in; a player goes to /cases, and the API still refuses with 403 (index.ts:84-99).
-- SEC-006 OK: when the session expires on a protected page, the player goes back to /login with the current path kept (index.ts:111-116).
-- Section 0 OK: English comments, and no hard-coded configuration value (index.ts:73-118).
+- CLAUDE.md OK: the tests use Vitest (`vi.fn`, `vi.mock`), every name starts with a rule ID, and imports end in `.js`.
+- ENG-063 OK: a test checks that only the image, title, side, turn count and intro are shown, with no enum value on screen (CasesView.spec.ts:64).
+- ENG-080 / ENG-083 / API-051 / API-002 OK: tests cover start-and-open, the double-click guard, QUOTA_EXHAUSTED with its fixed text and plans link, a non-`ApiError` error, and an expired session (CasesView.spec.ts:77, CasesView.spec.ts:89, CasesView.spec.ts:112, CasesView.spec.ts:131, CasesView.spec.ts:142).
+- ENG-052 / CASE-037 OK: tests cover the singular "1 turn" and the empty list (CasesView.spec.ts:154, CasesView.spec.ts:162).
 
-### frontend/src/router/redirect.spec.ts
+### frontend/src/views/CasesView.vue
 
-- WARNING (style): the tests are named without a rule ID ("keeps a path of this site", "refuses another site…"), against the project convention, although no spec rule covers the redirect check (redirect.spec.ts:5, redirect.spec.ts:10).
+- CASE-037 OK: the page shows exactly the active cases that `GET /api/cases` sends, with an empty-list message (CasesView.vue:22, CasesView.vue:54).
+- API-051 OK: both the load error and the start error are shown through `ErrorCard` from their code; QUOTA_EXHAUSTED only adds a link to the plans (CasesView.vue:40, CasesView.vue:50).
+- API-002 OK: a load failure goes through `auth.handleApiError` before the error code is kept (CasesView.vue:25).
+- API-025 / API-055 OK: no plan name, limit or price is hard-coded; the quota error only links to `/plans` (CasesView.vue:41).
+- API-052 OK: there is no `v-html`.
 
-### frontend/src/router/redirect.ts
+### frontend/src/views/GamesView.spec.ts
 
-- Section 0 OK: English code; only paths of this site are accepted (they must start with `/`; `//` and `/\` are refused), with a fallback to /cases. This is a defence the spec does not require and does not contradict (redirect.ts:6-14).
+- CLAUDE.md OK: the tests use Vitest, every name starts with a rule ID, and imports end in `.js`.
+- API-032 / ENG-081 / ENG-082 / ENG-083 / API-002 / ENG-080 OK: tests cover the order received with written-out labels and no enum values, the Resume links, Play again on the same case, "Starting…" only on the clicked row, QUOTA_EXHAUSTED, an expired session, and the empty list (GamesView.spec.ts:66, GamesView.spec.ts:81, GamesView.spec.ts:94, GamesView.spec.ts:111, GamesView.spec.ts:127, GamesView.spec.ts:145, GamesView.spec.ts:157).
 
-### frontend/src/stores/auth.spec.ts
+### frontend/src/views/GamesView.vue
 
-- API-002 OK: tests check that login stores the token and loads the user, that a saved token is picked up at startup, and that the client sends `Authorization: Bearer` (auth.spec.ts:32, auth.spec.ts:191, auth.spec.ts:198).
-- API-020 OK: tests cover a failed login storing nothing, register-then-login, a retry after a failed login that does not create the account again (email typed with a space and capitals), and a retry with another email (auth.spec.ts:47, auth.spec.ts:63, auth.spec.ts:82, auth.spec.ts:105).
-- SEC-006 OK: tests check that UNAUTHENTICATED clears the token (with and without redirect), that another error keeps the session, and that logout clears everything (auth.spec.ts:125, auth.spec.ts:144, auth.spec.ts:160, auth.spec.ts:175).
+- GameSummary (5.3) OK: the page reads only `id`, `caseId`, `caseTitle`, `phase`, `outcome` and `startedAt`, all fields of `GameSummary` (GamesView.vue:95, GamesView.vue:110, GamesView.vue:121).
+- API-032 OK: the whole list is shown in the order received (newest first, from the API), with no pagination (GamesView.vue:44, GamesView.vue:88).
+- ENG-080 / ENG-081 OK: every game, finished or not, links to its own page, and unfinished games get Resume (GamesView.vue:95, GamesView.vue:127).
+- ENG-082 OK: Play again on a finished game calls the same start request with `game.caseId` (GamesView.vue:121).
+- ENG-043 OK: `GameSummary` has no `blocked` field, so a blocked game shows Resume to its readable page, and a new game of that case can still be started from the cases page (GamesView.vue:125).
+- Section 0 OK: phases and outcomes are written out ("Trial", "Won", "Lost"), never shown as enum values (GamesView.vue:20, GamesView.vue:26).
+- API-006 OK: `startedAt` is parsed from its ISO UTC string and only formatted for display (GamesView.vue:32).
+- API-051 / API-002 / API-052 OK: errors go through `ErrorCard` from the code, a load failure goes through `handleApiError`, there is no `v-html`, and the "Lost" label in `text-stamp` sits on paper (GamesView.vue:47, GamesView.vue:62, GamesView.vue:103).
+- CASE-037 WARNING: Play again is offered for every finished game, including games of a retired case; the API then answers NOT_FOUND, and the player sees "This page does not exist." This is the correct fixed text (API-051) but confusing on the games page (GamesView.vue:117).
 
-### frontend/src/stores/auth.ts
+### frontend/vite.config.ts
 
-- Section 0 OK: the password is passed to `api.register` and `api.login` exactly as typed, never trimmed (auth.ts:87, auth.ts:90).
-- API-020 OK: the email is sent as typed and trimmed and lowercased only to compare it with the account already created, the same way the API stores it, so a retry only logs in (auth.ts:85-91).
-- API-002 OK: the client reads the token on every request through `setTokenGetter`, and the header is set as `Bearer <token>` in client.ts:87 (auth.ts:45).
-- SEC-006 OK: UNAUTHENTICATED clears the session and triggers the redirect to /login; if `me()` fails just after login, the session is cleared too (auth.ts:55-62, auth.ts:68-74).
-- SEC-008 OK: the store never logs the password, the token or a request body (auth.ts:1-122).
-- PRIV-001 OK: sign-up sends only the email and the password (auth.ts:87).
+- No rule applies; pinning `TZ=UTC` for the tests touches no configuration constant of section 0.1 (vite.config.ts:16).
 
-### frontend/src/style.css
-
-- 0.1 OK: the two new variables `--color-clip` and `--color-clip-shine` are theme colours, not configuration constants of 0.1 (style.css:16-17).
-
-### frontend/src/views/LoginView.vue
-
-- Section 0 OK: the password is checked only for emptiness, without trimming, and only the email is trimmed for the emptiness check (LoginView.vue:26-28).
-- API-051 OK: the form error comes from `formErrorsFor`, so from `code`, never from `message` (LoginView.vue:41).
-- API-020 OK: a wrong email and a wrong password both show the single INVALID_CREDENTIALS text (LoginView.vue:41, LoginView.vue:99-101).
-- API-052 OK: field and form errors are rendered with `{{ }}` (LoginView.vue:76, LoginView.vue:100).
-- API-002 OK: after login, the player is sent to the `?redirect=` target through `safeRedirect`, and the query is passed on to the sign-up link (LoginView.vue:38, LoginView.vue:111).
-
-### frontend/src/views/RegisterView.vue
-
-- Section 0 OK: the password is never trimmed, and the email is trimmed only for the emptiness check (RegisterView.vue:27-29).
-- API-020 OK: the 8 to 128 rule is left to the API and shown as a hint, hidden while a password error is shown (RegisterView.vue:89-91).
-- API-051 OK: the form error comes from `formErrorsFor`, so from `code` (RegisterView.vue:42).
-- API-052 OK: field and form errors are rendered with `{{ }}` (RegisterView.vue:97, RegisterView.vue:102).
-- PRIV-004 OK: the sign-up form links to the public `/legal` page (RegisterView.vue:112-114).
-- PRIV-001 OK: the form asks only for the email and the password (RegisterView.vue:60-87).
+OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
 {"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
