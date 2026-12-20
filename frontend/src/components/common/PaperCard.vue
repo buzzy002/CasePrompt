@@ -10,7 +10,7 @@ withDefaults(defineProps<Props>(), {
 
 <template>
   <div
-    class="relative w-full bg-[#fbfbf9] border border-[#d9d2c5] shadow-2xl p-8 sm:p-10 font-mono"
+    class="relative w-full bg-paper border border-paper-edge shadow-2xl p-8 sm:p-10 font-mono"
   >
     <!-- The paperclip holding the sheet: decoration only. One wire, two nested loops, on
          the right so it never touches the heading. It sticks out 20 px above the sheet and

@@ -12,7 +12,10 @@
   --color-cream: #f4eedb;
   --color-kraft: #dec594;
   --color-kraft-dark: #cbb384;
-  --color-paper: #fcfcfc;
+  /* Old paper, not white: easier on the eyes next to the dark desk, and text-stamp keeps
+     4.6:1 on it (DESIGN.md, section 2). */
+  --color-paper: #efe8d5;
+  --color-paper-edge: #d4cab4;
   --color-clip: #7d838c;
   --color-clip-shine: #b9bec5;
   --color-stamp: #b93b2a;

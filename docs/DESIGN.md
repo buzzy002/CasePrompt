@@ -15,7 +15,7 @@ Three sources, in this order:
 A detective's case file on a desk at night.
 
 - **The desk**: a near-black, warm page background (`bg-dark`), with a black top bar (`noir`).
-- **Paper**: the content sits on light paper cards, with a paperclip.
+- **Paper**: the content sits on cards of old, beige paper (`paper`), with a paperclip. Not white: a white sheet on the dark desk is harsh on the eyes.
 - **Kraft**: the brown of a file folder, for the secondary accent.
 - **The stamp**: a single red, the colour of a rubber stamp, for what is serious: errors, deletion, a lost case.
 - **The typewriter**: one monospace font everywhere, Courier Prime.
@@ -33,7 +33,10 @@ Every colour comes from the Tailwind v4 theme in `frontend/src/style.css` (`@the
 | `--color-cream` | `#f4eedb` | `text-cream`, `bg-cream` | Main text on dark backgrounds; text of the primary button |
 | `--color-kraft` | `#dec594` | `bg-kraft`, `text-kraft` | Secondary accent: kraft button, navigation hover |
 | `--color-kraft-dark` | `#cbb384` | `bg-kraft-dark` | Hover of the kraft button |
-| `--color-paper` | `#fcfcfc` | `bg-paper` | Declared, not used yet |
+| `--color-paper` | `#efe8d5` | `bg-paper` | Paper card background (`PaperCard`) |
+| `--color-paper-edge` | `#d4cab4` | `border-paper-edge` | Paper card border |
+| `--color-clip` | `#7d838c` | `stroke-clip` | Paperclip wire |
+| `--color-clip-shine` | `#b9bec5` | `stroke-clip-shine` | Light on the paperclip |
 | `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper |
 | `--color-stamp-dark` | `#932b1e` | `bg-stamp-dark` | Declared, not used yet (could be the danger hover) |
 | `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Declared, not used yet (red text on dark backgrounds, see below) |
@@ -44,9 +47,6 @@ Hard-coded values still in the components, to move into the theme (section 11):
 | --- | --- | --- |
 | `#332d27` | `BaseButton.vue` | Hover of the primary button |
 | `#9c2e20` | `BaseButton.vue` | Hover of the danger button (close to `stamp-dark`) |
-| `#fbfbf9` | `PaperCard.vue` | Paper card background (close to `paper`) |
-| `#d9d2c5` | `PaperCard.vue` | Paper card border |
-| `#757b85` | `PaperCard.vue` | Paperclip |
 | `text-white` | `BaseButton.vue` | Text of the danger button |
 
 ### Contrasts (computed, WCAG 2)
@@ -55,15 +55,16 @@ Hard-coded values still in the components, to move into the theme (section 11):
 | --- | --- | --- |
 | `cream` | `bg-dark` / `noir` | 15.5 / 15.9 |
 | `kraft` | `bg-dark` / `noir` | 10.7 / 11.0 |
-| `noir` | paper card (`#fbfbf9`) / `cream` / `kraft` | 17.8 / 15.9 / 11.0 |
-| `stamp` | paper card / `cream` | 5.4 / 4.9 |
+| `noir` | `paper` / `cream` / `kraft` | 15.1 / 15.9 / 11.0 |
+| `stamp` | `paper` / `cream` | 4.6 / 4.9 |
 | white / `cream` | `stamp` | 5.6 / 4.9 |
 | `stamp-light` | `bg-dark` | **4.5** |
 | `stamp` | `bg-dark` | **3.2** |
 
 What to remember:
 
-- **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, at the limit, so only in bold; or the error goes on a paper card, where `text-stamp` reaches 5.4.
+- **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, at the limit, so only in bold; or the error goes on a paper card, where `text-stamp` reaches 4.6.
+- **The paper cannot get darker** than `#efe8d5` without a darker red for errors: `text-stamp` would fall below 4.5 on it.
 - A colour is never the only signal: an error also has a text, an outcome also has its label written out.
 
 ## 3. Typography
@@ -94,7 +95,7 @@ In `frontend/src/components/common/`:
 | `BaseButton` `variant="kraft"` | `kraft` background, `noir` text | A secondary action next to a primary one |
 | `BaseButton` `variant="danger"` | `stamp` background, white text | Deleting, or another action that cannot be undone |
 | `BaseInput` | Bold `text-xs` label above, underlined field; the line turns `stamp` on focus | Every text field. The `<label>` is tied to the field with `useId()`. |
-| `PaperCard` | Light paper, fine border, shadow, optional paperclip (`hasPaperclip`, on by default) | Every block of content: forms, game history, legal text, dashboard tiles |
+| `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip (`hasPaperclip`, on by default) | Every block of content: forms, game history, legal text, dashboard tiles |
 | `ErrorCard` | A `PaperCard` without paperclip, holding the message chosen from the `code` (API-051) in bold `text-stamp`, with `role="alert"`; an optional slot for a follow-up link | Every error shown on a page: errors never go on the dark desk |
 
 Rules for using them:
@@ -181,8 +182,8 @@ Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the
 
 ## 11. Still open
 
-- Move the six hard-coded values of section 2 into the theme. `#9c2e20` could become `stamp-dark`, and `#fbfbf9` could become `paper`.
-- Use or remove the three declared colours that nothing uses yet: `paper`, `stamp-dark` and `stamp-light`.
+- Move the hard-coded values of section 2 into the theme. `#9c2e20` could become `stamp-dark`.
+- Use or remove the two declared colours that nothing uses yet: `stamp-dark` and `stamp-light`.
 - Give the buttons a visible focus style: for example a 2 px `kraft` outline, offset by 2 px, with `focus-visible`.
 - Choose colours for the "Won" and "Mixed" outcomes in this palette. There is no green, and kraft already marks the game master.
 - Replace the Vite favicon with a CasePrompt one.
