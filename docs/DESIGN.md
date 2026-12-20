@@ -64,7 +64,7 @@ Hard-coded values still in the components, to move into the theme (section 11):
 What to remember:
 
 - **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, at the limit, so only in bold; or the error goes on a paper card, where `text-stamp` reaches 4.6.
-- **The paper cannot get darker** than `#efe8d5` without a darker red for errors: `text-stamp` would fall below 4.5 on it.
+- **The paper can hardly get darker** than `#efe8d5` without a darker red for errors: from about `#ebe4d1`, `text-stamp` falls below 4.5 on it.
 - A colour is never the only signal: an error also has a text, an outcome also has its label written out.
 
 ## 3. Typography
@@ -73,7 +73,7 @@ What to remember:
 
 - It is served by the site itself through `@fontsource/courier-prime`, imported in `style.css`. **No request goes to Google Fonts**, so visitors' IP addresses are not sent to a third party (O7). Keep it that way: never add a `<link>` to fonts.googleapis.com.
 - Loaded weights: **400, 700 and 400 italic**. Use only `font-normal`, `font-bold` and `italic`. `font-medium` or `font-semibold` would be faked by the browser.
-- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. Page titles (`h1`) are `text-2xl` bold, and card titles (`h2`) are `text-lg` bold. The browser's default size applies to the body.
+- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. Page titles (`h1`) are `text-2xl` bold on the desk (cases, games) and `text-xl` bold on a paper form (login, sign-up); card titles (`h2`) are `text-lg` bold. The browser's default size applies to the body.
 
 With a single font, the player cannot tell the authors' text from the model's text by the typeface. The difference comes from the **"AI-generated" label** on every narration (API-053, PRIV-005) and from the layout of the history (section 7).
 
