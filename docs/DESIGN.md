@@ -72,7 +72,7 @@ What to remember:
 
 - It is served by the site itself through `@fontsource/courier-prime`, imported in `style.css`. **No request goes to Google Fonts**, so visitors' IP addresses are not sent to a third party (O7). Keep it that way: never add a `<link>` to fonts.googleapis.com.
 - Loaded weights: **400, 700 and 400 italic**. Use only `font-normal`, `font-bold` and `italic`. `font-medium` or `font-semibold` would be faked by the browser.
-- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. The browser's default sizes apply to the body and the headings.
+- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. Page titles (`h1`) are `text-2xl` bold, and card titles (`h2`) are `text-lg` bold. The browser's default size applies to the body.
 
 With a single font, the player cannot tell the authors' text from the model's text by the typeface. The difference comes from the **"AI-generated" label** on every narration (API-053, PRIV-005) and from the layout of the history (section 7).
 
