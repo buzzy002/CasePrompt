@@ -18,6 +18,13 @@ const emit = defineEmits<{
   (e: 'start', caseId: string): void;
 }>();
 
+// "1 turn", "15 turns": a case may have a limit of 1 (2.3).
+const turnsLabel = computed(() =>
+  props.caseView.actionLimit === 1
+    ? '1 turn'
+    : `${props.caseView.actionLimit} turns`,
+);
+
 const sideLabel = computed(() =>
   props.caseView.side === 'DEFENCE' ? 'Defence' : 'Prosecution',
 );
@@ -36,9 +43,7 @@ const sideLabel = computed(() =>
       <div class="flex flex-1 flex-col gap-3 text-noir">
         <h2 class="text-lg font-bold">{{ caseView.title }}</h2>
         <!-- actionLimit counts every turn, with or without an action (ENG-052). -->
-        <p class="text-sm font-bold">
-          {{ sideLabel }} · {{ caseView.actionLimit }} turns
-        </p>
+        <p class="text-sm font-bold">{{ sideLabel }} · {{ turnsLabel }}</p>
         <p class="text-sm">{{ caseView.intro }}</p>
         <!-- Full width on a small screen, like the buttons of the games page. -->
         <div class="mt-auto flex flex-col sm:flex-row">

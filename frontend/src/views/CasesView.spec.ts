@@ -151,6 +151,14 @@ describe('CasesView (F5)', () => {
     expect(sessionExpired).toHaveBeenCalledTimes(1);
   });
 
+  it('ENG-052: a limit of one turn is written in the singular', async () => {
+    vi.mocked(api.listCases).mockResolvedValue([{ ...study, actionLimit: 1 }]);
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).toContain('Defence · 1 turn');
+    expect(wrapper.text()).not.toContain('1 turns');
+  });
+
   it('CASE-037: no active case gives an empty-list message', async () => {
     vi.mocked(api.listCases).mockResolvedValue([]);
     const { wrapper } = await mountPage();
