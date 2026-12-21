@@ -1,101 +1,121 @@
-Branch `f5-merge-check` (head 6598187) compared as `origin/main...f5-merge-check`, leaving out `reviews/`; 16 files reviewed. The main repository has no uncommitted changes. OPS-038: both `scripts/review.mjs` and `.github/workflows/spec-review.yml` exist.
+Branch feat/e4-games-read compared as `origin/main...HEAD`, 17 files reviewed (no uncommitted changes).
 
-### docs/DESIGN.md
+### api/src/app.module.ts
 
-- No rule applies. Checked against the code: sections 2, 3 and 5 describe what the code does. That covers the theme colours, the contrasts (stamp on paper 4.6, noir on paper 15.1, recomputed), the heading sizes, `ErrorCard`, the `to` prop and the two-layer paperclip.
+- API-040 OK: registers ImagesModule, which serves `cases/images/` (app.module.ts:33).
+- CASE-037 OK: registers CasesModule for the case routes of 5.4 (app.module.ts:29).
 
-### frontend/src/App.vue
+### api/src/cases/case-id.pipe.ts
 
-- Section 0 OK: the new "My games" link is in English and only shows when logged in, matching the `requiresAuth` route (App.vue:42).
-- API-052 OK: no `v-html`; the email is rendered with `{{ }}` (App.vue:47).
+- API-005 OK: a `:caseId` that does not match the case-id pattern of 2.3 gives 404 `NOT_FOUND`, not 400 (case-id.pipe.ts:17).
+- API-010 / API-011 OK: throws `AppException('NOT_FOUND', …)`, so the filter sends the API-010 shape with an API-011 code (case-id.pipe.ts:7).
+- Section 0 OK: message in English.
 
-### frontend/src/api/errorMessages.spec.ts
+### api/src/cases/case-patterns.spec.ts
 
-- API-051 OK: the tests check that the text comes from `code`, and that a non-`ApiError` falls back to the INTERNAL_ERROR text (errorMessages.spec.ts:6, 14).
-- CLAUDE.md conventions OK: uses Vitest, every `it` names a rule ID, relative imports end in `.js`.
+- API-005 OK: tests the case-id pattern and the 50-character limit, and checks that the pipe answers 404 `NOT_FOUND` for malformed ids (case-patterns.spec.ts:5, :59).
+- API-041 OK: tests the image pattern against traversal and wrong-case names (case-patterns.spec.ts:30).
 
-### frontend/src/api/errorMessages.ts
+### api/src/cases/case-patterns.ts
 
-- API-011 OK: every message matches the "Message to the player" column of API-011 and 3.4 word for word (errorMessages.ts:10-32).
-- API-051 / AI-052 OK: `errorCodeOf` keeps only the code, and any error that is not an `ApiError` becomes `INTERNAL_ERROR` (errorMessages.ts:44).
-- API-010 OK: the code read is the one `client.ts` takes from the API-010 body.
+- Section 0 OK: the case-id length is counted in code points with `codePointLength` (`[...text].length`), not `.length` (case-patterns.ts:12).
+- API-005 / API-041 OK: the patterns match section 2.3 exactly, `^[a-z0-9]+(-[a-z0-9]+)*$` (1–50) and `^[a-z0-9-]+\.(png|jpg|webp)$` (case-patterns.ts:4, :8).
 
-### frontend/src/api/formErrors.ts
+### api/src/cases/cases.controller.ts
 
-- API-051 OK: the form message now comes from `messageFor(errorCodeOf(error))` (formErrors.ts:32), and `details` still go under their field as API-011 allows (formErrors.ts:25).
+- CASE-037 OK: `GET /api/cases` lists only active cases, and `GET /api/cases/:caseId` gives 404 for a retired or unknown case (cases.controller.ts:15, :26).
+- API-005 OK: `CaseIdPipe` turns a malformed id into 404 before the handler runs (cases.controller.ts:24).
+- SEC-007 / API-002 OK: both routes are declared `@Can.Anyone()`, so they need a signed-in user (cases.controller.ts:12, :22).
+- API-012 OK: no rate limit, as the table says for every other route (cases.controller.ts:13).
+- API-004 / ENG-061 / ENG-063 OK: returns only `CaseView`, built by the explicit `toCaseView` mapping (cases.controller.ts:14).
 
-### frontend/src/components/CaseCard.vue
+### api/src/cases/cases.module.ts
 
-- ENG-063 OK: the only scene parts shown are `sceneImage`, `title` and `intro`, never the scene description or details (CaseCard.vue:38-47).
-- ENG-061 / CaseView (5.3) OK: only CaseView fields are used: `id`, `title`, `side`, `actionLimit`, `intro`, `sceneImage`.
-- ENG-052 OK: `actionLimit` is labelled as turns, singular for 1 (CaseCard.vue:22).
-- Section 0 OK: `DEFENCE` is compared in capitals and shown as "Defence" or "Prosecution", never as the raw value (CaseCard.vue:28).
-- 0.1 OK: the turn count comes from the case, not from a constant.
-- API-052 OK: title and intro are rendered with `{{ }}` (CaseCard.vue:44, 47).
-- API-041 OK: the image goes through `api.imageUrl` to the public image route (CaseCard.vue:39).
-- DESIGN.md OK: the thumbnail has an empty `alt` (section 9) and the `h2` is `text-lg` bold (section 3) (CaseCard.vue:40, 44).
+- No rule applies beyond module wiring; CasesRepository is exported for the start route (cases.module.ts:9).
 
-### frontend/src/components/common/BaseButton.vue
+### api/src/cases/cases.repository.ts
 
-- DESIGN.md section 5 OK: with `to` set it renders a `RouterLink` that shares `variantClass` with the button, so the button classes are not copied by hand (BaseButton.vue:25, 33).
+- ENG-061 / ENG-063 OK: selects only the eight `CaseView` columns, never `truth`, `aiGuidance`, `sceneDescription`, `sceneDetails` or `resolutionTone` (cases.repository.ts:7).
+- API-004 OK: rows go through `toCaseView` before they are returned (cases.repository.ts:30, :42).
+- CASE-037 OK: every query filters on `active: true` (cases.repository.ts:26, :39).
 
-### frontend/src/components/common/ErrorCard.vue
+### api/src/games/games.controller.ts
 
-- API-051 OK: the text is `messageFor(code)`; the component takes no message prop (ErrorCard.vue:16).
-- API-052 OK: the text is rendered with `{{ }}`, no `v-html`.
-- DESIGN.md section 2 OK: `text-stamp` sits on paper, never on the dark desk, with `role="alert"` (ErrorCard.vue:14-15).
+- API-007 / API-012 OK: `POST /api/games` sits in the `games` group (10 per minute); the throttler guard runs after authentication and before the body pipe (games.controller.ts:27).
+- API-003 OK: the body is validated by the strict Zod `startGameSchema` before the handler runs (games.controller.ts:31).
+- API-022 / ENG-080 / ENG-082 OK: start and replay are the same route, and it answers 201 `GameView` (games.controller.ts:28).
+- API-032 OK: `GET /api/games` returns the whole list, without pagination (games.controller.ts:39).
+- API-005 / ENG-020 OK: `GET /api/games/:gameId` uses `GameIdPipe`, so a malformed id gives 404 (games.controller.ts:51).
+- ENG-092 OK: the read routes depend only on GamesService, which makes no model call (games.controller.ts:53).
+- SEC-007 OK: every new route declares `@Can.Anyone()` (games.controller.ts:26, :37, :47).
 
-### frontend/src/components/common/PaperCard.vue
+### api/src/games/games.module.ts
 
-- DESIGN.md section 2 OK: the card colours now come from the theme (`bg-paper`, `border-paper-edge`, `stroke-clip`) (PaperCard.vue:13).
-- Accessibility OK: the two-layer paperclip is decoration only, with `aria-hidden` on the wrapper, `pointer-events-none` and `focusable="false"` (PaperCard.vue:25-26).
-- DESIGN.md WARNING: the paperclip keeps a `drop-shadow` with a hard-coded `rgba(0,0,0,0.35)`. That contradicts section 4 ("only the paper card has a shadow") and is missing from the hard-coded values table in section 2 (PaperCard.vue:25).
+- No rule applies beyond module wiring: it imports CasesModule and QuotaModule and provides GamesService (games.module.ts:13).
 
-### frontend/src/composables/useStartGame.ts
+### api/src/games/games.schemas.ts
 
-- ENG-080 / ENG-082 / API-022 OK: start and replay are the same `POST /api/games` with only `caseId`, and only one runs at a time (useStartGame.ts:24, 28).
-- ENG-083 OK: no quota check or limit on the client; `QUOTA_EXHAUSTED` is shown from its code (useStartGame.ts:33).
-- API-002 OK: `UNAUTHENTICATED` clears the session and goes back to the login page through `auth.handleApiError` (useStartGame.ts:32).
-- API-051 OK: only the error code is kept (useStartGame.ts:33).
+- API-003 OK: `z.strictObject` rejects unknown fields such as `items` or `phase` (games.schemas.ts:9).
+- ENG-000 OK: the start body carries only `caseId`, so no state can be sent with it (games.schemas.ts:10).
 
-### frontend/src/style.css
+### api/src/games/games.service.ts
 
-- DESIGN.md section 2 OK: `paper` (#efe8d5) and `paper-edge` are theme variables, and `text-stamp` on paper measures 4.6:1, above 4.5 (style.css:17-18).
+- API-022 OK: the active case is checked (404) before the quota (429), and both checks run before anything is created (games.service.ts:29, :33).
+- ENG-083 / OPS-003 OK: the game is created inside `QuotaService.withQuota`, one transaction that locks the user's row with `SELECT … FOR UPDATE` before counting (games.service.ts:33).
+- ENG-010 OK: a new game is `INVESTIGATION`, with `actionsLeft = actionLimit`, `resolutionTurnsLeft = RESOLUTION_TURN_LIMIT`, `unusableAnswers = 0`, `endingId` and `finishedAt` null, and no done, item or condition rows (games.service.ts:37).
+- Section 0.1 OK: `RESOLUTION_TURN_LIMIT` is read from the config module (games.service.ts:43).
+- API-032 OK: returns the caller's games newest first (`startedAt` desc, then `id`), without pagination (games.service.ts:58).
+- ENG-020 / API-005 OK: an unknown game or another player's game gives the same 404 `NOT_FOUND` (games.service.ts:78).
+- ENG-081 / CASE-037 OK: a game is readable in any phase, including a game of a retired case (games.service.ts:85).
+- ENG-092 OK: no AI module dependency, so reading never calls the model (games.service.ts:14).
+- API-004 OK: returns only mapped `GameView` and `GameSummary`, never a Prisma row (games.service.ts:50, :68, :85).
 
-### frontend/src/views/CasesView.spec.ts
+### api/src/games/mappers.spec.ts
 
-- CLAUDE.md conventions OK: uses Vitest (`vi.fn`, `vi.mock`), every `it` names a rule ID, relative imports end in `.js`.
-- Rules covered OK: ENG-063, ENG-080 (including the double click), ENG-083 with API-051, API-002, ENG-052 (singular) and CASE-037 (empty list) each have a test (CasesView.spec.ts:456-559).
+- ENG-061 / ENG-063 OK: checks that `toCaseView` returns exactly the `CaseView` keys and none of the `SECRET-` values (mappers.spec.ts:202).
+- API-004 / API-006 OK: checks the exact `GameSummary` shape, with UTC ISO dates (mappers.spec.ts:236).
+- ENG-061 OK: checks that the ending's `aiHint`, `text` and id and the game's `unusableAnswers` and `userId` never reach the summary (mappers.spec.ts:250, :267).
 
-### frontend/src/views/CasesView.vue
+### api/src/games/mappers.ts
 
-- CASE-037 OK: the page shows `GET /api/cases` as sent (active cases only), with an empty-list message (CasesView.vue:22, 51).
-- API-051 OK: both errors are shown through `ErrorCard` from their code (CasesView.vue:37, 47).
-- API-025 / API-055 OK: the quota message links to the plans page without naming a plan or a price (CasesView.vue:38-44).
-- API-002 OK: a load error goes through `auth.handleApiError` (CasesView.vue:25).
+- API-004 / section 5.3 OK: `toGameSummary` builds `{ id, caseId, caseTitle, phase, outcome, startedAt, finishedAt }` field by field (mappers.ts:190).
+- ENG-061 OK: `outcome` is sent only for a reached ending; nothing else of the ending goes out (mappers.ts:197).
+- API-006 OK: dates are UTC ISO strings (mappers.ts:198).
 
-### frontend/src/views/GamesView.spec.ts
+### api/src/images/images-dir.ts
 
-- CLAUDE.md conventions OK: uses Vitest, every `it` names a rule ID, relative imports end in `.js`, and dates are pinned to UTC through `vite.config.ts`.
-- Rules covered OK: API-032 (order and labels), ENG-081 (Resume links), ENG-082 (Play again, "Starting…" on the clicked row only), ENG-083, API-002 and ENG-080 (empty list) each have a test (GamesView.spec.ts:706-803).
+- API-040 OK: the images folder is the injection token `IMAGES_DIR`, a parameter of the image module that only tests override; it is not an environment variable (images-dir.ts:9).
+- CLAUDE.md ESM rule OK: the path uses `import.meta.dirname`, and it resolves to `cases/images` from both `src/images` and `dist/images` (rootDir `./src`) (images-dir.ts:12).
 
-### frontend/src/views/GamesView.vue
+### api/src/images/images.controller.ts
 
-- GameSummary (5.3) OK: only `id`, `caseId`, `caseTitle`, `phase`, `outcome` and `startedAt` are read, and they match the type in types.ts:84.
-- API-032 OK: the whole list is shown in the order received, with no pagination (GamesView.vue:44).
-- ENG-080 / ENG-081 OK: every game, finished or not, links to its own page, and unfinished games get a Resume link (GamesView.vue:92, 122).
-- ENG-082 OK: Play again calls the same start with the game's `caseId` (GamesView.vue:118).
-- ENG-043 OK: GameSummary has no `blocked` flag, so a blocked game shows Resume (its file and history stay readable). A new game of the case can still be started from the cases page.
-- Section 0 OK: phases and outcomes are mapped to English labels and the enum values never appear on screen (GamesView.vue:20-30).
-- API-052 / API-051 OK: `caseTitle` is rendered with `{{ }}` and errors go through `ErrorCard` (GamesView.vue:59, 69, 96).
-- DESIGN.md OK: the outcome is written out, and "Lost" is `text-stamp` on paper (GamesView.vue:103).
-- CASE-037 WARNING: Play again is offered for games of a retired case, because GameSummary cannot tell. The API then answers `NOT_FOUND` and the player sees "This page does not exist.", which follows the spec but is confusing next to a Play again button (GamesView.vue:114).
-- WARNING: the Resume links stay clickable while a Play again is in flight, because a `BaseButton` with `to` cannot be disabled. If the player clicks one, the pending start still sends them to the new game afterwards (GamesView.vue:122, useStartGame.ts:29).
+- API-041 OK: the route is `@Public()` and has no rate limit (images.controller.ts:44).
+- API-041 / API-005 OK: the name is checked against the image pattern before any database or disk access, so `../` never reaches the disk (images.controller.ts:48).
+- API-041 OK: only names referenced as `sceneImage` or `resolutionImage` by a loaded case are served; any other name gives 404 (images.controller.ts:51).
+- API-041 OK: a referenced name whose file is missing from the folder gives 404 (images.controller.ts:64).
+- API-010 / API-011 OK: every refusal is an `AppException('NOT_FOUND')` (images.controller.ts:27).
+- API-041 WARNING: if the file disappears between `stat` and `createReadStream`, the stream error would give a 500 or a broken response instead of 404; this is a narrow race and breaks no rule in practice (images.controller.ts:67).
 
-### frontend/vite.config.ts
+### api/src/images/images.module.ts
 
-- No rule applies. It only pins `TZ=UTC` for the tests, so the date tests give the same result on every machine.
+- API-040 OK: outside tests the folder is always `CASES_IMAGES_DIR` (`cases/images/`) (images.module.ts:8).
+
+### api/test/games.e2e-spec.ts
+
+- CLAUDE.md test conventions OK: each test creates unique users and cases and deletes only its own rows; no shared table is truncated (games.e2e-spec.ts:122).
+- CASE-037 OK: tests that a retired case is not listed, cannot be read or started (404), and that its existing games stay readable (games.e2e-spec.ts:270, :421, :653).
+- API-005 / ENG-020 OK: tests that malformed, unknown and other players' ids give 404 `NOT_FOUND`, for both cases and games (games.e2e-spec.ts:286, :661).
+- API-041 OK: tests serving a referenced image, traversal and malformed names, an unreferenced file, and a missing file (games.e2e-spec.ts:301-361).
+- ENG-010 / ENG-080 / ENG-082 OK: tests the start values in the database and that a replay creates a second game, and runs the invariant check after the start (games.e2e-spec.ts:372, :409).
+- API-022 / ENG-083 OK: tests that the case is checked before the quota, the 429 `QUOTA_EXHAUSTED` with no game created, and that administrators have no quota (games.e2e-spec.ts:446, :458, :470).
+- OPS-003 OK: two parallel starts against real PostgreSQL on the last slot give exactly one 201 and one 429, and the game count is checked (games.e2e-spec.ts:477).
+- API-012 OK: tests that rejected requests count towards the limit, the 429 `TOO_MANY_REQUESTS`, and that the read routes have no limit (games.e2e-spec.ts:695).
+- ENG-081 / ENG-090 / ENG-091 / ENG-061 OK: tests the exact `GameView`, the evidence-file order, the history with `result`, the reached ending, and that no secret or condition appears (games.e2e-spec.ts:559).
+- ENG-043 OK: tests that `blocked` becomes true at `MAX_UNUSABLE_ANSWERS_PER_GAME` and that the game stays readable (games.e2e-spec.ts:641).
+- API-032 / API-004 OK: tests the whole `GameSummary` list, newest first, scoped to the caller (games.e2e-spec.ts:500).
+
+OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
 ```

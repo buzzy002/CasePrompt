@@ -1,5 +1,11 @@
 import { defaultConstants } from '../../test/factories/db.js';
-import { type StoredGameForView, toGameView } from './mappers.js';
+import {
+  type StoredGameForSummary,
+  type StoredGameForView,
+  toCaseView,
+  toGameSummary,
+  toGameView,
+} from './mappers.js';
 
 const constants = defaultConstants();
 
@@ -189,5 +195,78 @@ describe('toGameView', () => {
     });
     expect(view.finishedAt).toBe('2026-12-02T07:30:00.000Z');
     expect(JSON.stringify(view)).not.toContain('SECRET');
+  });
+});
+
+describe('toCaseView', () => {
+  it('ENG-061, ENG-063: only the visible fields of a case, never its secrets', () => {
+    const row = storedGame().case as Parameters<typeof toCaseView>[0];
+    const view = toCaseView(row);
+    expect(Object.keys(view).sort()).toEqual(
+      [
+        'actionLimit',
+        'id',
+        'intro',
+        'resolutionCharacter',
+        'resolutionImage',
+        'sceneImage',
+        'side',
+        'title',
+      ].sort(),
+    );
+    expect(JSON.stringify(view)).not.toContain('SECRET');
+  });
+});
+
+describe('toGameSummary', () => {
+  /** A stored game with secrets around the fields a summary reads. */
+  function stored(overrides: Partial<StoredGameForSummary> = {}) {
+    return {
+      id: '0e9c1c2a-6d3b-4f0e-9a1b-2c3d4e5f6a7b',
+      userId: 'SECRET-user',
+      phase: 'INVESTIGATION' as const,
+      unusableAnswers: 4,
+      startedAt: new Date('2026-12-01T19:00:00+01:00'),
+      finishedAt: null,
+      case: { id: 'test-office', title: 'Death', truth: 'SECRET-truth' },
+      ending: null,
+      ...overrides,
+    } as StoredGameForSummary;
+  }
+
+  it('API-004: the exact GameSummary of 5.3, dates in UTC (API-006)', () => {
+    expect(toGameSummary(stored())).toEqual({
+      id: '0e9c1c2a-6d3b-4f0e-9a1b-2c3d4e5f6a7b',
+      caseId: 'test-office',
+      caseTitle: 'Death',
+      phase: 'INVESTIGATION',
+      outcome: null,
+      startedAt: '2026-12-01T18:00:00.000Z',
+      finishedAt: null,
+    });
+  });
+
+  it("section 5.3: outcome is the reached ending's outcome, nothing else of the ending", () => {
+    const summary = toGameSummary(
+      stored({
+        phase: 'FINISHED',
+        finishedAt: new Date('2026-12-02T10:00:00Z'),
+        ending: {
+          outcome: 'LOSS',
+          id: 'SECRET-uuid',
+          aiHint: 'SECRET-hint',
+          text: 'SECRET-text',
+        } as never,
+      }),
+    );
+    expect(summary.outcome).toBe('LOSS');
+    expect(summary.finishedAt).toBe('2026-12-02T10:00:00.000Z');
+    expect(JSON.stringify(summary)).not.toContain('SECRET');
+  });
+
+  it('ENG-061: no secret field of the stored game reaches the summary', () => {
+    const json = JSON.stringify(toGameSummary(stored()));
+    expect(json).not.toContain('SECRET');
+    expect(json).not.toContain('unusableAnswers');
   });
 });

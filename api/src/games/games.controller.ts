@@ -1,16 +1,57 @@
-import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { RateLimit } from '../auth/rate-limit.js';
 import { emptyBody } from '../common/validation.pipe.js';
 import type { AuthUser } from '../users/user.js';
 import { GameIdPipe } from './game-id.pipe.js';
+import { type StartGameBody, startGameSchema } from './games.schemas.js';
+import { GamesService } from './games.service.js';
+import type { GameSummary, GameView } from './mappers.js';
 import { ResolutionService } from './resolution.service.js';
-import type { GameView } from './mappers.js';
 
 @Controller('games')
 export class GamesController {
-  constructor(private readonly resolution: ResolutionService) {}
+  constructor(
+    private readonly games: GamesService,
+    private readonly resolution: ResolutionService,
+  ) {}
+
+  /**
+   * POST /api/games { caseId } (5.4): start or replay a case (ENG-080, ENG-082).
+   * Checks in the order of API-007 and API-022: authentication, rate limit (10
+   * per minute, API-012), body shape (400), the case exists and is active (404,
+   * CASE-037), the quota (429 QUOTA_EXHAUSTED, ENG-083). 201 GameView.
+   */
+  @Can.Anyone()
+  @RateLimit('games')
+  @Post()
+  start(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: startGameSchema }) body: StartGameBody,
+  ): Promise<GameView> {
+    return this.games.start(user.id, body.caseId);
+  }
+
+  /** GET /api/games (5.4): 200 GameSummary[], the caller's games, newest first (API-032). */
+  @Can.Anyone()
+  @Get()
+  list(@CurrentUser() user: AuthUser): Promise<GameSummary[]> {
+    return this.games.list(user.id);
+  }
+
+  /**
+   * GET /api/games/:gameId (5.4, ENG-081): 200 GameView. A malformed, unknown or
+   * foreign id gives 404 NOT_FOUND (API-005, ENG-020). No model call (ENG-092).
+   */
+  @Can.Anyone()
+  @Get(':gameId')
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('gameId', GameIdPipe) gameId: string,
+  ): Promise<GameView> {
+    return this.games.get(user.id, gameId);
+  }
 
   /**
    * POST /api/games/:gameId/resolution, "Go to trial" (ENG-015, API-024): no
