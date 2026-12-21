@@ -8,6 +8,7 @@ import { ValidationPipe } from './common/validation.pipe.js';
 import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { GamesModule } from './games/games.module.js';
+import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({})
@@ -25,6 +26,8 @@ export class AppModule {
         AdminModule,
         // Chapter 1: games and turns.
         GamesModule,
+        // Plans and the fake checkout (API-025, API-026).
+        PlansModule,
       ],
       providers: [
         // API-010, API-011: one error shape for every response.
