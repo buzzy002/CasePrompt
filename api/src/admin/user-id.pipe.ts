@@ -1,8 +1,9 @@
 import { Injectable, type PipeTransform } from '@nestjs/common';
 import { AppException } from '../common/errors.js';
 
-/** The textual form of a UUID, any version (the ids of User, section 4.2). */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The textual form of a UUID, any version (the ids of User and AiCall, section 4.2). */
+export const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** API-005: the same 404 for a malformed and an unknown user id. */
 export function userNotFound(): AppException {
