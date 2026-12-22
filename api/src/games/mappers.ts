@@ -199,3 +199,37 @@ export function toGameSummary(game: StoredGameForSummary): GameSummary {
     finishedAt: game.finishedAt?.toISOString() ?? null,
   };
 }
+
+/** `TurnResult` of 5.3 (ENG-060, ENG-077). */
+export interface TurnResult {
+  turn: TurnView;
+  itemsGained: ItemView[];
+  game: { phase: Phase; actionsLeft: number; resolutionTurnsLeft: number };
+  ending: EndingView | null;
+}
+
+/**
+ * ENG-060: the result of a committed turn. `itemsGained` holds only the items new
+ * this turn (ENG-050), in id order: they were all gained at the same moment
+ * (ENG-090). `ending` is set only when this turn finished the game (5.3).
+ */
+export function toTurnResult(turn: {
+  turn: Parameters<typeof toTurnView>[0];
+  itemsGained: Parameters<typeof toItemView>[0][];
+  game: { phase: Phase; actionsLeft: number; resolutionTurnsLeft: number };
+  ending: Parameters<typeof toEndingView>[0] | null;
+}): TurnResult {
+  const itemsGained = [...turn.itemsGained].sort((a, b) =>
+    a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
+  );
+  return {
+    turn: toTurnView(turn.turn),
+    itemsGained: itemsGained.map(toItemView),
+    game: {
+      phase: turn.game.phase,
+      actionsLeft: turn.game.actionsLeft,
+      resolutionTurnsLeft: turn.game.resolutionTurnsLeft,
+    },
+    ending: turn.ending === null ? null : toEndingView(turn.ending),
+  };
+}

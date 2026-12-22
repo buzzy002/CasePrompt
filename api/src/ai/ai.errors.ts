@@ -13,6 +13,8 @@ export abstract class AiError extends Error {
     readonly usage: AiUsage,
     /** The provider's HTTP status, when it answered with one (AI-050). */
     readonly httpStatus?: number,
+    /** The length of the model's raw answer, when there was one (AI-051). */
+    readonly answerLength?: number,
   ) {
     super(message);
     this.name = new.target.name;
@@ -21,28 +23,38 @@ export abstract class AiError extends Error {
 
 /** No complete answer in time. */
 export class AiTimeoutError extends AiError {
-  constructor(usage: AiUsage, httpStatus?: number) {
-    super('The AI provider timed out.', usage, httpStatus);
+  constructor(usage: AiUsage, httpStatus?: number, answerLength?: number) {
+    super('The AI provider timed out.', usage, httpStatus, answerLength);
   }
 }
 
 /** The provider is down or unreachable, or refused our request (AI-050). */
 export class AiUnavailableError extends AiError {
-  constructor(usage: AiUsage, httpStatus?: number) {
-    super('The AI provider is unavailable.', usage, httpStatus);
+  constructor(usage: AiUsage, httpStatus?: number, answerLength?: number) {
+    super('The AI provider is unavailable.', usage, httpStatus, answerLength);
   }
 }
 
 /** The provider's credit is exhausted. */
 export class AiCreditError extends AiError {
-  constructor(usage: AiUsage, httpStatus?: number) {
-    super('The AI provider has no credit left.', usage, httpStatus);
+  constructor(usage: AiUsage, httpStatus?: number, answerLength?: number) {
+    super(
+      'The AI provider has no credit left.',
+      usage,
+      httpStatus,
+      answerLength,
+    );
   }
 }
 
 /** The model answered, but not with something the game can use. */
 export class AiUnusableAnswerError extends AiError {
-  constructor(usage: AiUsage, httpStatus?: number) {
-    super('The model gave an unusable answer.', usage, httpStatus);
+  constructor(usage: AiUsage, httpStatus?: number, answerLength?: number) {
+    super(
+      'The model gave an unusable answer.',
+      usage,
+      httpStatus,
+      answerLength,
+    );
   }
 }
