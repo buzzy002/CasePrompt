@@ -327,6 +327,75 @@ describe('E6 investigation turn (e2e)', () => {
       await assertGameInvariants(prisma, g.id, { previous: before });
     });
 
+    it('ENG-026, AI-041: with no available action the model gets an empty list, and an answer naming an action is refused', async () => {
+      const { user, token } = await signedIn();
+      // Every action of the test case is done: the available set is empty.
+      const g = await game(user, {
+        done: ['search_drawer', 'open_door', 'open_chest', 'read_letter'],
+      });
+      const before = await assertGameInvariants(prisma, g.id);
+      const { actionsLeft } = await gameRow(g.id);
+      const spy = vi.spyOn(fake, 'call');
+
+      // ENG-026: `action` MUST be null, so an id (even a done one) is unusable.
+      answerNext(answer({ action: 'search_drawer' }));
+      await play(token, g.id, { text: 'I search the drawer again.' })
+        .expect(502)
+        .expect((r) => expect(r.body.code).toBe('AI_UNUSABLE'));
+      expect(spy.mock.calls[0]![0]).toMatchObject({
+        allowedIds: [],
+        nullAllowed: true,
+      });
+      await assertGameInvariants(prisma, g.id, { previous: before });
+
+      // The model can still narrate (FakeProvider default, AI-061).
+      const res = await play(token, g.id, { text: 'I sit down.' }).expect(200);
+      expect(spy.mock.calls[1]![0]).toMatchObject({
+        allowedIds: [],
+        nullAllowed: true,
+      });
+      expect(res.body.turn.result).toBeNull();
+      expect(res.body.itemsGained).toEqual([]);
+      // ENG-040: the refused answer used no turn; ENG-052: this one does.
+      expect(res.body.game.actionsLeft).toBe(actionsLeft - 1);
+      await assertGameInvariants(prisma, g.id, { previous: before });
+    });
+
+    it("DATA-005: the action and items are linked to the game's own case, not to another case with the same codes", async () => {
+      const { user, token } = await signedIn();
+      // A second case with the same action and item codes, created after `kase`.
+      const other = await createCase(prisma);
+      rows.cases.push(other.id);
+      const g = await createGame(prisma, user, other);
+      const before = await assertGameInvariants(prisma, g.id);
+      answerNext(answer({ action: 'search_drawer' }));
+
+      await play(token, g.id, { text: 'I open the drawer.' }).expect(200);
+
+      const stored = await prisma.game.findUniqueOrThrow({
+        where: { id: g.id },
+        include: {
+          done: { include: { action: true } },
+          items: { include: { item: true } },
+          turns: { include: { action: true } },
+        },
+      });
+      expect(stored.done.map((d) => d.action.caseId)).toEqual([other.id]);
+      expect(stored.items.map((i) => i.item.caseId)).toEqual([
+        other.id,
+        other.id,
+      ]);
+      expect(stored.turns[0]!.action?.caseId).toBe(other.id);
+      // Nothing of the game points at the first case's rows.
+      const kaseIds = new Set([
+        ...kase.actions.map((a) => a.id),
+        ...kase.items.map((i) => i.id),
+      ]);
+      expect(stored.done.some((d) => kaseIds.has(d.actionId))).toBe(false);
+      expect(stored.items.some((i) => kaseIds.has(i.itemId))).toBe(false);
+      await assertGameInvariants(prisma, g.id, { previous: before });
+    });
+
     it('ENG-051, DATA-020: a condition is replaced in one turn; the new one gets the highest position plus 1', async () => {
       const { user, token } = await signedIn();
       const g = await game(user, {
@@ -435,6 +504,7 @@ describe('E6 investigation turn (e2e)', () => {
         where: { gameId: g.id },
       });
       expect(turn.playerText).toBe('I read <player>the</player> note');
+      await assertGameInvariants(prisma, g.id);
     });
 
     it('OPS-010, OPS-011, DATA-008, API-006: one AiCall row with the reported usage, costUsd and costEur as Decimals of 8 decimals', async () => {
@@ -464,6 +534,7 @@ describe('E6 investigation turn (e2e)', () => {
       expect(call.costEur?.toFixed(8)).toBe(
         toEur('0.00013500', config.constants.USD_TO_EUR_RATE),
       );
+      await assertGameInvariants(prisma, g.id);
     });
 
     it('DATA-022: an answer without usage leaves tokens and both costs null', async () => {
@@ -481,6 +552,7 @@ describe('E6 investigation turn (e2e)', () => {
         costUsd: null,
         costEur: null,
       });
+      await assertGameInvariants(prisma, g.id);
     });
   });
 
@@ -653,6 +725,7 @@ describe('E6 investigation turn (e2e)', () => {
       const { user, token } = await signedIn();
       const max = config.constants.MAX_UNUSABLE_ANSWERS_PER_GAME;
       const g = await game(user, { unusableAnswers: max - 2 });
+      const previous = await assertGameInvariants(prisma, g.id);
       fake.queue(new AiTimeoutError(noAnswer()));
       fake.queue(new AiUnusableAnswerError(usage(), 200));
 
@@ -661,6 +734,7 @@ describe('E6 investigation turn (e2e)', () => {
         .expect(502)
         .expect((r) => expect(r.body.code).toBe('AI_UNUSABLE'));
       expect((await gameRow(g.id)).unusableAnswers).toBe(max - 1);
+      await assertGameInvariants(prisma, g.id, { previous });
     });
 
     it('ENG-044: a failed turn transaction gives 500, changes nothing, keeps the AiCall row with success = true and releases the lock', async () => {
@@ -691,6 +765,7 @@ describe('E6 investigation turn (e2e)', () => {
       const calls = await callsOf(g.id);
       expect(calls).toHaveLength(1);
       expect(calls[0]).toMatchObject({ success: true, failureKind: null });
+      await assertGameInvariants(prisma, g.id);
     });
 
     it('ENG-044, OPS-010: a user deleted during the turn: the turn is discarded and the AiCall row is written with userId null', async () => {
@@ -736,6 +811,7 @@ describe('E6 investigation turn (e2e)', () => {
 
       expect(await snapshot(g.id)).toEqual(before);
       expect((await gameRow(g.id)).turnStartedAt).toEqual(newer);
+      await assertGameInvariants(prisma, g.id);
     });
 
     it('OPS-012: a request that cannot be built is no attempt: 500 INTERNAL_ERROR, no AiCall row', async () => {
@@ -750,6 +826,7 @@ describe('E6 investigation turn (e2e)', () => {
         .expect((r) => expect(r.body.code).toBe('INTERNAL_ERROR'));
       expect(await callsOf(g.id)).toHaveLength(0);
       expect((await gameRow(g.id)).turnStartedAt).toBeNull();
+      await assertGameInvariants(prisma, g.id);
     });
   });
 
@@ -802,6 +879,7 @@ describe('E6 investigation turn (e2e)', () => {
         where: { gameId: g.id },
       });
       expect(turn.playerText).toBe('🔍'.repeat(max));
+      await assertGameInvariants(prisma, g.id);
     });
 
     it('ENG-021: a text that is empty once cleaned (AI-012) gives 400, no model call', async () => {
@@ -918,5 +996,7 @@ describe('E6 rate limit (e2e)', () => {
       .send({ text: 'Hello again.' })
       .expect(429)
       .expect((r) => expect(r.body.code).toBe('TOO_MANY_REQUESTS'));
+    await assertGameInvariants(prisma, g1.id);
+    await assertGameInvariants(prisma, g2.id);
   });
 });
