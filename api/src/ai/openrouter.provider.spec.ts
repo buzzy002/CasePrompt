@@ -1,3 +1,4 @@
+import { codePointLength } from '../common/text.js';
 import {
   AiCreditError,
   AiError,
@@ -238,7 +239,24 @@ describe('OpenRouterProvider', () => {
           costUsd: 0.00042,
           durationMs: 25,
         },
+        // OPS-010, AI-051: for the call log and the server log of the engine.
+        httpStatus: 200,
+        answerLength: codePointLength(JSON.stringify(investigationAnswer)),
       });
+    });
+
+    it('AI-051: an unusable answer carries its length and status, never its text', async () => {
+      const content = 'Not JSON at all: 🔍 the culprit is…';
+      const { provider } = setup(() =>
+        Promise.resolve(json(completion(content))),
+      );
+
+      const error = await failure(provider.call(investigation));
+
+      expect(error).toBeInstanceOf(AiUnusableAnswerError);
+      expect(error.answerLength).toBe(codePointLength(content));
+      expect(error.httpStatus).toBe(200);
+      expect(error.message).not.toContain('culprit');
     });
 
     it('AI-045: never estimates what OpenRouter did not report', async () => {

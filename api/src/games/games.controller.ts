@@ -7,14 +7,17 @@ import type { AuthUser } from '../users/user.js';
 import { GameIdPipe } from './game-id.pipe.js';
 import { type StartGameBody, startGameSchema } from './games.schemas.js';
 import { GamesService } from './games.service.js';
-import type { GameSummary, GameView } from './mappers.js';
+import { InvestigationTurnService } from './investigation-turn.service.js';
+import type { GameSummary, GameView, TurnResult } from './mappers.js';
 import { ResolutionService } from './resolution.service.js';
+import { type TurnBody, TurnBodyPipe } from './turn-body.pipe.js';
 
 @Controller('games')
 export class GamesController {
   constructor(
     private readonly games: GamesService,
     private readonly resolution: ResolutionService,
+    private readonly investigation: InvestigationTurnService,
   ) {}
 
   /**
@@ -51,6 +54,25 @@ export class GamesController {
     @Param('gameId', GameIdPipe) gameId: string,
   ): Promise<GameView> {
     return this.games.get(user.id, gameId);
+  }
+
+  /**
+   * POST /api/games/:gameId/investigation/turns (API-023): body `{ text }` only
+   * (ENG-000). Checks in the order of API-007 and 1.3: authentication, rate limit
+   * (turn group, API-012), shape (a bad text is 400 before ownership, ENG-021; a
+   * malformed id is 404, API-005), then ownership, lock, finished, phase, blocked.
+   * 200 TurnResult.
+   */
+  @Can.Anyone()
+  @RateLimit('turns')
+  @Post(':gameId/investigation/turns')
+  @HttpCode(200)
+  playInvestigationTurn(
+    @CurrentUser() user: AuthUser,
+    @Param('gameId', GameIdPipe) gameId: string,
+    @Body(TurnBodyPipe) body: TurnBody,
+  ): Promise<TurnResult> {
+    return this.investigation.play(user.id, gameId, body.text);
   }
 
   /**
