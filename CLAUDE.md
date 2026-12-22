@@ -9,6 +9,8 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 - `frontend/`: Vue 3 + Vite front end.
 - `cases/`: authored case files, one `cases/<id>.json` per case (CASE-001).
 - `docs/SPEC.md`: the specification. It is **normative**: code is reviewed against it, rule by rule.
+- `docs/DESIGN.md`: the visual identity of the front end (palette, typography, components,
+  screen guidance). If it disagrees with the spec or the code, they win.
 
 ## The spec wins
 
@@ -29,6 +31,17 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 - Error responses use the shape of API-010 and only the codes of API-011.
 - Never return a Prisma object from a handler: map explicitly to the shapes of 5.3 (API-004).
 - No `v-html` in Vue: player-facing texts are rendered with `{{ }}` (API-052).
+
+## Front end
+
+- Before writing or restyling a screen or a component in `frontend/`, read `docs/DESIGN.md`
+  and follow it, including its "Do not" list and its small-screens section.
+- The hard-coded colours in `frontend/src/components/common/` are known debt (see "Still open"
+  in DESIGN.md): never copy them. Use a theme variable from `frontend/src/style.css`; if none
+  fits, add one there.
+- If a change needs something DESIGN.md does not cover, or contradicts it, do not edit
+  DESIGN.md in that PR: say so in the PR description. The team member in charge of Design
+  updates DESIGN.md in a separate PR.
 
 ## Code and tests
 

@@ -3,11 +3,13 @@ import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AdminModule } from './admin/admin.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CasesModule } from './cases/cases.module.js';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { ValidationPipe } from './common/validation.pipe.js';
 import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { GamesModule } from './games/games.module.js';
+import { ImagesModule } from './images/images.module.js';
 import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -24,8 +26,12 @@ export class AppModule {
         AuthModule,
         // Section 5.5: administrator routes.
         AdminModule,
+        // Section 5.4: the active cases (CASE-037).
+        CasesModule,
         // Chapter 1: games and turns.
         GamesModule,
+        // Section 5.6: the case images (API-040, API-041).
+        ImagesModule,
         // Plans and the fake checkout (API-025, API-026).
         PlansModule,
       ],

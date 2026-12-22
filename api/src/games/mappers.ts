@@ -164,3 +164,38 @@ export function toGameView(
     finishedAt: game.finishedAt?.toISOString() ?? null,
   };
 }
+
+/** `GameSummary` of 5.3: `outcome` is the reached ending's outcome, or null. */
+export interface GameSummary {
+  id: string;
+  caseId: string;
+  caseTitle: string;
+  phase: Phase;
+  outcome: Outcome | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** What toGameSummary reads of a stored game. */
+export interface StoredGameForSummary {
+  id: string;
+  phase: Phase;
+  startedAt: Date;
+  finishedAt: Date | null;
+  case: { id: string; title: string };
+  ending: { outcome: Outcome } | null;
+}
+
+/** API-004, ENG-061: one entry of `GET /api/games`. Dates in UTC (API-006). */
+export function toGameSummary(game: StoredGameForSummary): GameSummary {
+  return {
+    id: game.id,
+    caseId: game.case.id,
+    caseTitle: game.case.title,
+    phase: game.phase,
+    // Section 2.3: an ending's outcome is visible only once reached.
+    outcome: game.ending?.outcome ?? null,
+    startedAt: game.startedAt.toISOString(),
+    finishedAt: game.finishedAt?.toISOString() ?? null,
+  };
+}
