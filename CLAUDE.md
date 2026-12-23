@@ -36,9 +36,7 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 
 - Before writing or restyling a screen or a component in `frontend/`, read `docs/DESIGN.md`
   and follow it, including its "Do not" list and its small-screens section.
-- The hard-coded colours in `frontend/src/components/common/` are known debt (see "Still open"
-  in DESIGN.md): never copy them. Use a theme variable from `frontend/src/style.css`; if none
-  fits, add one there.
+- Never hard-code a colour in a component. Use a theme variable from `frontend/src/style.css`; if none fits, add one there.
 - If a change needs something DESIGN.md does not cover, or contradicts it, do not edit
   DESIGN.md in that PR: say so in the PR description. The team member in charge of Design
   updates DESIGN.md in a separate PR.

@@ -9,7 +9,10 @@
 @theme static {
   --color-bg-dark: #1a1613;
   --color-noir: #141414;
+  --color-noir-light: #332d27;
   --color-cream: #f4eedb;
+  /* Only for the text of the danger button (DESIGN.md, section 10). */
+  --color-white: #ffffff;
   --color-kraft: #dec594;
   --color-kraft-dark: #cbb384;
   /* Old paper, not white: easier on the eyes next to the dark desk, and text-stamp keeps
@@ -18,9 +21,13 @@
   --color-paper-edge: #d4cab4;
   --color-clip: #7d838c;
   --color-clip-shine: #b9bec5;
+  --color-clip-shadow: rgba(0, 0, 0, 0.35);
   --color-stamp: #b93b2a;
-  --color-stamp-dark: #932b1e;
+  --color-stamp-dark: #9c2e20;
   --color-stamp-light: #cf5a48;
+  /* Outcomes, on paper only: a dark kraft and a dark paperclip grey. "Lost" is stamp. */
+  --color-won: #755510;
+  --color-mixed: #545b66;
 
   --font-mono: 'Courier Prime', Courier, monospace;
 }

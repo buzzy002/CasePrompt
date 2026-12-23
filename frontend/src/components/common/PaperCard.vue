@@ -22,7 +22,7 @@ withDefaults(defineProps<Props>(), {
          with no gap at the edge even when the page is zoomed. -->
     <div
       v-if="hasPaperclip"
-      class="pointer-events-none absolute -top-5 right-8 h-12 w-5 drop-shadow-[1px_2px_1px_rgba(0,0,0,0.35)]"
+      class="pointer-events-none absolute -top-5 right-8 h-12 w-5 drop-shadow-[1px_2px_1px_var(--color-clip-shadow)]"
       aria-hidden="true"
     >
       <div class="absolute inset-x-0 top-0 h-5 overflow-hidden">

@@ -23,8 +23,8 @@ defineEmits<{
 }>();
 
 const variantClass = computed(() => ({
-  'bg-noir text-cream hover:bg-[#332d27]': props.variant === 'primary',
-  'bg-stamp text-white hover:bg-[#9c2e20]': props.variant === 'danger',
+  'bg-noir text-cream hover:bg-noir-light': props.variant === 'primary',
+  'bg-stamp text-white hover:bg-stamp-dark': props.variant === 'danger',
   'bg-kraft text-noir hover:bg-kraft-dark': props.variant === 'kraft',
 }));
 </script>
