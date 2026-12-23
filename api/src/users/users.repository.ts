@@ -67,6 +67,20 @@ export class UsersRepository {
   }
 
   /**
+   * OPS-006: moves a FREE user to PREMIUM, in one conditional update, so two
+   * simultaneous checkouts cannot both succeed. Returns the updated user, or null
+   * when the user was not on FREE (or no longer exists).
+   */
+  async upgradeFromFree(id: string): Promise<AuthUser | null> {
+    const { count } = await this.prisma.user.updateMany({
+      where: { id, plan: 'FREE' },
+      data: { plan: 'PREMIUM' },
+    });
+    if (count === 0) return null;
+    return this.findById(id);
+  }
+
+  /**
    * DATA-006: deletes the user; the database cascades to their games, turns,
    * conditions, GameAction and GameItem rows, and sets userId and gameId to null
    * in their call log rows. Deleting an account that is already gone is a no-op.

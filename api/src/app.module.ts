@@ -10,6 +10,7 @@ import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { GamesModule } from './games/games.module.js';
 import { ImagesModule } from './images/images.module.js';
+import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({})
@@ -31,6 +32,8 @@ export class AppModule {
         GamesModule,
         // Section 5.6: the case images (API-040, API-041).
         ImagesModule,
+        // Plans and the fake checkout (API-025, API-026).
+        PlansModule,
       ],
       providers: [
         // API-010, API-011: one error shape for every response.
