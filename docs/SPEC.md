@@ -1,6 +1,6 @@
 # Case Prompt — Specification
 
-> Version 1.13 · 19 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
+> Version 1.14 · 23 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
 > This file is normative. Code is reviewed against it, rule by rule.
 
 ## 0. Conventions
@@ -303,12 +303,13 @@ A case is written as one JSON file and imported into the database by the loader.
 
 ### 2.4 Validation rules
 
-The loader rejects the file if any rule fails. Shape rules come from the schema; reference and game-design rules are checked in code after it.
+The loader rejects the file if any rule fails. Duplicate keys are checked first, on the raw text of the file (CASE-012). The other shape rules come from the schema, except ids used in two dictionaries (CASE-011): these, and the reference and game-design rules, are checked in code after it.
 
 **Shape**
 
 - **CASE-010** The file matches the schema of 2.3. Unknown fields are errors at every level (`"require"` instead of `"requires"` is caught, not ignored). `$schema` at the top level is the only exception.
 - **CASE-011** Action, item and ending ids match `^[a-z][a-z0-9_]{0,49}$`. An id MUST NOT be used in two of the three dictionaries (an action and an item cannot both be called `key`), so logs and prompts are never ambiguous.
+- **CASE-012** No JSON object in the file has the same key twice, at any level (two actions called `open_door`, or two `gives` in one action). JSON parsing silently keeps the last one, so this is checked on the raw text of the file, before the schema. Each duplicate is reported with its path (CASE-031): `actions.open_door: duplicate key`.
 
 **References**
 
@@ -346,6 +347,7 @@ The loader rejects the file if any rule fails. Shape rules come from the schema;
 - `ending.ai_hint` is required; `action.ai_hint` stays optional.
 - Game-design checks (CASE-023 to CASE-029) are new: the analysis only asked to check that ids exist.
 - Test fixtures are not case files, and the images folder of the validation is a parameter so tests can use fixture images (CASE-001, CASE-022, version 1.13).
+- Duplicate keys in the file are errors (CASE-012, version 1.14): the analysis did not mention them, and JSON parsing hides them.
 
 ---
 
@@ -445,7 +447,7 @@ Every failure leaves the game unchanged (ENG-040), is logged (ENG-041), and is s
 
 - **AI-060** `FakeProvider` never makes a network call and is deterministic.
 - **AI-061** By default it answers `action: null`, no condition change, and the narration "You look around in silence. Nothing seems to have moved." in the investigation; in the resolution, `ending: null` and the narration "The judge listens without a word.", except on a final turn where it picks the first reachable ending in ascending code-point order of id. It reports `model: "fake"`, zero tokens and a cost of 0.
-- **AI-062** Tests can queue scripted results: an answer (any JSON, valid or not) or one of the four failures. Queued results are used in order before falling back to AI-061. Engine tests (task B12) use this, never the real model.
+- **AI-062** Tests can queue scripted results: an answer (any JSON, valid or not) or one of the four failures. Queued results are used in order before falling back to AI-061. Engine tests use this, never the real model.
 - **AI-063** An administrator can switch on a simulated failure (one of the four kinds) from the admin dashboard. It applies only to that administrator's own games, never to other players, and stays until switched off. While it is on, those games make no OpenRouter call; the failure is logged like a real one, with a `simulated` flag so it is left out of the cost figures (chapter 6). A simulated unusable answer does not increment `unusableAnswers` (ENG-042), so a demo never blocks the game. This is how the four failures are shown in a demo (O5), on the real deployment, without breaking anyone else's game. A simulated call returns at once (a simulated timeout does not wait). Its log row stores the configured model name (`OPENROUTER_MODEL`, or `fake`), the measured `durationMs`, and null tokens and costs. Early resolution makes no model call, so it is never affected.
 
 ### 3.6 Prompt tests

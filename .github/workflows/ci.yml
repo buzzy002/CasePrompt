@@ -1,7 +1,7 @@
 # OPS-031: on every Pull Request, CI runs lint, build, unit tests and end-to-end tests,
 # and any failure blocks the merge. `api` and `front` are required status checks of
 # `main` (OPS-030). The other checks of OPS-031 get their own workflow files: spec-review
-# (OPS-038, spec-review.yml), and later case-check (CASE-032, step B4) and trap-check
+# (OPS-038, spec-review.yml), case-check (CASE-032, case-check.yml), and later trap-check
 # (AI-072, step B8).
 name: ci
 
