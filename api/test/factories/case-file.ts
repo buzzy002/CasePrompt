@@ -1,51 +1,10 @@
-// The case file format of section 2.3, as the factories read it.
-//
-// Stub: CASE-002 puts the format in a Zod schema, api/src/cases/case.schema.ts,
-// which belongs to the loader (steps B4, B6) and does not exist yet. This type only
-// describes the shape, it validates nothing: the loader will replace it with the
-// schema's inferred type.
+// The test case file (section 2.2), as the factories read it. Its format is the Zod
+// schema of the case validator (CASE-002).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { CaseFile } from '../../src/cases/case.schema.js';
 
-export type Side = 'DEFENCE' | 'PROSECUTION';
-export type Outcome = 'WIN' | 'MIXED' | 'LOSS';
-
-export interface CaseFileAction {
-  description: string;
-  ai_hint?: string;
-  requires?: string[];
-  requires_items?: string[];
-  helped_by?: string[];
-  gives?: string[];
-  result: string;
-}
-
-export interface CaseFileItem {
-  name: string;
-  evidence?: boolean;
-  meaning?: string;
-}
-
-export interface CaseFileEnding {
-  outcome: Outcome;
-  requires_items?: string[];
-  ai_hint: string;
-  text: string;
-}
-
-export interface CaseFile {
-  $schema?: string;
-  id: string;
-  title: string;
-  side: Side;
-  action_limit: number;
-  story: { intro: string; truth: string; ai_guidance: string };
-  scene: { image: string; description: string; details?: string[] };
-  resolution: { character: string; image: string; tone: string };
-  actions: Record<string, CaseFileAction>;
-  items: Record<string, CaseFileItem>;
-  endings: Record<string, CaseFileEnding>;
-}
+export type { CaseFile };
 
 const FIXTURES_DIR = join(import.meta.dirname, '..', 'fixtures');
 
