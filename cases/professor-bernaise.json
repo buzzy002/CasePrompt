@@ -35,55 +35,55 @@
   "actions": {
     "read_yellow_folder": {
       "description": "Open and read the yellow folder, on the left of the desk.",
-      "ai_hint": "Easy: the player only has to open it.",
+      "ai_hint": "Easy: the player only has to open it. It holds the file on the victim. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["victim_file"],
       "result": "The folder holds a file on the victim: Professor Bernaise, head of the computer science master's degree. On the photo, he has curly hair and square glasses."
     },
     "search_croissant_bag": {
       "description": "Search the paper bag of croissants, in the middle of the desk.",
-      "ai_hint": "Easy: the player only has to look inside.",
+      "ai_hint": "Easy: the player only has to look inside. It holds croissants and a bakery receipt. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["croissant_bag", "bakery_receipt"],
       "result": "Croissants, and a receipt from the bakery. It says 8:00."
     },
     "examine_coffee_cup": {
       "description": "Examine or smell the cup of coffee, on the right of the desk.",
-      "ai_hint": "Easy: the player only has to look at it closely or smell it.",
+      "ai_hint": "Easy: the player only has to look at it closely or smell it. The coffee has a strange smell. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["coffee_cup"],
       "result": "A cup of coffee. It has a strange smell."
     },
     "search_bin": {
       "description": "Search the metal bin, to the left of the desk, or unfold the crumpled papers in and around it.",
-      "ai_hint": "Easy: the player only has to take the papers out.",
+      "ai_hint": "Easy: the player only has to take the papers out. It holds two crumpled diplomas. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["matheo_diploma", "sam_diploma"],
       "result": "Two crumpled master's diplomas. The first one bears the names of Matheo and Professor Bernaise. The second one bears the names of Sam and Professor Bernaise."
     },
     "open_desk_drawer": {
       "description": "Open the drawer of the desk, under the desktop.",
-      "ai_hint": "Easy: the drawer is not locked.",
+      "ai_hint": "Easy: the drawer is not locked. It holds a class photo and a list of the students. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["class_photo", "student_list"],
       "result": "A class photo, without names: the professor with three students. One has short brown hair and a red and blue tie. One has long hair and no tie. One is bald, with a red and blue tie.\nUnder it, a list in the professor's handwriting:\n\"Matheo: short brown hair. Always expensive accessories.\nSam: long hair. Often late, speaks little.\nDany: bald. Serious, excellent grades.\""
     },
     "open_toolbox": {
       "description": "Open the red toolbox, on the bookcase.",
-      "ai_hint": "Easy: the toolbox is not locked.",
+      "ai_hint": "Easy: the toolbox is not locked. It holds a screwdriver. Only when the player opens the toolbox itself. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["screwdriver"],
       "result": "Inside the toolbox, a simple screwdriver. You take it with you."
     },
     "look_at_police_photos": {
       "description": "Look closely at the police photos, inside the chalk outline.",
-      "ai_hint": "Easy: the player only has to pick them up or lean over them. Examining the outline closely also counts.",
+      "ai_hint": "Easy: the player only has to pick them up or lean over them. Examining the outline closely also counts. They show the neck and the suit of the victim. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["neck_photo", "money_photo"],
       "result": "Two police photos of the body. The first one shows the neck: wide, smooth strangulation marks. The second one shows the victim's suit: a wad of banknotes sticks out of the pocket."
     },
     "examine_disorder": {
       "description": "Examine the traces of disorder on the floor around the desk: the marks, the broken clock, the round lens.",
-      "ai_hint": "Easy: closely examining or picking up any one of them is enough. The chalk outline and its photos are not part of it.",
+      "ai_hint": "Easy: closely examining or picking up any one of them is enough. The chalk outline and its photos are not part of it. Marks of a fight, a broken clock and a round lens. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["struggle_photo", "broken_clock", "round_lens"],
       "result": "There was a fight here: you photograph the marks around the desk. The clock against the wall is broken, stopped at 8:40. On the floor, near the desk, you pick up a round lens from a pair of glasses."
     },
     "open_air_vent": {
       "description": "Unscrew and open the air vent, high on the back wall, on the left.",
-      "ai_hint": "Easy with the screwdriver, as long as the player says they open or unscrew the vent.",
+      "ai_hint": "Easy with the screwdriver, as long as the player says they open or unscrew the vent. A tie is hidden behind it. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "requires_items": ["screwdriver"],
       "gives": ["tie"],
       "result": "The screws turn easily and the vent comes off. Hidden behind it: a red and blue tie."
