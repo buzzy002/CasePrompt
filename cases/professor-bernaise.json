@@ -102,7 +102,7 @@
     "class_photo": {
       "name": "Class photo",
       "evidence": true,
-      "meaning": "Matheo and Dany have the same red and blue tie; Sam has none. The names are only on the list of the students. No glasses can be seen on the photo."
+      "meaning": "Matheo and Dany have the same red and blue tie; Sam has none. The names are only on the list of the students. None of the three students wears glasses on the photo."
     },
     "matheo_diploma": {
       "name": "Matheo's crumpled diploma",
@@ -170,15 +170,14 @@
         "class_photo",
         "matheo_diploma",
         "tie",
-        "round_lens",
-        "money_photo"
+        "round_lens"
       ],
       "ai_hint": "The player accuses Matheo and explains, with evidence, all three: his motive (the refused diploma), the weapon (the tie, which he owns) and his presence (the round lens, missing from his glasses).",
       "text": "Judge Delmas holds the round lens up to the light, then looks at Matheo's glasses for a long time.\n\"A motive, a weapon, and proof that he was there. This time, I have no more questions.\"\nMatheo is found guilty of the murder of Professor Bernaise. Sam and Dany leave the courtroom free."
     },
     "matheo_suspected": {
       "outcome": "MIXED",
-      "requires_items": ["student_list"],
+      "requires_items": ["matheo_diploma"],
       "ai_hint": "The player accuses Matheo with at least one real piece of evidence, but the motive, the weapon or his presence is missing or not explained.",
       "text": "Judge Delmas closes the file slowly.\n\"I understand why you suspect him. But a suspicion is not proof, and I cannot convict a man on a doubt.\"\nMatheo leaves the courtroom free. Everyone watches him go, and nobody is really sure he is innocent."
     },
