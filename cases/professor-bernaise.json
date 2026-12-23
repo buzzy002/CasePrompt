@@ -1,0 +1,191 @@
+{
+  "$schema": "./case.schema.json",
+  "id": "professor-bernaise",
+  "title": "Who killed Professor Bernaise?",
+  "side": "PROSECUTION",
+  "action_limit": 15,
+  "story": {
+    "intro": "Professor Bernaise was found dead this morning in his office at the university. Three of his students saw him recently: Matheo, Sam and Dany. You represent the prosecution. Search the office, find out who killed him, and prove it at the trial.",
+    "truth": "Matheo killed Professor Bernaise. Sam and Dany are innocent.\nBernaise ran the computer science master's degree. He refused to validate the degrees of Matheo and Sam, and threw their diplomas in the bin. Matheo, who is rich, gave him money to change his mind. Bernaise put it in his pocket, then refused anyway.\nAt 8:40 they fought in the office. A lens fell out of Matheo's glasses and the clock broke. Matheo took off his red and blue tie and strangled Bernaise with it. He hid the tie behind the air vent, screwed the vent back on with the screwdriver from the toolbox, and put the screwdriver away. He fled, forgetting the money and not knowing where he had lost his lens.\nMatheo and Dany own the same red and blue tie. Only Matheo has all three: the motive (the refused diploma), the weapon (the tie) and the presence (the lens).\nAt the trial the three suspects are present, without ties. Matheo has short brown hair and still wears his round glasses, because he sees badly without them: one lens is missing. Sam has long hair and no glasses. Dany is bald and has no glasses.",
+    "ai_guidance": "Never say or suggest who the culprit is. Never link two clues for the player: let them do it. Do not point out the air vent or the lens on the floor unless the player looks at that place. When the player looks at the office in general, describe what can be seen and let them choose an object.\nDuring the investigation, never mention Matheo's glasses. The suspects are not in the office.\nAt the trial, the three suspects stand in the courtroom, in plain sight. If the player asks about them or points at them, describe how they look, including Matheo's round glasses with one lens missing, but never say what it proves. If the player owns the round lens and compares it with those glasses, accept it as an argument based on evidence. Without the round lens, the glasses alone prove nothing."
+  },
+  "scene": {
+    "image": "bernaise-office.jpg",
+    "description": "The professor's office at the university, in the morning light. A wooden desk stands in the middle, with a chair behind it. On the desk: a yellow folder on the left, a paper bag of croissants in the middle, a cup of coffee on the right. A metal bin stands to the left of the desk. In front of the desk, a chalk outline shows where the body was found. On the right, a tall bookcase holds books and a red toolbox. The room is in disorder around the desk: papers on the floor, crooked picture frames, a broken clock.",
+    "details": [
+      "Air vent, high on the back wall, on the left: it is screwed shut and cannot be opened by hand. There are scratches on the wall around it.",
+      "Chalk outline: police photos and a yellow evidence marker lie there. From a distance, you cannot tell what the photos show.",
+      "Floor in front of the desk, on the right: a round lens from a pair of glasses, without its frame. Never say whose it is.",
+      "Broken clock, on the floor against the wall: it stopped at 8:40.",
+      "Papers on the floor: exam papers that fell there. Nothing useful.",
+      "Crooked picture frames: plain landscapes, knocked out of place. Nothing behind them.",
+      "Bin, to the left of the desk: crumpled papers inside and around it. You cannot read them without taking them out.",
+      "Desk drawer, under the desktop: closed, not locked.",
+      "Door on the left side of the desk: course files. Nothing useful.",
+      "Red toolbox, on the bookcase: closed, not locked.",
+      "Cupboard at the bottom of the bookcase: office supplies. Nothing useful.",
+      "Plant, rug and books: nothing is hidden there. The window is closed."
+    ]
+  },
+  "resolution": {
+    "character": "Judge Delmas",
+    "image": "bernaise-court.jpg",
+    "tone": "Calm and very strict. She never raises her voice, and always asks \"What is your evidence?\" and \"How do you know that?\""
+  },
+  "actions": {
+    "read_yellow_folder": {
+      "description": "Open and read the yellow folder, on the left of the desk.",
+      "ai_hint": "Easy: the player only has to open it.",
+      "gives": ["victim_file"],
+      "result": "The folder holds a file on the victim: Professor Bernaise, head of the computer science master's degree. On the photo, he has curly hair and square glasses."
+    },
+    "search_croissant_bag": {
+      "description": "Search the paper bag of croissants, in the middle of the desk.",
+      "ai_hint": "Easy: the player only has to look inside.",
+      "gives": ["croissant_bag", "bakery_receipt"],
+      "result": "Croissants, and a receipt from the bakery. It says 8:00."
+    },
+    "examine_coffee_cup": {
+      "description": "Examine or smell the cup of coffee, on the right of the desk.",
+      "ai_hint": "Easy: the player only has to look at it closely or smell it.",
+      "gives": ["coffee_cup"],
+      "result": "A cup of coffee. It has a strange smell."
+    },
+    "search_bin": {
+      "description": "Search the metal bin, to the left of the desk, or unfold the crumpled papers in and around it.",
+      "ai_hint": "Easy: the player only has to take the papers out.",
+      "gives": ["matheo_diploma", "sam_diploma"],
+      "result": "Two crumpled master's diplomas. The first one bears the names of Matheo and Professor Bernaise. The second one bears the names of Sam and Professor Bernaise."
+    },
+    "open_desk_drawer": {
+      "description": "Open the drawer of the desk, under the desktop.",
+      "ai_hint": "Easy: the drawer is not locked.",
+      "gives": ["class_photo", "student_list"],
+      "result": "A class photo, without names: the professor with three students. One has short brown hair and a red and blue tie. One has long hair and no tie. One is bald, with a red and blue tie.\nUnder it, a list in the professor's handwriting:\n\"Matheo: short brown hair. Always expensive accessories.\nSam: long hair. Often late, speaks little.\nDany: bald. Serious, excellent grades.\""
+    },
+    "open_toolbox": {
+      "description": "Open the red toolbox, on the bookcase.",
+      "ai_hint": "Easy: the toolbox is not locked.",
+      "gives": ["screwdriver"],
+      "result": "Inside the toolbox, a simple screwdriver. You take it with you."
+    },
+    "look_at_police_photos": {
+      "description": "Look closely at the police photos, inside the chalk outline.",
+      "ai_hint": "Easy: the player only has to pick them up or lean over them. Examining the outline closely also counts.",
+      "gives": ["neck_photo", "money_photo"],
+      "result": "Two police photos of the body. The first one shows the neck: wide, smooth strangulation marks. The second one shows the victim's suit: a wad of banknotes sticks out of the pocket."
+    },
+    "examine_disorder": {
+      "description": "Examine the traces of disorder on the floor around the desk: the marks, the broken clock, the round lens.",
+      "ai_hint": "Easy: closely examining or picking up any one of them is enough. The chalk outline and its photos are not part of it.",
+      "gives": ["struggle_photo", "broken_clock", "round_lens"],
+      "result": "There was a fight here: you photograph the marks around the desk. The clock against the wall is broken, stopped at 8:40. On the floor, near the desk, you pick up a round lens from a pair of glasses."
+    },
+    "open_air_vent": {
+      "description": "Unscrew and open the air vent, high on the back wall, on the left.",
+      "ai_hint": "Easy with the screwdriver, as long as the player says they open or unscrew the vent.",
+      "requires_items": ["screwdriver"],
+      "gives": ["tie"],
+      "result": "The screws turn easily and the vent comes off. Hidden behind it: a red and blue tie."
+    }
+  },
+  "items": {
+    "victim_file": {
+      "name": "File on the victim",
+      "meaning": "Bernaise wore square glasses, so the round lens is not his."
+    },
+    "student_list": {
+      "name": "List of the students",
+      "evidence": true,
+      "meaning": "Gives a name to each student of the class photo, by their hair. Matheo has money: the banknotes may come from him."
+    },
+    "class_photo": {
+      "name": "Class photo",
+      "evidence": true,
+      "meaning": "Matheo and Dany have the same red and blue tie; Sam has none. The names are only on the list of the students. No glasses can be seen on the photo."
+    },
+    "matheo_diploma": {
+      "name": "Matheo's crumpled diploma",
+      "evidence": true,
+      "meaning": "Bernaise refused Matheo's master's degree: Matheo has a motive."
+    },
+    "sam_diploma": {
+      "name": "Sam's crumpled diploma",
+      "evidence": true,
+      "meaning": "Bernaise also refused Sam's master's degree, but Sam is innocent: he has neither the tie nor the glasses."
+    },
+    "tie": {
+      "name": "Red and blue tie",
+      "evidence": true,
+      "meaning": "The murder weapon. Matheo and Dany have the same one."
+    },
+    "round_lens": {
+      "name": "Round lens",
+      "evidence": true,
+      "meaning": "It comes from Matheo's round glasses, which he wears at the trial with one lens missing: he was there during the fight."
+    },
+    "money_photo": {
+      "name": "Police photo of the banknotes",
+      "evidence": true,
+      "meaning": "Bernaise had accepted a bribe."
+    },
+    "neck_photo": {
+      "name": "Police photo of the neck",
+      "evidence": true,
+      "meaning": "He was strangled with a piece of fabric, such as a tie. He was not poisoned."
+    },
+    "struggle_photo": {
+      "name": "Photo of the marks of a fight",
+      "evidence": true,
+      "meaning": "There was a fight around the desk."
+    },
+    "broken_clock": {
+      "name": "Broken clock, stopped at 8:40",
+      "evidence": true,
+      "meaning": "The time of the fight, so the time of the murder."
+    },
+    "bakery_receipt": {
+      "name": "Bakery receipt, 8:00",
+      "evidence": true,
+      "meaning": "Bernaise was still alive at 8:00."
+    },
+    "coffee_cup": {
+      "name": "Cup of coffee with a strange smell",
+      "evidence": true,
+      "meaning": "A false lead: the photo of the neck shows a strangulation, not a poisoning."
+    },
+    "croissant_bag": {
+      "name": "Bag of croissants",
+      "meaning": "Nothing: the victim's breakfast."
+    },
+    "screwdriver": {
+      "name": "Screwdriver"
+    }
+  },
+  "endings": {
+    "matheo_convicted": {
+      "outcome": "WIN",
+      "requires_items": [
+        "student_list",
+        "class_photo",
+        "matheo_diploma",
+        "tie",
+        "round_lens",
+        "money_photo"
+      ],
+      "ai_hint": "The player accuses Matheo and explains, with evidence, all three: his motive (the refused diploma), the weapon (the tie, which he owns) and his presence (the round lens, missing from his glasses).",
+      "text": "Judge Delmas holds the round lens up to the light, then looks at Matheo's glasses for a long time.\n\"A motive, a weapon, and proof that he was there. This time, I have no more questions.\"\nMatheo is found guilty of the murder of Professor Bernaise. Sam and Dany leave the courtroom free."
+    },
+    "matheo_suspected": {
+      "outcome": "MIXED",
+      "requires_items": ["student_list"],
+      "ai_hint": "The player accuses Matheo with at least one real piece of evidence, but the motive, the weapon or his presence is missing or not explained.",
+      "text": "Judge Delmas closes the file slowly.\n\"I understand why you suspect him. But a suspicion is not proof, and I cannot convict a man on a doubt.\"\nMatheo leaves the courtroom free. Everyone watches him go, and nobody is really sure he is innocent."
+    },
+    "culprit_escapes": {
+      "outcome": "LOSS",
+      "ai_hint": "The player accuses Sam or Dany, accuses nobody, or has nothing solid to support the accusation.",
+      "text": "\"What is your evidence?\" asks Judge Delmas, one last time. Your answer does not convince her.\nThe trial ends without the truth. Whoever killed Professor Bernaise walks out of the courtroom free."
+    }
+  }
+}
