@@ -1,104 +1,73 @@
-Branch feat/b4-case-check compared as `origin/main...HEAD`: 17 files reviewed (`reviews/` left out). There are no uncommitted changes.
+Branch feat/a6-admin-costs compared as `origin/main...feat/a6-admin-costs` (reviews/ left out), 9 files reviewed. I read the files from the worktree /tmp/claude-1000/s/965798164915/scratchpad/a6. I could not run `git status` there, because `git -C` is not allowed, so uncommitted changes in the worktree were not checked. The `M .gitignore` in /home/lenovo/Bureau/CasePrompt belongs to another branch and is not part of this review.
 
-### .github/workflows/case-check.yml
+### api/src/admin/admin-calls.service.ts
 
-- CASE-032 OK: runs on every `pull_request` with no paths filter, runs `npm ci` then `npm run case:check` in `api/`, and passes when there is no case file (case-check.yml:7-8, 35-37).
-- OPS-031 OK: `case:check` runs in CI on every Pull Request, and the stale-schema check (CASE-002) is part of the same command (case-check.yml:37).
+- OPS-013 OK: rows are ordered by `createdAt` desc then `id` desc, the service reads `limit + 1` rows, the cursor resumes strictly after the cursor row (equal `createdAt` falls back to `id`), `nextCursor` is the last row's id or null, and an unknown cursor gives 400 `VALIDATION_FAILED` (admin-calls.service.ts:83-114).
+- OPS-013 OK: `CallView` holds exactly the 15 documented fields, `userEmail` is null for a deleted account (`row.user?.email ?? null`) (admin-calls.service.ts:9-25, 58).
+- API-004 OK: a `select` limited to the needed columns plus an explicit mapping through `toCallView`, so no Prisma object is returned (admin-calls.service.ts:33-72).
+- Section 5.5 / AI-051 OK: of the user only the email is read, with no `passwordHash`, prompt or answer (admin-calls.service.ts:32-36).
+- API-006 / DATA-008 OK: `createdAt` is written with `toISOString()`, and `costUsd` and `costEur` are Decimal strings with 8 decimals (admin-calls.service.ts:57, 64-65).
+- API-010 / API-011 OK: the unknown cursor error is built with `validationException`, code `VALIDATION_FAILED`, with details (admin-calls.service.ts:104-106).
 
-### .github/workflows/ci.yml
+### api/src/admin/admin-costs.controller.ts
 
-- OPS-031 OK: only the header comment changed, to point to case-check.yml; the lint, build, test and e2e steps are unchanged (ci.yml:1-5).
+- SEC-007 OK: the controller declares `@Can(AdminPolicy, 'administer')`, so only an `ADMINISTRATOR` passes (admin-costs.controller.ts:14).
+- API-007 OK: the authorization guard runs before the global query validation pipe, so the order is 401, then 403, then 400 (admin-costs.controller.ts:14, 25, 33).
+- API-003 OK: both queries are validated by strict Zod schemas through `@Query({ schema })` before the handler runs (admin-costs.controller.ts:25, 33).
+- API-012 OK: no `@RateLimit` group is set, which matches "every other route: no limit" (admin-costs.controller.ts:23-36).
+- API-001 OK: the routes are `GET /api/admin/costs` and `GET /api/admin/calls`, as in 5.5 (admin-costs.controller.ts:15, 23, 31).
 
-### api/README.md
+### api/src/admin/admin-costs.service.ts
 
-- No rule applies.
+- OPS-021 OK: both the per-day SQL and the per-player groupBy leave out `simulated` calls and keep failed real calls (admin-costs.service.ts:130, 159).
+- OPS-022 OK: `totals` and `perDay` come from one per-day aggregation, empty days are zero-filled, `calls` includes failures, and `failedCalls` counts `NOT "success"` (admin-costs.service.ts:75-84, 123-133).
+- OPS-022 OK: `perPlayer` is grouped by `userId`, so deleted accounts form one entry with `userId`, `email` and `plan` null and `gamesStarted` 0; it is sorted most expensive first, and `gamesStarted` counts games started in the range (admin-costs.service.ts:157-198).
+- OPS-022 OK: a null `costEur` counts as 0, through `coalesce(sum(...), 0)` in SQL and `_sum.costEur ?? 0` in the groupBy (admin-costs.service.ts:128, 183).
+- OPS-020 OK: the timestamp column holds UTC with no time zone, so `>= from::date` and `< to::date + 1` cover whole UTC days with both ends included; the groupBy uses the same first and last millisecond (admin-costs.service.ts:131-132, 159).
+- DATA-008 / API-006 OK: sums stay exact (PostgreSQL numeric to text, then `Prisma.Decimal`), and every amount is a euro string with 8 decimals; `costUsd` is never shown here (admin-costs.service.ts:128, 142, 70, 197).
+- API-004 OK: raw rows and groupBy results are mapped explicitly to `CostsView` (admin-costs.service.ts:134-145, 191-198).
+- Section 5.5 OK: of the user only `id`, `email` and `plan` are read (admin-costs.service.ts:166).
+- OPS-022 WARNING: the figures are read in an interactive transaction with Prisma's default 5-second timeout, so a 366-day range over a large `AiCall` table could fail as 500 `INTERNAL_ERROR` (admin-costs.service.ts:94-100).
 
-### api/package-lock.json
+### api/src/admin/admin-costs.spec.ts
 
-- No rule applies.
+- OPS-020 OK: the tests cover the default range, the default `to` and `from`, a one-day range, `to` before `from` (also with the default `to`), and the 366/367-day limit (admin-costs.spec.ts:18-62).
+- API-003 / OPS-013 OK: the tests cover malformed days, unknown or repeated parameters, `limit` bounds and default, and a malformed cursor (admin-costs.spec.ts:64-101).
+- DATA-008 / OPS-022 OK: a test checks that empty days are zeros and that Decimal totals are exact (admin-costs.spec.ts:112-135).
 
-### api/package.json
+### api/src/admin/admin.module.ts
 
-- CASE-030 OK: the `case:check` script runs the database-free checker with tsx (package.json:28).
-- CASE-002 OK: the `case:schema` script generates `cases/case.schema.json` (package.json:29).
-- CASE-012 OK: `jsonc-parser` is a direct runtime dependency, used for the raw-text duplicate-key check (package.json:41).
+- No rule applies: the change only registers the new controller and the two new services (admin.module.ts:10-11).
 
-### api/scripts/case-check.ts
+### api/src/admin/admin.schemas.ts
 
-- CASE-030 OK: `npm run case:check -- <file...>` passes the arguments to `runCaseCheck`, imports no Prisma client and sets a non-zero exit code on errors (case-check.ts:4-6).
-- CASE-022 OK: the command passes no images folder, so it always uses `cases/images/` (case-check.ts:6, case-files.ts:94,115).
+- API-003 OK: `costsQuerySchema` and `callsQuerySchema` are `z.strictObject`, so unknown parameters are refused, and repeated ones arrive as arrays and fail `z.string()` (admin.schemas.ts:36-39, 43-54).
+- API-006 OK: a day must be `YYYY-MM-DD` and exist in the calendar, with year 0 refused (admin.schemas.ts:22-33).
+- OPS-013 OK: `limit` is a whole number from 1 to 100 with default 50, and `cursor` must be a UUID, otherwise 400 (admin.schemas.ts:44-53).
+- Section 0 OK: no length check is involved, and no enum value is lowercased (admin.schemas.ts:22-54).
 
-### api/scripts/case-schema.ts
+### api/src/admin/cost-range.ts
 
-- CASE-002 OK: `cases/case.schema.json` is written only from `caseJsonSchema()`, which is generated from the Zod schema and never written by hand (case-schema.ts:8).
+- OPS-020 OK: `to` defaults to today in UTC and `from` to `to` minus 29 days; `to` before `from`, or more than 366 days counting both ends, throws 400 `VALIDATION_FAILED` (cost-range.ts:35-56).
+- Section 0.1 OK: `DEFAULT_DAYS_BEFORE` (29) and `MAX_DAYS` (366) are fixed values of OPS-020, not tunable constants of 0.1 (cost-range.ts:7, 10).
+- API-010 / API-011 OK: errors come from `validationException`, with details (cost-range.ts:45-55).
+- OPS-020 WARNING: when `to` is in the first 29 days of year 1, `from` is silently set to `0001-01-01` instead of being `to` minus 29 days, so the range is shorter than 30 days; OPS-020 says nothing about this case (cost-range.ts:40).
 
-### api/src/cases/case-files.spec.ts
+### api/src/admin/user-id.pipe.ts
 
-- CASE-001 OK: tests cover the file listing (schema file and subfolders left out), the file name equal to the id, and files that are missing, not JSON or not UTF-8 (case-files.spec.ts:63, 122, 132).
-- CASE-002 OK: tests cover a missing or stale `case.schema.json`, and check that the committed file is up to date (case-files.spec.ts:178, 193).
-- CASE-012 OK: tests check that duplicates are reported first with the file's other errors, and that comments and trailing commas are still refused (case-files.spec.ts:151, 166).
-- CASE-030, CASE-031 OK: tests cover no case file at all, no arguments versus given files, the `<file>: <path>: <message>` format and the non-zero exit (case-files.spec.ts:76-120).
+- API-005 OK: the change only exports the existing `UUID` pattern, so a malformed `:userId` still gives 404 `NOT_FOUND` (user-id.pipe.ts:5-21).
 
-### api/src/cases/case-files.ts
+### api/test/admin-costs.e2e-spec.ts
 
-- CASE-001 OK: case files are every `cases/*.json` except `case.schema.json`, with no subfolders; the file is decoded as strict UTF-8 and its name must equal `<id>.json` (case-files.ts:23-36, 47, 59-65).
-- CASE-012 OK: the file is parsed with strict `JSON.parse` first, which refuses comments and trailing commas, then duplicate-key errors come before the other errors (case-files.ts:49, 55-58).
-- CASE-002 OK: the command fails when the committed JSON Schema is missing or differs from the generated one (case-files.ts:70-77, 105-110).
-- CASE-022 OK: the images folder is always `<casesDir>/images`, and only tests set `casesDir` (case-files.ts:80-81, 115).
-- CASE-031 OK: every error of every file is printed as `<file>: <path>: <message>`, and the exit code is 1 when there is at least one error (case-files.ts:100-128).
+- Section 5.5 / API-007 OK: the tests check 401 without a token and 403 for a player, before the query is read (admin-costs.e2e-spec.ts:124-133).
+- OPS-020 to OPS-022 / DATA-008 OK: the tests run against a real database and cover day bounds, empty days, failed calls counted, simulated calls left out, exact sums, per-player order, games in the range, and grouped deleted accounts (admin-costs.e2e-spec.ts:137-323).
+- OPS-013 / AI-051 OK: the tests check the exact row fields, the newest-first order, paging across equal `createdAt`, a null `nextCursor` on a full last page, and 400 for bad cursors, limits and parameters (admin-costs.e2e-spec.ts:327-457).
+- OPS-013 WARNING: the "last page" test assumes no other test ever writes calls older than 1979 in the shared `AiCall` table, which could make it flaky (admin-costs.e2e-spec.ts:429-444).
 
-### api/src/cases/case-patterns.ts
+OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
-- CASE-011 OK: `ENTRY_ID` is exactly `^[a-z][a-z0-9_]{0,49}$` (case-patterns.ts:11).
-- CASE-003 / section 0 OK: the case-id and image patterns of 2.3 are only exported now, and `isCaseId` counts the length in code points (case-patterns.ts:4-8, 15).
-
-### api/src/cases/case.schema.ts
-
-- CASE-002 OK: the single Zod definition, with `$schema` required as the literal `"./case.schema.json"`, and the JSON Schema generated with `z.toJSONSchema` (case.schema.ts:132, 166-169).
-- CASE-010 OK: `strictObject` at every level, `$schema` is the only extra top-level key, the defaults match 2.3 (`details`, the id lists, `evidence`), and the entry counts are 1–30 / 1–30 / 2–10 (case.schema.ts:83-157).
-- CASE-010 OK: `meaning` is required when `evidence` is true, through a refinement that still runs next to other errors (case.schema.ts:99-110).
-- Section 0 OK: every text limit goes through the code-point `text()` helper after trimming, never through Zod's string `.min()` or `.max()` (case.schema.ts:22-23).
-- CASE-011 OK: dictionary keys and the ids in lists are checked against `ENTRY_ID`, and duplicates in id lists are reported (case.schema.ts:29-46, 53-81).
-- CASE-003 OK: image fields must be a bare file name matching the 2.3 pattern (case.schema.ts:26).
-- Section 0 (capitals) OK: `DEFENCE` | `PROSECUTION` and `WIN` | `MIXED` | `LOSS` (case.schema.ts:120, 137).
-
-### api/src/cases/case.validate.spec.ts
-
-- CASE-031 OK: one test checks that a file with three different errors (schema, reference, game design) reports all three, and others check that errors are not hidden and that paths are formatted correctly (case.validate.spec.ts:54-105).
-- CASE-002, CASE-003, CASE-010, CASE-011 OK: each rule has tests built on minimal broken variants of the test fixture (case.validate.spec.ts:109-420).
-- CASE-012 OK: tests cover a duplicate id, a duplicate field at any level, and the same key in two different objects being valid (case.validate.spec.ts:431-463).
-- CASE-020 to CASE-029 OK: each rule has its own test on a minimal broken fixture (case.validate.spec.ts:467-615).
-
-### api/src/cases/case.validate.ts
-
-- CASE-012 OK: duplicate keys are found on the raw text through the `parseTree` syntax tree, at any depth, and reported as `<path>: duplicate key` (case.validate.ts:39-67).
-- CASE-031 OK: `validateCase` returns schema errors and then every rule error, never stops at the first one, and formats paths like `actions.open_chest.requires[0]` (case.validate.ts:20-32, 75-86).
-- CASE-010 OK: each unknown key gets its own `Unknown field.` error (case.validate.ts:89-102).
-- CASE-011 OK: an id used in two dictionaries is reported, and the `__proto__` key that Zod drops is caught (case.validate.ts:217-238).
-- CASE-020 OK: unknown ids in `requires` and an action requiring itself are reported (case.validate.ts:259-275).
-- CASE-021 OK: `requires_items`, `helped_by`, `gives` and the endings' `requires_items` must name items of the case (case.validate.ts:278-298).
-- CASE-022 OK: images are checked in the `imagesDir` parameter, and only names that match the pattern reach the disk (case.validate.ts:304-329).
-- CASE-023 OK: a fixed-point marking from nothing done and nothing owned, so cycles are reported as unreachable (case.validate.ts:336-371).
-- CASE-024 to CASE-029 OK: each rule is implemented as the spec states it; CASE-029 compares `requires_items` as a set (case.validate.ts:374-472).
-
-### api/test/factories/case-file.ts
-
-- CASE-002 OK: the hand-written stub types are replaced by the type inferred from the Zod schema, and the fixture stays outside `cases/` (case-file.ts:5-12).
-
-### cases/case.schema.json
-
-- CASE-002 OK: generated output that matches `caseJsonSchema()`, which a test confirms (case-files.spec.ts:193).
-
-### cases/images/.gitkeep
-
-- CASE-003 OK: creates the `cases/images/` folder.
-
-### docs/SPEC.md
-
-- No rule applies.
-
-Repository checks: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist (OPS-038 OK). None of the rules that require a test (ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024, OPS-003) covers code touched by this Pull Request.
+No rule that requires a test (ENG-001 to ENG-007, DATA-020 to DATA-024, DATA-005, OPS-003) covers the code in this Pull Request, which only reads the call log.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
 ```
