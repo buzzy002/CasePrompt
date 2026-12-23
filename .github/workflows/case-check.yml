@@ -1,0 +1,37 @@
+# CASE-032, OPS-031: on every Pull Request, CI validates every case file of cases/
+# (CASE-001), and that cases/case.schema.json is up to date (CASE-002). OPS-030 makes
+# the checks of OPS-031 required status checks of `main`, so there is no paths filter: a
+# required check that does not run would block the merge.
+name: case-check
+
+on:
+  pull_request:
+
+concurrency:
+  group: case-check-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  case-check:
+    name: case-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    # No database and no Prisma client: case:check needs neither (CASE-030).
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run case:check

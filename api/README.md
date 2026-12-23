@@ -70,6 +70,21 @@ Everything below runs in `api/`, except the first command, which runs at the roo
 
 Database tests create their own rows with the factories of `test/factories/` (`createUser`, `createCase`, `createGame`, `createTurn`, `createAiCall`), which give every row unique data, and delete only those rows afterwards (`deleteTestRows`): shared tables are never truncated. The factories only build states the engine can reach; `{ unsafe: true }` builds an invalid one on purpose, for tests of the engine's own checks. `assertGameInvariants` checks a stored game against ENG-001 to ENG-007 and DATA-005, with the engine's own `checkInvariants` (`src/engine/invariants.ts`). The test case lives in `test/fixtures/`, never in `cases/`, which CI checks and production loads (CASE-001, OPS-036).
 
+## Case files
+
+`npm run case:check` validates the case files of `cases/` without a database (CASE-030), and reports every error at once, each with its path in the file (CASE-031):
+
+```bash
+npm run case:check                              # every case file of cases/, as CI does (CASE-032)
+npm run case:check -- ../cases/ceo-office.json  # only the files given, relative to api/
+```
+
+The format is defined in `src/cases/case.schema.ts`. After changing it, regenerate `cases/case.schema.json`, the JSON Schema editors use, and commit it: `case:check` fails when it is out of date (CASE-002).
+
+```bash
+npm run case:schema
+```
+
 ## Administrators
 
 Roles change on the server only, never through the API (API-030):
