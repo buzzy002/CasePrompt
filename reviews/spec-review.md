@@ -1,79 +1,104 @@
-Branch feat/a4-plans-checkout compared as `origin/main...HEAD` (reviews/ excluded); 11 files reviewed.
+Branch feat/b4-case-check compared as `origin/main...HEAD`: 17 files reviewed (`reviews/` left out). There are no uncommitted changes.
 
-### api/src/app.module.ts
+### .github/workflows/case-check.yml
 
-- API-001 OK: PlansModule is registered under the app's global `/api` prefix, so its routes are `/api/plans`, `/api/checkout/discount` and `/api/checkout` (app.module.ts:30).
-- API-010 / API-011 OK: the new module gets the existing global AllExceptionsFilter and ValidationPipe, so its errors use the API-010 shape (app.module.ts:34-36).
+- CASE-032 OK: runs on every `pull_request` with no paths filter, runs `npm ci` then `npm run case:check` in `api/`, and passes when there is no case file (case-check.yml:7-8, 35-37).
+- OPS-031 OK: `case:check` runs in CI on every Pull Request, and the stale-schema check (CASE-002) is part of the same command (case-check.yml:37).
 
-### api/src/common/money.spec.ts
+### .github/workflows/ci.yml
 
-- API-006 OK: tests cover prices with exactly 2 decimals, half-up rounding without floating point, and refusal of non-decimal input; they are named after the rule ID (money.spec.ts:4-23).
+- OPS-031 OK: only the header comment changed, to point to case-check.yml; the lint, build, test and e2e steps are unchanged (ci.yml:1-5).
 
-### api/src/common/money.ts
-
-- API-006 OK: `toPrice` turns the configured decimal string into a string with exactly 2 decimals, using BigInt arithmetic so no precision is lost (money.ts:7-21).
-- Section 0.1 OK: no configuration value is hard-coded here; `ZERO_PRICE` is the "always `0.00`" price of `FREE` that section 0.1 fixes in the spec itself, not a tunable constant (money.ts:24).
-- API-006 WARNING: section 0.1 accepts a `PLAN_PREMIUM_PRICE` with more than 2 decimals, and rounding can then display a positive price as `"0.00"` (for example `0.004`), which no rule forbids but could mislead (money.ts:13-17).
-
-### api/src/plans/checkout.schemas.ts
-
-- API-026 OK: `plan` is `z.literal('PREMIUM')`, so `FREE` gives 400 `VALIDATION_FAILED`; `discountCode` is a required string of at most 50 characters, and an empty one passes the schema so it can get `INVALID_DISCOUNT_CODE` later (checkout.schemas.ts:11-14).
-- Section 0 OK: the 50-character limit is counted in code points after trimming through `text({ max: 50 })`, not with Zod's `.max()` (checkout.schemas.ts:13).
-- API-003 OK: the body schema is a `z.strictObject`, so unknown fields are rejected with 400 `VALIDATION_FAILED` (checkout.schemas.ts:11).
-
-### api/src/plans/checkout.service.ts
-
-- API-026 OK: both routes check `ALREADY_ON_PLAN` first, then the code (`INVALID_DISCOUNT_CODE` when empty or unknown); `quote` changes nothing, and `checkout` checks again before changing the plan (checkout.service.ts:29-47, 53-55).
-- OPS-006 OK: the plan change is one conditional update from `FREE` to `PREMIUM`; when the update loses a race, the request gets `ALREADY_ON_PLAN` (checkout.service.ts:55-68).
-- OPS-007 OK: `PREMIUM` is set with no expiry and no renewal logic (checkout.service.ts:53-58).
-- API-002 OK: a user deleted during the checkout gets 401 `UNAUTHENTICATED` (checkout.service.ts:61-67).
-- API-011 OK: only the codes `ALREADY_ON_PLAN` (409), `INVALID_DISCOUNT_CODE` (400) and `UNAUTHENTICATED` (401) are thrown, all from API-011, with English messages (checkout.service.ts:13, 36-39, 63-66).
-- OPS-005 OK: there is no payment provider and no payment field (checkout.service.ts:16).
-- Section 0.1 OK: discount codes are read only from `config.constants.DISCOUNT_CODES` (checkout.service.ts:34).
-
-### api/src/plans/plans.controller.ts
-
-- API-025 / 5.4 OK: `GET /api/plans` is `@Public()`, has no rate limit and returns `PlanView[]` built from the config module (plans.controller.ts:22-26).
-- API-026 / 5.4 OK: both checkout routes require sign-in (`@Can.Anyone()`), take `{ plan, discountCode }` and return 200 `CheckoutQuote` and 200 `UserView` (plans.controller.ts:33-57).
-- SEC-007 OK: every route declares `@Public()` or `@Can.Anyone()` (plans.controller.ts:22, 33, 48).
-- API-012 OK: `/discount` and `/checkout` share the `checkout` group (5 per 15 minutes) and are counted per user; the route guard counts requests that validation or the handler later rejects (plans.controller.ts:34, 49).
-- API-007 OK: the global authentication and authorization guards run first, then the route's rate-limit guard, then the schema pipe, then the service checks (plans.controller.ts:33-41).
-- API-004 OK: the `UserView` is built explicitly with `toUserView`; no Prisma object is returned (plans.controller.ts:56).
-- API-012 WARNING: a checkout request without a valid token is refused with 401 by the global guard before the throttler runs, so it is not counted per IP even though API-012 says every request counts; this is the existing guard order of `rate-limit.ts` in main, and API-007 puts 401 before 429 (plans.controller.ts:33-35).
-
-### api/src/plans/plans.module.ts
+### api/README.md
 
 - No rule applies.
 
-### api/src/plans/plans.spec.ts
+### api/package-lock.json
 
-- API-025 / API-055 / OPS-006 OK: unit tests cover the two PlanView with the defaults and with overridden constants, the 100 % quote, and code comparison after trimming, ignoring case, plus empty or unknown codes and an empty `DISCOUNT_CODES`; they are named after the rule IDs (plans.spec.ts:7-86).
+- No rule applies.
 
-### api/src/plans/plans.ts
+### api/package.json
 
-- PlanView (5.3) OK: `{ plan, name, gamesPerMonth, price, currency }`, explicitly mapped, `FREE` then `PREMIUM`; names, quotas, price and currency come from section 0.1 (plans.ts:40-57).
-- CheckoutQuote (5.3) OK: `{ plan, price, discountPercent, total, currency }`, with `discountPercent` 100 and `total` `"0.00"`, and money as strings (plans.ts:67-77).
-- OPS-006 OK: a code is valid when, trimmed and ignoring case, it equals one of the configured codes; the config module already splits them on commas, trims them and drops empty entries; an empty code is never valid (plans.ts:84-91).
-- Section 0.1 OK: `DISCOUNT_PERCENT = 100` is the spec's fixed value from OPS-006, not a tunable constant (plans.ts:64).
-- API-004 OK: plain objects mapped by hand; no Prisma object (plans.ts:40-77).
-- DATA-002 OK: enum values `FREE` / `PREMIUM` are in capitals (plans.ts:43, 50, 71).
+- CASE-030 OK: the `case:check` script runs the database-free checker with tsx (package.json:28).
+- CASE-002 OK: the `case:schema` script generates `cases/case.schema.json` (package.json:29).
+- CASE-012 OK: `jsonc-parser` is a direct runtime dependency, used for the raw-text duplicate-key check (package.json:41).
 
-### api/src/users/users.repository.ts
+### api/scripts/case-check.ts
 
-- OPS-006 / API-026 OK: `upgradeFromFree` is one conditional `updateMany` on `plan: 'FREE'`, so two simultaneous checkouts cannot both succeed (users.repository.ts:74-81).
-- API-004 OK: it returns the `AuthUser` selected with `USER_FIELDS`, never `passwordHash` (users.repository.ts:80).
+- CASE-030 OK: `npm run case:check -- <file...>` passes the arguments to `runCaseCheck`, imports no Prisma client and sets a non-zero exit code on errors (case-check.ts:4-6).
+- CASE-022 OK: the command passes no images folder, so it always uses `cases/images/` (case-check.ts:6, case-files.ts:94,115).
 
-### api/test/plans.e2e-spec.ts
+### api/scripts/case-schema.ts
 
-- API-025 / API-055 OK: e2e test of public `GET /api/plans` with overridden config values (plans.e2e-spec.ts:142-160).
-- API-026 / OPS-006 OK: e2e tests cover the quote changing nothing, codes compared after trimming and ignoring case, empty or unknown codes giving `INVALID_DISCOUNT_CODE`, `ALREADY_ON_PLAN` checked before the code on both routes, and checkout returning `UserView` (plans.e2e-spec.ts:164-270).
-- OPS-007 / OPS-004 OK: `PREMIUM` persists, and the premium quota applies at once after checkout (plans.e2e-spec.ts:243-248, 272-296).
-- OPS-006 OK: e2e test of two parallel checkouts against the real database checks for exactly one 200 and one 409 (plans.e2e-spec.ts:298-308).
-- API-003 / API-026 / section 0 OK: e2e tests cover `plan` `FREE`, missing or extra fields, a code over 50 characters, and code-point counting (plans.e2e-spec.ts:321-350).
-- API-012 OK: e2e test shows the shared checkout counter, rejected requests counting, 429 `TOO_MANY_REQUESTS`, and no limit on `/api/plans` (plans.e2e-spec.ts:368-391).
+- CASE-002 OK: `cases/case.schema.json` is written only from `caseJsonSchema()`, which is generated from the Zod schema and never written by hand (case-schema.ts:8).
 
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+### api/src/cases/case-files.spec.ts
+
+- CASE-001 OK: tests cover the file listing (schema file and subfolders left out), the file name equal to the id, and files that are missing, not JSON or not UTF-8 (case-files.spec.ts:63, 122, 132).
+- CASE-002 OK: tests cover a missing or stale `case.schema.json`, and check that the committed file is up to date (case-files.spec.ts:178, 193).
+- CASE-012 OK: tests check that duplicates are reported first with the file's other errors, and that comments and trailing commas are still refused (case-files.spec.ts:151, 166).
+- CASE-030, CASE-031 OK: tests cover no case file at all, no arguments versus given files, the `<file>: <path>: <message>` format and the non-zero exit (case-files.spec.ts:76-120).
+
+### api/src/cases/case-files.ts
+
+- CASE-001 OK: case files are every `cases/*.json` except `case.schema.json`, with no subfolders; the file is decoded as strict UTF-8 and its name must equal `<id>.json` (case-files.ts:23-36, 47, 59-65).
+- CASE-012 OK: the file is parsed with strict `JSON.parse` first, which refuses comments and trailing commas, then duplicate-key errors come before the other errors (case-files.ts:49, 55-58).
+- CASE-002 OK: the command fails when the committed JSON Schema is missing or differs from the generated one (case-files.ts:70-77, 105-110).
+- CASE-022 OK: the images folder is always `<casesDir>/images`, and only tests set `casesDir` (case-files.ts:80-81, 115).
+- CASE-031 OK: every error of every file is printed as `<file>: <path>: <message>`, and the exit code is 1 when there is at least one error (case-files.ts:100-128).
+
+### api/src/cases/case-patterns.ts
+
+- CASE-011 OK: `ENTRY_ID` is exactly `^[a-z][a-z0-9_]{0,49}$` (case-patterns.ts:11).
+- CASE-003 / section 0 OK: the case-id and image patterns of 2.3 are only exported now, and `isCaseId` counts the length in code points (case-patterns.ts:4-8, 15).
+
+### api/src/cases/case.schema.ts
+
+- CASE-002 OK: the single Zod definition, with `$schema` required as the literal `"./case.schema.json"`, and the JSON Schema generated with `z.toJSONSchema` (case.schema.ts:132, 166-169).
+- CASE-010 OK: `strictObject` at every level, `$schema` is the only extra top-level key, the defaults match 2.3 (`details`, the id lists, `evidence`), and the entry counts are 1–30 / 1–30 / 2–10 (case.schema.ts:83-157).
+- CASE-010 OK: `meaning` is required when `evidence` is true, through a refinement that still runs next to other errors (case.schema.ts:99-110).
+- Section 0 OK: every text limit goes through the code-point `text()` helper after trimming, never through Zod's string `.min()` or `.max()` (case.schema.ts:22-23).
+- CASE-011 OK: dictionary keys and the ids in lists are checked against `ENTRY_ID`, and duplicates in id lists are reported (case.schema.ts:29-46, 53-81).
+- CASE-003 OK: image fields must be a bare file name matching the 2.3 pattern (case.schema.ts:26).
+- Section 0 (capitals) OK: `DEFENCE` | `PROSECUTION` and `WIN` | `MIXED` | `LOSS` (case.schema.ts:120, 137).
+
+### api/src/cases/case.validate.spec.ts
+
+- CASE-031 OK: one test checks that a file with three different errors (schema, reference, game design) reports all three, and others check that errors are not hidden and that paths are formatted correctly (case.validate.spec.ts:54-105).
+- CASE-002, CASE-003, CASE-010, CASE-011 OK: each rule has tests built on minimal broken variants of the test fixture (case.validate.spec.ts:109-420).
+- CASE-012 OK: tests cover a duplicate id, a duplicate field at any level, and the same key in two different objects being valid (case.validate.spec.ts:431-463).
+- CASE-020 to CASE-029 OK: each rule has its own test on a minimal broken fixture (case.validate.spec.ts:467-615).
+
+### api/src/cases/case.validate.ts
+
+- CASE-012 OK: duplicate keys are found on the raw text through the `parseTree` syntax tree, at any depth, and reported as `<path>: duplicate key` (case.validate.ts:39-67).
+- CASE-031 OK: `validateCase` returns schema errors and then every rule error, never stops at the first one, and formats paths like `actions.open_chest.requires[0]` (case.validate.ts:20-32, 75-86).
+- CASE-010 OK: each unknown key gets its own `Unknown field.` error (case.validate.ts:89-102).
+- CASE-011 OK: an id used in two dictionaries is reported, and the `__proto__` key that Zod drops is caught (case.validate.ts:217-238).
+- CASE-020 OK: unknown ids in `requires` and an action requiring itself are reported (case.validate.ts:259-275).
+- CASE-021 OK: `requires_items`, `helped_by`, `gives` and the endings' `requires_items` must name items of the case (case.validate.ts:278-298).
+- CASE-022 OK: images are checked in the `imagesDir` parameter, and only names that match the pattern reach the disk (case.validate.ts:304-329).
+- CASE-023 OK: a fixed-point marking from nothing done and nothing owned, so cycles are reported as unreachable (case.validate.ts:336-371).
+- CASE-024 to CASE-029 OK: each rule is implemented as the spec states it; CASE-029 compares `requires_items` as a set (case.validate.ts:374-472).
+
+### api/test/factories/case-file.ts
+
+- CASE-002 OK: the hand-written stub types are replaced by the type inferred from the Zod schema, and the fixture stays outside `cases/` (case-file.ts:5-12).
+
+### cases/case.schema.json
+
+- CASE-002 OK: generated output that matches `caseJsonSchema()`, which a test confirms (case-files.spec.ts:193).
+
+### cases/images/.gitkeep
+
+- CASE-003 OK: creates the `cases/images/` folder.
+
+### docs/SPEC.md
+
+- No rule applies.
+
+Repository checks: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist (OPS-038 OK). None of the rules that require a test (ENG-001 to ENG-007, DATA-005, DATA-020 to DATA-024, OPS-003) covers code touched by this Pull Request.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
 ```
