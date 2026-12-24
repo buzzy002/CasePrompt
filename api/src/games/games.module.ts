@@ -9,7 +9,9 @@ import { GamesController } from './games.controller.js';
 import { GamesService } from './games.service.js';
 import { InvestigationTurnService } from './investigation-turn.service.js';
 import { ModelCallService } from './model-call.service.js';
+import { ResolutionTurnService } from './resolution-turn.service.js';
 import { ResolutionService } from './resolution.service.js';
+import { TurnCommitService } from './turn-commit.service.js';
 import { TurnGuardService } from './turn-guard.service.js';
 
 /** Games and their turns (chapter 1, section 5.4). */
@@ -24,7 +26,9 @@ import { TurnGuardService } from './turn-guard.service.js';
     ResolutionService,
     AiCallLogService,
     ModelCallService,
+    TurnCommitService,
     InvestigationTurnService,
+    ResolutionTurnService,
   ],
   exports: [
     GameStateRepository,
