@@ -29,6 +29,13 @@ const OUTCOME_LABELS: Record<Outcome, string> = {
   LOSS: 'Lost',
 };
 
+// Text colours readable on paper only (DESIGN.md, section 2).
+const OUTCOME_CLASSES: Record<Outcome, string> = {
+  WIN: 'text-won',
+  MIXED: 'text-mixed',
+  LOSS: 'text-stamp',
+};
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -100,7 +107,7 @@ onMounted(load);
               <span
                 v-if="game.phase === 'FINISHED' && game.outcome"
                 class="font-bold"
-                :class="{ 'text-stamp': game.outcome === 'LOSS' }"
+                :class="OUTCOME_CLASSES[game.outcome]"
               >
                 {{ OUTCOME_LABELS[game.outcome] }}
               </span>

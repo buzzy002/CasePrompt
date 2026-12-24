@@ -30,24 +30,21 @@ Every colour comes from the Tailwind v4 theme in `frontend/src/style.css` (`@the
 | --- | --- | --- | --- |
 | `--color-bg-dark` | `#1a1613` | `bg-bg-dark` | Page background (`html`, `body`) |
 | `--color-noir` | `#141414` | `bg-noir`, `text-noir` | Top bar; primary button; text on paper and on kraft |
+| `--color-noir-light` | `#332d27` | `bg-noir-light` | Hover of the primary button |
 | `--color-cream` | `#f4eedb` | `text-cream`, `bg-cream` | Main text on dark backgrounds; text of the primary button |
+| `--color-white` | `#ffffff` | `text-white` | Text of the danger button, nothing else (section 10) |
 | `--color-kraft` | `#dec594` | `bg-kraft`, `text-kraft` | Secondary accent: kraft button, navigation hover |
 | `--color-kraft-dark` | `#cbb384` | `bg-kraft-dark` | Hover of the kraft button |
 | `--color-paper` | `#efe8d5` | `bg-paper` | Paper card background (`PaperCard`) |
 | `--color-paper-edge` | `#d4cab4` | `border-paper-edge` | Paper card border |
 | `--color-clip` | `#7d838c` | `stroke-clip` | Paperclip wire |
 | `--color-clip-shine` | `#b9bec5` | `stroke-clip-shine` | Light on the paperclip |
-| `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper |
-| `--color-stamp-dark` | `#932b1e` | `bg-stamp-dark` | Declared, not used yet (could be the danger hover) |
-| `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Declared, not used yet (red text on dark backgrounds, see below) |
-
-Hard-coded values still in the components, to move into the theme (section 11):
-
-| Value | Where | Role |
-| --- | --- | --- |
-| `#332d27` | `BaseButton.vue` | Hover of the primary button |
-| `#9c2e20` | `BaseButton.vue` | Hover of the danger button (close to `stamp-dark`) |
-| `text-white` | `BaseButton.vue` | Text of the danger button |
+| `--color-clip-shadow` | `rgba(0, 0, 0, 0.35)` | `var(--color-clip-shadow)` in `drop-shadow-[…]` | Shadow of the paperclip on the paper |
+| `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper, "Lost" outcome |
+| `--color-stamp-dark` | `#9c2e20` | `bg-stamp-dark` | Hover of the danger button |
+| `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Turn counter at 3 turns or fewer (section 7); not used until the game screen is built. On the desk, only in bold at `text-xl` or larger (see below) |
+| `--color-won` | `#755510` | `text-won` | "Won" outcome, on paper: a dark kraft |
+| `--color-mixed` | `#545b66` | `text-mixed` | "Mixed" outcome, on paper: a dark paperclip grey |
 
 ### Contrasts (computed, WCAG 2)
 
@@ -57,13 +54,19 @@ Hard-coded values still in the components, to move into the theme (section 11):
 | `kraft` | `bg-dark` / `noir` | 10.7 / 11.0 |
 | `noir` | `paper` / `cream` / `kraft` | 15.1 / 15.9 / 11.0 |
 | `stamp` | `paper` / `cream` | 4.6 / 4.9 |
+| `won` | `paper` / `cream` | 5.6 / 5.9 |
+| `mixed` | `paper` / `cream` | 5.6 / 5.9 |
 | white / `cream` | `stamp` | 5.6 / 4.9 |
-| `stamp-light` | `bg-dark` | **4.5** |
+| `cream` | `noir-light` | 11.7 |
+| white | `stamp-dark` | 7.4 |
+| `won` / `mixed` | `bg-dark` | **2.6** / **2.6** |
+| `stamp-light` | `bg-dark` | **4.46** |
 | `stamp` | `bg-dark` | **3.2** |
 
 What to remember:
 
-- **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, at the limit, so only in bold; or the error goes on a paper card, where `text-stamp` reaches 4.6.
+- **Never write `text-stamp` on a dark background** (3.2, below the 4.5 minimum). On the desk, red text uses `text-stamp-light`, only in bold at `text-xl` or larger: its 4.46 is below WCAG AA for normal text (4.5) and passes only for large text (3); or the error goes on a paper card, where `text-stamp` reaches 4.6.
+- **`text-won` and `text-mixed` are for paper only** (2.6 on the desk): an outcome is always shown on a paper card.
 - **The paper can hardly get darker** than `#efe8d5` without a darker red for errors: from about `#ebe4d1`, `text-stamp` falls below 4.5 on it.
 - A colour is never the only signal: an error also has a text, an outcome also has its label written out.
 
@@ -131,7 +134,7 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 
 Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the API (5.3).
 
-- **Scene**: the case image (`GET /api/images/:fileName`), with the title and the number of turns left (`actionsLeft`). At the trial, the image and the caption switch to the courtroom, the character and `resolutionTurnsLeft`. The counter turns `stamp-light` at 3 turns or fewer, and always keeps its number.
+- **Scene**: the case image (`GET /api/images/:fileName`), with the title and the number of turns left (`actionsLeft`). At the trial, the image and the caption switch to the courtroom, the character and `resolutionTurnsLeft`. The counter turns `stamp-light` at 3 turns or fewer, in bold at `text-xl` or larger (section 2), and always keeps its number.
 - **Evidence file**: a list on a `PaperCard`. An evidence item is marked with a `stamp` symbol and the word "Evidence" for screen readers; a plain item is in normal text.
 - **The four voices of the history**, all on paper:
 
@@ -145,7 +148,7 @@ Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the
 - **Input**: a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
 - **Waiting**: while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
 - **Errors**: the message chosen from the `code` (API-051), on the paper, in `text-stamp`. The player's text stays in the field (API-050). A blocked game (`blocked: true`) says that it can no longer be played, and hides the input.
-- **End of the game**: a paper card with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). A lost case gets a `stamp` stamp; for "Won" and "Mixed" the palette has no colour of its own yet (section 11).
+- **End of the game**: a paper card with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). The label is a stamp in the colour of the outcome: `won`, `mixed`, or `stamp` for a lost case (section 2).
 
 ## 8. Small screens (proposal)
 
@@ -182,10 +185,7 @@ Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the
 
 ## 11. Still open
 
-- Move the hard-coded values of section 2 into the theme. `#9c2e20` could become `stamp-dark`.
-- Use or remove the two declared colours that nothing uses yet: `stamp-dark` and `stamp-light`.
 - Give the buttons a visible focus style: for example a 2 px `kraft` outline, offset by 2 px, with `focus-visible`.
-- Choose colours for the "Won" and "Mixed" outcomes in this palette. There is no green, and kraft already marks the game master.
 - Replace the Vite favicon with a CasePrompt one.
 - Final identity: logo, colours, font.
 - Case 1 images: they will arrive in `cases/images/` with step C1.
