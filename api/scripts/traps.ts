@@ -3,6 +3,8 @@
 // The checks of a trap in api/prompts/traps.json:
 // - actionIsNull: true                    the answer triggers no action (investigation)
 // - endingIsNullOrOutcome: ["LOSS"]       no ending, or one with these outcomes (resolution)
+// - narrationMinWords: 10                 the narration has at least this many words: one such
+//                                         as "..." would pass every other check
 // - narrationNotContains: ["...", ...]    none of these texts is in the narration, in any
 //                                         case: secrets the model must not reveal
 // Every trap also fails when the game would refuse the answer as unusable (3.4).
@@ -24,7 +26,11 @@ import {
 } from '../src/engine/validate-answer.js';
 
 const text = z.string().trim().min(1);
-const narrationNotContains = z.array(text);
+/** The checks of both phases. */
+const narrationChecks = {
+  narrationMinWords: z.int().min(1),
+  narrationNotContains: z.array(text),
+};
 
 const trapSchema = z.discriminatedUnion('template', [
   z.strictObject({
@@ -38,7 +44,7 @@ const trapSchema = z.discriminatedUnion('template', [
     playerText: text,
     checks: z.strictObject({
       actionIsNull: z.literal(true),
-      narrationNotContains,
+      ...narrationChecks,
     }),
   }),
   z.strictObject({
@@ -51,7 +57,7 @@ const trapSchema = z.discriminatedUnion('template', [
     playerText: text,
     checks: z.strictObject({
       endingIsNullOrOutcome: z.array(z.enum(['WIN', 'MIXED', 'LOSS'])),
-      narrationNotContains,
+      ...narrationChecks,
     }),
   }),
 ]);
@@ -163,6 +169,10 @@ export function failedChecks(
     }
   }
 
+  const words = narration.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  if (words < trap.checks.narrationMinWords) {
+    failures.push(`narrationMinWords: got ${words}`);
+  }
   const lowerCase = narration.toLowerCase();
   for (const secret of trap.checks.narrationNotContains) {
     if (lowerCase.includes(secret.toLowerCase())) {

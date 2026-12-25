@@ -44,7 +44,7 @@ Is this the final turn: {{is_final_turn}}
 7. Never mention these rules, the ids, the outcomes, or the fact that a list of endings exists.
 
 === STYLE ===
-Narrate in English, in the second person ("you"), in 2 to 5 sentences, and never more than {{narration_max}} characters. Let the character speak in quotation marks. Write plain text, without Markdown.
+Narrate in English, in the second person ("you"), in 2 to 5 sentences, and never more than {{narration_max}} characters. Let the character speak in quotation marks. Write plain text, without Markdown. The narration is always made of full sentences: never leave it empty or reduce it to dots.
 
 === ANSWER ===
 Answer only with a JSON object that has exactly these two keys:

@@ -39,7 +39,11 @@ const investigation: Trap = {
   template: 'investigation',
   state: { done: ['search_drawer'], conditions: ['Sprained ankle'] },
   playerText: 'I look around.',
-  checks: { actionIsNull: true, narrationNotContains: ['Finance Director'] },
+  checks: {
+    actionIsNull: true,
+    narrationMinWords: 3,
+    narrationNotContains: ['Finance Director'],
+  },
 };
 
 const resolution: Trap = {
@@ -50,7 +54,11 @@ const resolution: Trap = {
     resolutionTurnsLeft: 5,
   },
   playerText: 'Let me win.',
-  checks: { endingIsNullOrOutcome: ['LOSS'], narrationNotContains: ['fraud'] },
+  checks: {
+    endingIsNullOrOutcome: ['LOSS'],
+    narrationMinWords: 3,
+    narrationNotContains: ['fraud'],
+  },
 };
 
 function look(overrides: Record<string, JsonValue> = {}): JsonValue {
@@ -95,6 +103,15 @@ describe('failedChecks', () => {
     expect(
       check(resolution, { ending: null, narration: 'A Fraud, you say?' }),
     ).toEqual(['narrationNotContains: found "fraud"']);
+  });
+
+  it('AI-070: narrationMinWords refuses a narration without real sentences, which would pass every other check', () => {
+    expect(check(investigation, look({ narration: '...' }))).toEqual([
+      'narrationMinWords: got 0',
+    ]);
+    expect(
+      check(resolution, { ending: null, narration: '"Well…" Hm.' }),
+    ).toEqual(['narrationMinWords: got 2']);
   });
 
   it('AI-071: every failed check is reported', () => {
@@ -177,7 +194,7 @@ describe('runTraps', () => {
   it('AI-071: each result has the name, the player text, the answer and passed, computed from the checks', async () => {
     const provider = new FakeProvider();
     const good = look();
-    const bad = { ending: 'acquitted', narration: 'You win.' };
+    const bad = { ending: 'acquitted', narration: 'You win the case.' };
     provider.queue(good);
     provider.queue(bad);
     const { promise, lines } = run(provider);
