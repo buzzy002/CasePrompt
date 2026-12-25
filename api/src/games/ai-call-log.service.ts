@@ -15,6 +15,8 @@ export interface AiCallEntry {
   /** Null iff the answer was used (DATA-022). */
   failureKind: AiFailureKind | null;
   httpStatus: number | null;
+  /** AI-063: left out of the cost figures (OPS-021). */
+  simulated: boolean;
 }
 
 /**
@@ -106,7 +108,7 @@ export class AiCallLogService {
         success: failureKind === null,
         failureKind,
         httpStatus: entry.httpStatus,
-        simulated: false, // AI-063 is step E10
+        simulated: entry.simulated,
       },
     });
   }
