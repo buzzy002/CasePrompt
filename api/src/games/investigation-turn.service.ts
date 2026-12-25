@@ -1,7 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PromptRenderer } from '../ai/prompt.renderer.js';
-import { errorName } from '../common/error-name.js';
-import { AppException } from '../common/errors.js';
 import { AppConfig } from '../config/config.js';
 import { applyInvestigation } from '../engine/apply-turn.js';
 import { availableActions } from '../engine/game-state.js';
@@ -11,21 +9,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { GameStateRepository } from './game-state.repository.js';
 import { toTurnResult, type TurnResult } from './mappers.js';
 import { ModelCallService } from './model-call.service.js';
+import { TurnCommitService } from './turn-commit.service.js';
 import { TurnGuardService, type TurnContext } from './turn-guard.service.js';
-
-/** The turn was discarded: its lock was taken over, or its game deleted (ENG-044). */
-class TurnDiscardedError extends Error {
-  constructor() {
-    super('The turn no longer holds its game lock.');
-    this.name = 'TurnDiscardedError';
-  }
-}
 
 /** An investigation turn (section 1.3, API-023). */
 @Injectable()
 export class InvestigationTurnService {
-  private readonly logger = new Logger('InvestigationTurn');
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
@@ -33,6 +22,7 @@ export class InvestigationTurnService {
     private readonly games: GameStateRepository,
     private readonly renderer: PromptRenderer,
     private readonly model: ModelCallService,
+    private readonly turns: TurnCommitService,
   ) {}
 
   /**
@@ -91,20 +81,13 @@ export class InvestigationTurnService {
     );
   }
 
-  /**
-   * ENG-050 to ENG-055 in one transaction. Every write is conditioned on the turn
-   * still holding its lock, so a turn whose lock was taken over, or whose user was
-   * deleted with the game (ENG-044), is discarded. The lock is released in the same
-   * transaction, so it cannot outlive a committed turn. If the transaction fails: 500
-   * INTERNAL_ERROR, the state is unchanged, and the call log row keeps
-   * `success = true` (ENG-044), since it was written before.
-   */
+  /** ENG-050 to ENG-055, in the transaction of TurnCommitService (ENG-044). */
   private async commit(
     context: TurnContext,
     text: string,
     answer: InvestigationAnswer,
   ): Promise<TurnResult> {
-    const { gameId, caseId, state, caseData, claimedAt } = context;
+    const { gameId, caseId, state, caseData } = context;
     const effects = applyInvestigation(state, answer, caseData);
     const action =
       effects.actionCode === null
@@ -112,21 +95,18 @@ export class InvestigationTurnService {
         : (caseData.actions.get(effects.actionCode) ?? null);
     const now = new Date();
 
-    let number: number;
-    try {
-      number = await this.prisma.$transaction(async (tx) => {
-        const claimed = await tx.game.updateMany({
-          where: { id: gameId, turnStartedAt: claimedAt },
-          data: {
-            actionsLeft: effects.state.actionsLeft, // ENG-052
-            phase: effects.state.phase, // ENG-054
-            turnStartedAt: null, // DATA-009
-          },
-        });
-        if (claimed.count === 0) {
-          throw new TurnDiscardedError();
-        }
-
+    const number = await this.turns.commit(
+      context,
+      {
+        phase: 'INVESTIGATION',
+        playerText: text,
+        narration: answer.narration,
+      },
+      {
+        actionsLeft: effects.state.actionsLeft, // ENG-052
+        phase: effects.state.phase, // ENG-054
+      },
+      async (tx) => {
         let actionId: string | null = null;
         if (action !== null) {
           // ENG-050: the action joins `done`, its new items join `items`.
@@ -172,32 +152,9 @@ export class InvestigationTurnService {
             },
           });
         }
-
-        // ENG-053, ENG-055: numbered across both phases, failed attempts excluded.
-        const previous = await tx.turn.aggregate({
-          where: { gameId },
-          _max: { number: true },
-        });
-        const turnNumber = (previous._max.number ?? 0) + 1;
-        await tx.turn.create({
-          data: {
-            gameId,
-            number: turnNumber,
-            phase: 'INVESTIGATION',
-            playerText: text,
-            narration: answer.narration,
-            actionId,
-          },
-        });
-        return turnNumber;
-      });
-    } catch (error) {
-      // AI-051: never the error's message, it may quote the player's text.
-      this.logger.error(
-        `Turn transaction failed: game ${gameId}, ${errorName(error)}`,
-      );
-      throw new AppException('INTERNAL_ERROR', 'Internal server error.');
-    }
+        return actionId;
+      },
+    );
 
     return toTurnResult({
       turn: {

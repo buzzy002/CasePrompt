@@ -9,6 +9,7 @@ import { type StartGameBody, startGameSchema } from './games.schemas.js';
 import { GamesService } from './games.service.js';
 import { InvestigationTurnService } from './investigation-turn.service.js';
 import type { GameSummary, GameView, TurnResult } from './mappers.js';
+import { ResolutionTurnService } from './resolution-turn.service.js';
 import { ResolutionService } from './resolution.service.js';
 import { type TurnBody, TurnBodyPipe } from './turn-body.pipe.js';
 
@@ -18,6 +19,7 @@ export class GamesController {
     private readonly games: GamesService,
     private readonly resolution: ResolutionService,
     private readonly investigation: InvestigationTurnService,
+    private readonly trial: ResolutionTurnService,
   ) {}
 
   /**
@@ -73,6 +75,23 @@ export class GamesController {
     @Body(TurnBodyPipe) body: TurnBody,
   ): Promise<TurnResult> {
     return this.investigation.play(user.id, gameId, body.text);
+  }
+
+  /**
+   * POST /api/games/:gameId/resolution/turns (API-023): body `{ text }` only
+   * (ENG-000). The same checks in the same order as an investigation turn
+   * (ENG-070). 200 TurnResult, with `ending` set when the game finished (ENG-077).
+   */
+  @Can.Anyone()
+  @RateLimit('turns')
+  @Post(':gameId/resolution/turns')
+  @HttpCode(200)
+  playResolutionTurn(
+    @CurrentUser() user: AuthUser,
+    @Param('gameId', GameIdPipe) gameId: string,
+    @Body(TurnBodyPipe) body: TurnBody,
+  ): Promise<TurnResult> {
+    return this.trial.play(user.id, gameId, body.text);
   }
 
   /**
