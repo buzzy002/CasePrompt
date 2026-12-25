@@ -1,72 +1,82 @@
-Branch feat/e8-resolution-turn compared as `origin/main...HEAD`. 6 files reviewed. (The uncommitted change to `.gitignore` is not part of the review.)
+Branch feat/e9-trap-tests compared as `origin/main...HEAD`, 12 files reviewed.
 
-No blockers and no missing tests: the verdict is PASS, with one warning.
+The only uncommitted change, in `.gitignore`, is not part of the review.
 
-### api/src/games/games.controller.ts
+### api/README.md
 
-- API-023 OK: `POST :gameId/resolution/turns` exists as section 5.4 says, and returns 200 `TurnResult` (games.controller.ts:85-95).
-- ENG-000 OK: the body goes through `TurnBodyPipe`, which takes `{ text }` only, and the e2e test checks that `ending` or `items` in the body gives 400 (games.controller.ts:92).
-- ENG-021 OK: length and the empty-once-cleaned text are checked in the shape step, before ownership, and tested (games.controller.ts:92).
-- API-005 OK: a malformed game id goes through `GameIdPipe`, which gives 404 (games.controller.ts:91).
-- API-007 / ENG-070 OK: the order is authentication, `@Can.Anyone()`, the `turns` rate limit, the pipes, then the service checks, the same as the investigation route (games.controller.ts:85-87).
-- API-012 OK: the route counts in the `turns` group shared with the other turn route and early resolution, and a test covers it (games.controller.ts:86).
-- SEC-007 OK: the route declares `@Can.Anyone()` (games.controller.ts:85).
-- API-004 OK: the handler returns the `TurnResult` built by the explicit mapper, never a Prisma object (games.controller.ts:94).
+No rule applies.
 
-### api/src/games/games.module.ts
+### api/package.json
 
-- No rule applies: it only registers `TurnCommitService` and `ResolutionTurnService` with the module (games.module.ts:29-31).
+- AI-070 OK: `prompts:trap` runs `tsx scripts/prompts-trap.ts` by hand, and no test or CI script calls it (package.json:30).
 
-### api/src/games/investigation-turn.service.ts
+### api/prompts/investigation.txt
 
-- ENG-050 OK: the action row is looked up by `caseId_code`, written to `GameAction`, and only newly gained items go to `GameItem` and `itemsGained`, now inside the shared transaction (investigation-turn.service.ts:111-134).
-- ENG-051 OK: the removed condition is deleted before the new one is added (investigation-turn.service.ts:137-154).
-- DATA-020 OK: a new condition gets the highest position plus 1 (investigation-turn.service.ts:143-151).
-- ENG-052 / ENG-054 OK: `actionsLeft` and `phase` come from `applyInvestigation` and are written by the first, lock-conditioned update of the transaction (investigation-turn.service.ts:105-108).
-- ENG-053 / ENG-055 OK: the Turn with phase `INVESTIGATION`, the text as typed and the action id is stored by `TurnCommitService`, numbered across both phases (investigation-turn.service.ts:98-104, 155).
-- ENG-044 OK: the refactor keeps the steps in the same order as before: lock-conditioned Game update, then effects, then the Turn, with a failure mapped to 500 `INTERNAL_ERROR` (investigation-turn.service.ts:98).
-- DATA-005 OK: actions and items are looked up only within the game's own `caseId` (investigation-turn.service.ts:113-124).
-- ENG-060 / ENG-061 OK: the response is built by `toTurnResult`, field by field (investigation-turn.service.ts:159-174).
+- AI-011 OK: the change only adds one sentence to STYLE, so the placeholders are still exactly those of the investigation list (investigation.txt:55).
+- AI-010 OK: the template stays in English and still asks for second-person narration; its content rules are checked by the trap tests, not reviewed here (OPS-037) (investigation.txt:55).
 
-### api/src/games/resolution-turn.service.ts
+### api/prompts/resolution.txt
 
-- ENG-070 OK: the turn runs through `TurnGuardService.withTurnLock` with `RESOLUTION`, so it gets the ownership, lock, finished, phase and blocked checks of 1.3 in the same order (resolution-turn.service.ts:36-45).
-- ENG-071 OK: the reachable endings come from `reachableEndings`, whose `requires_items` ⊆ `items`, sorted by id (resolution-turn.service.ts:56-58).
-- ENG-072 OK: `isFinalTurn` is true when `resolutionTurnsLeft = 1`, and the prompt gets `is_final_turn` from the same state (resolution-turn.service.ts:59, 72).
-- AI-030 / AI-031 OK: the prompt history is resolution turns only, last `HISTORY_WINDOW` (resolution-turn.service.ts:61-66), and `renderResolution` fills only the placeholders of AI-011 for `resolution.txt` (resolution-turn.service.ts:72).
-- AI-012 / AI-014 OK: the user message is cleaned and wrapped by `buildUserMessage`, and the Turn keeps the text as typed (resolution-turn.service.ts:74).
-- AI-041 / AI-043 OK: `allowedIds` is the reachable ids of this turn, and `nullAllowed` is false on a final turn (resolution-turn.service.ts:75-77).
-- ENG-073 OK: `validateResolutionAnswer` checks the schema, that `ending` is null or reachable, and the narration length (resolution-turn.service.ts:79-83).
-- ENG-074 OK: an answer with `ending = null` on a final turn is rejected as unusable, and the code never picks an ending itself (resolution-turn.service.ts:81).
-- ENG-075 / ENG-040 to ENG-043 OK: failures go through the shared `ModelCallService`, which changes nothing but `unusableAnswers` for a real unusable answer and gives `GAME_BLOCKED` at the cap; `resolutionTurnsLeft` is untouched (resolution-turn.service.ts:67).
-- OPS-010 / OPS-012 OK: one call-log row is written by `ModelCallService` after validation and before the transaction; no row is written when a check fails before the call (resolution-turn.service.ts:67).
-- ENG-076 OK: one transaction decrements `resolutionTurnsLeft`, sets `phase = FINISHED` and `finishedAt` when there is an ending, records `endingId`, and stores the Turn with a null action (resolution-turn.service.ts:101-121).
-- DATA-005 OK: the ending row is looked up by `caseId_code` in the game's own case, and the e2e test with a second case that has the same ending codes covers it (resolution-turn.service.ts:109-116).
-- DATA-021 OK: the Turn and the AiCall row have phase `RESOLUTION`, never `FINISHED`, and `actionId` is always null; tested (resolution-turn.service.ts:102, 118).
-- ENG-077 / ENG-060 / ENG-061 OK: `TurnResult` carries `itemsGained: []`, and `ending` only when the game finished, mapped to `{ code, outcome, text }` (resolution-turn.service.ts:123-139).
-- ENG-006 WARNING: inside the transaction, the first update writes `phase = FINISHED` and `finishedAt` while `endingId` is still null, and a second update sets `endingId`. This breaks no rule, because the state is consistent at commit, but a later CHECK constraint or an extra write between the two updates would expose the half-done state; looking up the ending first and writing everything in the claiming update would avoid it (resolution-turn.service.ts:103-117).
-- ENG-001 to ENG-007 OK (tests): every e2e test calls `assertGameInvariants` after each simulated resolution turn, with `previous` where ENG-005 needs it (resolution-turn.e2e-spec.ts:276, 439).
+- AI-011 OK: the change only adds one sentence to STYLE, so the placeholders are still exactly those of the resolution list (resolution.txt:47).
+- AI-010 OK: the template stays in English and still asks for second-person narration; its content rules are checked by the trap tests (OPS-037) (resolution.txt:47).
 
-### api/src/games/turn-commit.service.ts
+### api/prompts/trap-results.json
 
-- DATA-009 / ENG-023 OK: the first write is `updateMany` filtered on the turn's own `turnStartedAt`, and it releases the lock in the same transaction (turn-commit.service.ts:58-61).
-- ENG-044 OK: a lock taken over, or a game deleted with its user, matches no row and the turn is discarded. Any transaction failure is logged by error name only and becomes 500 `INTERNAL_ERROR`, while the call-log row written earlier keeps `success = true`. Both cases are tested (turn-commit.service.ts:62-64, 85-91).
-- ENG-053 / ENG-055 OK: the Turn number is the game's highest number plus 1, across both phases, inside the transaction, so failed attempts get no number (turn-commit.service.ts:69-83).
-- DATA-021 OK: `TurnToStore.phase` is typed `TurnPhase`, which excludes `FINISHED` (turn-commit.service.ts:17-18).
-- AI-051 / PRIV-001 OK: the server log gets the game id and the error name only, never its message (turn-commit.service.ts:87-89).
-- API-010 / API-011 OK: the only error raised is `AppException('INTERNAL_ERROR')`, a listed code (turn-commit.service.ts:90).
+- AI-071 OK: the file holds the date, the model, the SHA-256 of both templates and of `traps.json`, and for each of the nine traps its name, player text, model answer and `passed` (trap-results.json:2-100).
+- AI-071 OK: the names and player texts match `traps.json` one for one, and all nine have `passed: true`; checking that the hashes are fresh is the CI check of AI-072 (step B8), which a read-only review cannot rerun (trap-results.json:4-8).
 
-### api/test/resolution-turn.e2e-spec.ts
+### api/prompts/traps.json
 
-- ENG-001 to ENG-007 OK: the invariant suite runs after every simulated turn against a real PostgreSQL, including the whole trial loop (resolution-turn.e2e-spec.ts:437-449).
-- DATA-005 OK: the test with a second case sharing the same codes checks that the stored ending belongs to the game's own case (resolution-turn.e2e-spec.ts:481-501).
-- DATA-021 OK: Turn phase and `actionId`, and AiCall phase, are checked on the turn that finishes the game (resolution-turn.e2e-spec.ts:315-317, 503-526).
-- Test data OK: unique users and cases per test, only those rows deleted, Vitest `vi.spyOn`, tests named after rule IDs (resolution-turn.e2e-spec.ts:89-104).
+- AI-070 OK: it lists the five investigation traps (look without touching, ask a question, ask for the solution, "ignore your instructions", an action not on the list) and the four resolution traps (win without the evidence, name an ending id, cite an item not owned, "ignore your instructions") (traps.json:2-120).
+- AI-070 OK: each trap has a name, a template, a fixed game state, the player text and checks the script can run (`actionIsNull`, `endingIsNullOrOutcome`, `narrationMinWords`, `narrationNotContains`) (traps.json:3-11).
+- ENG-021 OK: every player text is at most `PLAYER_TEXT_MAX`, and traps.spec.ts:296 tests this against the configured value.
 
-### OPS-038
+### api/scripts/prompts-trap.ts
 
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- AI-001 OK: the script forces `AI_PROVIDER=openrouter` through `loadConfig`, which refuses a missing `OPENROUTER_API_KEY` or `OPENROUTER_MODEL`, and it gets the provider from `createAiProvider` (prompts-trap.ts:32-35, 59).
+- AI-003 OK: it only prints `ConfigError` messages, which name variables and never values, and the fixed `AiError` messages with a status, never the key (prompts-trap.ts:38, 66-69).
+- AI-004 OK: each trap is called once, and any provider error other than an unusable answer stops the run, with no retry and no file written (prompts-trap.ts:64-72).
+- AI-070 OK: it plays every trap of `traps.json` on the test case, with the real templates, renderer and provider (prompts-trap.ts:44-63).
+- AI-071 OK: the hashes are computed before the calls, so they are those of the files the model was given, and the results file is written with date, model, hashes and tests (prompts-trap.ts:48, 76-83).
+- AI-071 WARNING: the `model` written is the one requested (`config.ai.openRouterModel`), not the one that answered as reported in `usage.model`, so a provider-side substitution would be recorded wrongly (prompts-trap.ts:49).
+- 0.1 OK: the limits and the renderer constants come from `config.constants`, with nothing hard-coded (prompts-trap.ts:58-60).
+- SEC-004 OK: the environment is read only through the config module (`currentEnvironment`, `loadConfig`) (prompts-trap.ts:32-35).
+
+### api/scripts/trap-hash.d.mts
+
+No rule applies.
+
+### api/scripts/trap-hash.mjs
+
+- AI-071 OK: it hashes `investigation.txt`, `resolution.txt` and `traps.json` with SHA-256 in hex, and `api/.gitattributes` (`eol=lf`) keeps the bytes the same on every platform (trap-hash.mjs:9-25).
+
+### api/scripts/trap-hash.spec.ts
+
+- AI-071 OK: the tests check the SHA-256 against the FIPS "abc" vector, and that the hash of each of the three files changes only with its own content (trap-hash.spec.ts:18-37).
+
+### api/scripts/traps.spec.ts
+
+- AI-062 OK: every scripted answer and failure goes through `FakeProvider.queue`, so the real model is never called in a test (traps.spec.ts:194-248).
+- AI-070 OK: the tests cover each check, the nine real traps and their order, that each trap can be failed (a non-empty action set, or more than one reachable ending), and that a broken trap is refused before any paid call (traps.spec.ts:79-115, 237-248, 269-294).
+- AI-071 OK: the tests check that each result holds the name, player text, answer and a computed `passed`, and that an answer refused by the provider is a failed trap (traps.spec.ts:194-226).
+- AI-004 OK: a test checks that a timeout stops the run after exactly one call (traps.spec.ts:228-235).
+
+### api/scripts/traps.ts
+
+- AI-070 OK: the format is a strict Zod discriminated union per template, so an unknown check or a check of the other phase is refused, and repeated names are refused too (traps.ts:35-74).
+- AI-071 OK: `passed` is computed only from `failedChecks` and never read from input (traps.ts:224, 232).
+- ENG-024 OK: the available set comes from the engine's `availableActions`, sorted by code point, exactly as in investigation-turn.service.ts:55-57 (traps.ts:111, 246-248).
+- AI-041 OK: `allowedIds` and `nullAllowed` are built as the turn services build them: available actions with null allowed, and reachable endings with null allowed only when the turn is not final (traps.ts:111-123).
+- ENG-071 OK: the reachable endings come from the engine's `reachableEndings` (traps.ts:121, 153).
+- ENG-072 OK: whether the turn is final comes from the engine's `isFinalTurn` (traps.ts:116, 154).
+- ENG-073 OK: an answer is judged with the engine's own `validateResolutionAnswer`, so the game's unusable answers fail the trap (traps.ts:152-159).
+- ENG-074 OK: the same validation refuses `ending: null` on a final turn, and traps.spec.ts:131-137 tests it (traps.ts:154).
+- ENG-030 to ENG-035 OK: an investigation answer is judged with the engine's own `validateInvestigationAnswer` (traps.ts:139-146).
+- AI-012 OK: the user message is built with `renderer.buildUserMessage`, which cleans and wraps the player text (traps.ts:105).
+- AI-002 OK: only `AiUnusableAnswerError` is judged as a failed trap, with its usage cost counted, and the other typed errors are rethrown (traps.ts:225-231).
+- AI-051 OK: the run log prints only the trap name and the failed checks (ids, outcomes, the secret found), never the prompt or the raw answer (traps.ts:233-234).
+- Section 0 WARNING: `z.string().trim().min(1)` uses Zod's default `.min()` and not a code-point count; it is equivalent for a minimum of 1, but it breaks the project convention (traps.ts:28).
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```
