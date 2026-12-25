@@ -85,6 +85,16 @@ The format is defined in `src/cases/case.schema.ts`. After changing it, regenera
 npm run case:schema
 ```
 
+## Prompt trap tests
+
+After changing a file of `prompts/`, play the traps of `prompts/traps.json` against the real model (AI-070) and commit the `prompts/trap-results.json` it writes (AI-071):
+
+```bash
+npm run prompts:trap
+```
+
+It needs `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`, and uses the real model even with `AI_PROVIDER=fake`. Each run makes one paid call per trap, so it never runs in CI or in the tests. It exits with an error when a trap fails. The checks a trap can use are listed at the top of `scripts/traps.ts`.
+
 ## Administrators
 
 Roles change on the server only, never through the API (API-030):
