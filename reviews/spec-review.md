@@ -1,47 +1,78 @@
-Compared feat/f10-account-ui against `origin/main...HEAD` (HEAD = "F10: test the account page (API-021, PRIV-003, API-051, API-055)"). I reviewed 5 files. The uncommitted change to `.gitignore` is not part of this review.
+Branch feat/f11-landing-legal compared with `origin/main...HEAD`, excluding `reviews/`: 10 files reviewed.
 
-### frontend/src/App.vue
+There is one uncommitted change (`.gitignore`). It is not part of this review.
 
-- API-052 OK: the header has no `v-html`; every text is static or rendered through the `UserMenu` component with `{{ }}` (App.vue:38-44).
-- OPS-023 OK: the top bar shows no admin dashboard entry to players, and `/admin` stays behind `requiresAdmin` in the router guard (App.vue:38-44, router/index.ts:64-69).
-- PRIV-003 OK: a signed-in player reaches the account page (and so the deletion) from the top bar through `UserMenu`, which replaces the old email span and Logout button (App.vue:40).
-- 0.1 OK: no configuration value is hard-coded in the header.
+### frontend/src/components/LegalFooter.vue
+
+- PRIV-004 OK: the footer holds a `RouterLink` to `/legal`, which lets the landing, plans and profile pages link the legal page the same way (LegalFooter.vue:9).
+- API-052 OK: the slot and the link text are rendered as text, with no `v-html` (LegalFooter.vue:8-11).
+- Section 0 OK: the link text is in English, and its cream colour (inherited from `main`) with a `kraft` hover is readable on the desk (LegalFooter.vue:9).
 
 ### frontend/src/components/UserMenu.spec.ts
 
-- PRIV-003 OK: the tests check that the email opens a menu with Profile, My games and Logout, that Profile leads to `/account`, and that the menu still works while the user is not loaded (UserMenu.spec.ts:51-67, 112-122).
-- API-051 OK: the error text from the API (`message`) is never asserted as shown; the menu falls back to "Profile" when the user cannot be loaded (UserMenu.spec.ts:112-118).
-- Section 0 OK: test names and texts are in English, and enum values are in capitals (`PLAYER`, `FREE`).
+- No rule applies.
 
-### frontend/src/components/UserMenu.vue
+### frontend/src/style.css
 
-- API-052 OK: the email is rendered with `{{ auth.user?.email ?? 'Profile' }}`, never with `v-html` (UserMenu.vue:66).
-- PRIV-003 OK: the menu always offers "Profile" (`/account`), where the account can be deleted (UserMenu.vue:87-95).
-- OPS-023 OK: the menu has no admin entry, so the dashboard is not exposed to players (UserMenu.vue:82-114).
-- 0.1 OK: no configuration value is hard-coded; colours come only from theme variables (`bg-kraft`, `border-kraft-dark`, `text-noir`, `border-noir/20`) defined in style.css (UserMenu.vue:85).
-- Section 0 OK: every interface text is in English ("Profile", "My games", "Logout").
-- DESIGN WARNING: docs/DESIGN.md does not describe a drop-down user menu (sections 5 and 8 only cover a top bar that wraps); as announced, this is left for a separate Design PR (UserMenu.vue:82).
+- Section 0.1 OK: the two new theme colours (`note`, `note-dark`) and the two height variants (`tall`, `roomy`) are presentation only; no configuration constant is written here (style.css:10-11, style.css:28-29).
 
 ### frontend/src/views/AccountView.spec.ts
 
-- API-055 OK: the test uses plan names other than the defaults ("Beginner", "Inspector"), and checks that the name comes from `GET /api/plans` and that `FREE` / `PREMIUM` never appear (AccountView.spec.ts:20-35, 84-91).
-- API-021 OK: the tests check that deletion sends the password as typed, spaces included, exactly once, then logs out and goes to `/`; a double click sends one request (AccountView.spec.ts:46, 112-139).
-- PRIV-003 OK: the tests check that nothing is sent before the confirmation, that "Keep my account" cancels, and that deletion stays possible when the plans cannot be loaded (AccountView.spec.ts:93-110, 174-187).
-- API-051 OK: the tests check that the message shown is `messageFor(code)` and never the API's `message` (AccountView.spec.ts:141-160).
-- SEC-006 OK: the test checks that an `UNAUTHENTICATED` answer during deletion clears the session, so the player logs in again (AccountView.spec.ts:162-172).
+- PRIV-004 OK: a new test checks that the profile page's footer links to `/legal` (AccountView.spec.ts:93-96).
 
 ### frontend/src/views/AccountView.vue
 
-- API-021 OK: deletion asks for the password again, sends `DELETE /api/auth/me` with `{ password }` through `api.deleteMe`, and a second click is ignored while a deletion runs (AccountView.vue:51-56, endpoints.ts:163).
-- PRIV-003 OK: the page says games and typed texts are deleted at once, asks for confirmation in place, and on success clears the session and leaves (AccountView.vue:99-102, 115-135, 65-66).
-- Section 0 OK: the password is never trimmed (checked with `=== ''` and sent as typed), no length is counted with `.length`, and all texts are in English (AccountView.vue:44, 56).
-- API-051 OK: both error paragraphs show `messageFor(code)` from `errorCodeOf(error)`, never the API's `message` (AccountView.vue:36, 58, 77-79, 111-113).
-- API-052 OK: the email, plan name and error texts are rendered with `{{ }}`; the file has no `v-html` (AccountView.vue:83, 87, 78, 112).
-- API-055 / API-025 OK: the plan name comes from `GET /api/plans`, matched on `auth.user.plan`; the enum value is never shown, and the row is hidden when no name matches (AccountView.vue:26-28, 85-88).
-- SEC-006 OK: an `UNAUTHENTICATED` answer, at load or during deletion, goes through `auth.handleApiError`, which clears the session and sends the player to `/login` (AccountView.vue:33, 62; stores/auth.ts:55-62).
-- 0.1 OK: no configuration value is hard-coded; colours are theme variables only, and `text-stamp` is used only on paper, as DESIGN.md asks (AccountView.vue:77, 98, 111).
+- PRIV-003 OK: the deletion form, its confirmation in place and the password sent untrimmed are unchanged by the side-by-side layout (AccountView.vue:101-155).
+- API-051 OK: the load and delete errors are shown with `messageFor(code)`, never with the API's `message` (AccountView.vue:83, AccountView.vue:121).
+- API-055 OK: the plan name comes from `GET /api/plans`, and the enum value is never shown (AccountView.vue:27-29, AccountView.vue:91).
+- PRIV-004 OK: the profile page now ends with the shared `LegalFooter` (AccountView.vue:158).
+
+### frontend/src/views/LandingView.spec.ts
+
+- PRIV-004 OK: the tests check the links to `/register`, `/login` and `/legal` for a visitor, and to `/cases`, `/games` and `/legal` when signed in (LandingView.spec.ts:58-70).
+- OPS-005, API-025, API-055 OK: the tests use plan names and prices that are not the defaults, check that both plans are shown as the API sends them along with the no-payment sentence, and check that the enum values never appear (LandingView.spec.ts:72-85).
+- API-051 OK: a test checks that a failed plans load shows the code's message, never the developer text, and that the rest of the page stays (LandingView.spec.ts:87-99).
+- API-041 OK: a test checks that the photo's URL is under `/api/images/`, that its alt text is not empty, and that the photo is removed on an image error (LandingView.spec.ts:101-111).
+
+### frontend/src/views/LandingView.vue
+
+- OPS-005 OK: both plans are shown with their limits and prices from `GET /api/plans` through `PlanCard`, and the page says "This is a school project: no payment is taken." (LandingView.vue:49-50, LandingView.vue:159-161, LandingView.vue:165).
+- API-025 OK: the plan names, limits and prices are read from `api.plans()`; nothing about plans is hard-coded, and `'FREE'` is only used to find the plan of a new account (LandingView.vue:25-27).
+- API-055 OK: "Every new account starts with …" uses the configured name, and the enum values never reach the screen (LandingView.vue:25-27, LandingView.vue:147-149).
+- API-051 OK: a failed plans load is shown with `ErrorCard`, whose text is chosen from the code (LandingView.vue:157).
+- API-052 OK: every text is rendered with `{{ }}`, and there is no `v-html` in the file (LandingView.vue:58-173).
+- API-041 OK: the photo comes from the public route `/api/images/bernaise-office.jpg`, a name the loaded case uses as `sceneImage` (cases/professor-bernaise.json:13), and it is removed if the file cannot be loaded (LandingView.vue:21, LandingView.vue:103-106).
+- ENG-063 OK: the visitor sees only the scene image and the case title; `scene.description` and `scene.details` are never shown, and the alt text is a hand-written description of what the picture visibly shows (LandingView.vue:104, LandingView.vue:111).
+- PRIV-004 OK: the landing page links the legal page through `LegalFooter` (LandingView.vue:164-166).
+- Section 0.1 OK: no configuration constant is hard-coded in the page (LandingView.vue:1-57).
+- Section 0 OK: every text on the page is in English (LandingView.vue:29-46, LandingView.vue:74-111).
+- CASE-037 WARNING: the photo's file name and the caption "Who killed Professor Bernaise?" are copies of case content written in the code (LandingView.vue:21, LandingView.vue:111), and the comment saying the photo is left out once the case is retired is wrong: a retired case keeps its `Case` row, and the image route does not check `active` (api/src/images/images.controller.ts:51-53), so the landing page would keep showing a retired case and would not follow a change of its title.
+- DESIGN.md section 3 WARNING: the `h1` is `text-3xl`, then `text-4xl` in a roomy window, which is larger than the title sizes DESIGN.md allows, and DESIGN.md does not describe the sticky notes, their tilt, the folded corner or the window-filling first screen (LandingView.vue:78, LandingView.vue:117-136); the PR says this, and DESIGN.md will be updated in a separate PR, as CLAUDE.md asks.
+- DESIGN.md section 8 WARNING: the "How it works" section has a fixed maximum height from `lg` up (`lg:max-h-84`, `roomy:max-h-96`) and nothing to handle overflow, so with text-only zoom or a longer step text the notes can spill over the "Plans" section (LandingView.vue:118).
+
+### frontend/src/views/LegalView.vue
+
+- PRIV-004 OK: the page says who runs the site, the CasePrompt team in a school project (LegalView.vue:13-16).
+- PRIV-004 OK: it lists what is stored and why (email, password hash, plan, games and typed texts, call log), and this matches what `api/prisma/schema.prisma` stores: `User` email, `passwordHash` and `plan`, `Turn.playerText`, and `AiCall` (LegalView.vue:21-37).
+- PRIV-004 OK: it says the narration is written by an AI through OpenRouter (LegalView.vue:43-44).
+- PRIV-004 OK: it tells players not to type personal information into the game (LegalView.vue:47).
+- PRIV-004 OK: it says data is kept until the account is deleted, and that the call log then keeps only anonymous figures, which matches `AiCall.userId` and `gameId` being set to null on delete (DATA-006) (LegalView.vue:52-55).
+- PRIV-004 OK: it explains how to delete the account, through a link to `/account` and the password (LegalView.vue:60-67).
+- PRIV-001 OK: "We ask for nothing else when you sign up" is true; sign-up only takes `{ email, password }` (LegalView.vue:37).
+- PRIV-002 OK: "Your email is not [sent]" and "Prompts only go to providers that do not keep them" are true: the OpenRouter request holds only the system and user messages, with no user field, and sets `provider.data_collection: "deny"` (api/src/ai/openrouter.provider.ts:104-122; LegalView.vue:44-45).
+- API-052 OK: every text is rendered as plain template text, with no `v-html` (LegalView.vue:6-71).
+
+### frontend/src/views/PlansView.spec.ts
+
+- OPS-005 OK: the test now checks that the links are `/checkout` then `/legal`, that the first one is "Upgrade", and that the footer says no payment is taken (PlansView.spec.ts:86-90).
+
+### frontend/src/views/PlansView.vue
+
+- API-025 OK: the plans are still read only from `api.plans()`, with nothing hard-coded (PlansView.vue:26-27, PlansView.vue:45).
+- OPS-005 OK: the page now says "This is a school project: no payment is taken." (PlansView.vue:56).
+- PRIV-004 OK: the plans page also links the legal page through `LegalFooter` (PlansView.vue:55-57).
 - OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
 ```
