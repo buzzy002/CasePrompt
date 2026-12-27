@@ -140,13 +140,17 @@ onMounted(load);
               data-test="per-player"
               class="w-full border-collapse text-right text-sm"
             >
-              <thead class="sticky top-0 bg-paper">
-                <tr class="border-b-2 border-noir text-xs">
+              <!-- The line under the titles is drawn by the thead: a row border scrolls away.
+             1 px higher, or the rows show above it. -->
+              <thead
+                class="sticky -top-px bg-paper after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-noir"
+              >
+                <tr class="text-xs">
                   <th scope="col" class="py-2 pr-4 text-left">Player</th>
                   <th scope="col" class="py-2 pr-4 text-left">Plan</th>
                   <th scope="col" class="py-2 pr-4">Games started</th>
                   <th scope="col" class="py-2 pr-4">Calls</th>
-                  <th scope="col" class="py-2">Cost</th>
+                  <th scope="col" class="py-2 pr-4">Cost</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-noir/20">
@@ -166,7 +170,9 @@ onMounted(load);
                     {{ formatNumber(player.gamesStarted) }}
                   </td>
                   <td class="py-2 pr-4">{{ formatNumber(player.calls) }}</td>
-                  <td class="py-2 whitespace-nowrap">{{ player.costEur }} €</td>
+                  <td class="py-2 pr-4 whitespace-nowrap">
+                    {{ player.costEur }} €
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -187,8 +193,12 @@ onMounted(load);
               data-test="per-day"
               class="w-full border-collapse text-right text-sm"
             >
-              <thead class="sticky top-0 bg-paper">
-                <tr class="border-b-2 border-noir text-xs">
+              <!-- The line under the titles is drawn by the thead: a row border scrolls away.
+             1 px higher, or the rows show above it. -->
+              <thead
+                class="sticky -top-px bg-paper after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-noir"
+              >
+                <tr class="text-xs">
                   <th scope="col" class="py-2 pr-4 text-left">Day (UTC)</th>
                   <th scope="col" class="py-2 pr-4">Calls</th>
                   <th scope="col" class="py-2 pr-4">Failed</th>

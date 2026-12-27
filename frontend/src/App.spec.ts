@@ -42,7 +42,11 @@ describe('App: the Admin link (F12)', () => {
     const { wrapper, links } = await mountApp('ADMINISTRATOR');
     expect(links()).toContain('/admin');
 
-    await wrapper.get('header button').trigger('click');
+    // In the menu of F10, after the button that opens it.
+    const logout = wrapper
+      .findAll('header button')
+      .find((button) => button.text() === 'Logout');
+    await logout!.trigger('click');
     await flushPromises();
     expect(links()).not.toContain('/admin');
   });

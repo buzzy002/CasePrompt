@@ -197,6 +197,26 @@ describe('CallLog (F13)', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
+  it('API-051: a first page that fails can be asked again', async () => {
+    vi.mocked(api.calls)
+      .mockRejectedValueOnce(
+        new ApiError(500, 'INTERNAL_ERROR', 'Developer text, never shown.'),
+      )
+      .mockResolvedValueOnce({ rows: [call('c1')], nextCursor: null });
+    const { wrapper, rows, more } = await mountLog();
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Something went wrong. Try again.',
+    );
+    expect(more().text()).toBe('Try again');
+
+    await more().trigger('click');
+    await flushPromises();
+    expect(api.calls).toHaveBeenLastCalledWith({ cursor: null });
+    expect(rows()).toHaveLength(1);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(more().exists()).toBe(false);
+  });
+
   it('OPS-013: says so when nothing was ever called', async () => {
     vi.mocked(api.calls).mockResolvedValue({ rows: [], nextCursor: null });
     const { wrapper } = await mountLog();

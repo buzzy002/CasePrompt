@@ -79,8 +79,12 @@ onMounted(loadMore);
       aria-label="Calls"
     >
       <table class="w-full border-collapse text-left text-sm">
-        <thead class="sticky top-0 bg-paper">
-          <tr class="border-b-2 border-noir text-xs whitespace-nowrap">
+        <!-- The line under the titles is drawn by the thead: a row border scrolls away.
+             1 px higher, or the rows show above it. -->
+        <thead
+          class="sticky -top-px bg-paper after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-noir"
+        >
+          <tr class="text-xs whitespace-nowrap">
             <th scope="col" class="py-2 pr-4">Date (UTC)</th>
             <th scope="col" class="py-2 pr-4">Player</th>
             <th scope="col" class="py-2 pr-4">Phase</th>
@@ -156,6 +160,10 @@ onMounted(loadMore);
     <p v-if="rows === null && loading" class="m-0 text-sm">
       Loading the calls…
     </p>
+    <!-- The first page failed: there is no cursor yet, ask for it again. -->
+    <div v-else-if="rows === null" class="mt-4 shrink-0">
+      <BaseButton variant="kraft" @click="loadMore">Try again</BaseButton>
+    </div>
     <div v-else-if="nextCursor" class="mt-4 shrink-0">
       <BaseButton variant="kraft" :disabled="loading" @click="loadMore">
         {{ loading ? 'Loading…' : 'Load more' }}
