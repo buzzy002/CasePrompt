@@ -512,15 +512,40 @@ describe('case:load', () => {
     expect(await isActive(present.id)).toBe(true);
   });
 
-  it('OPS-036, CASE-034: a refused case exits non-zero, and nothing is retired', async () => {
-    const { file: refused } = await caseWithGame();
+  it('OPS-036, CASE-034: one refused case, and the command changes nothing: no case loaded, updated or retired, no game deleted', async () => {
     const missing = uniqueFile();
     await load(missing);
-    const path = write({ ...refused, side: 'PROSECUTION' });
+    // Loaded in the order of the names: one file before the refused ones, one after.
+    const created = { ...uniqueFile(), id: `a-${randomUUID()}` };
+    const updated = { ...uniqueFile(), id: `z-${randomUUID()}` };
+    await load(updated);
+    const before = await rowsOf(updated.id);
+    write(created);
+    write({ ...updated, title: 'A new title' });
+    const games = [await caseWithGame(), await caseWithGame()];
+    const paths = games.map(({ file }) =>
+      write({ ...file, side: 'PROSECUTION' }),
+    );
+
     expect(await run(['--all'])).toBe(1);
-    expect(errors[0]).toContain(path);
-    expect(errors[0]).toContain('side: cannot change from');
+    // CASE-031: every refusal, not only the first.
+    for (const path of paths) {
+      expect(
+        errors.some(
+          (e) => e.startsWith(path) && e.includes('side: cannot change from'),
+        ),
+      ).toBe(true);
+    }
+    expect(errors.at(-1)).toBe(
+      'case:load failed: 2 case(s) refused, no case was changed.',
+    );
+    expect(logs).toEqual([]);
+    expect(await rowsOf(created.id)).toBeNull();
+    expect(await rowsOf(updated.id)).toEqual(before);
     expect(await isActive(missing.id)).toBe(true);
+    for (const { game } of games) {
+      await assertGameInvariants(prisma, game.id);
+    }
   });
 
   it('CASE-031: one invalid file, and no case is loaded', async () => {

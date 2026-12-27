@@ -11,7 +11,7 @@ import { type CaseError, formatPath, validateCase } from './case.validate.js';
 type ParsedCase = z.output<typeof caseSchema>;
 type Tx = Prisma.TransactionClient;
 
-/** How long one import may take. Prisma's default, 5 seconds, is short for a big case. */
+/** How long an import may take. Prisma's default, 5 seconds, is short for many cases. */
 const TRANSACTION_TIMEOUT_MS = 60_000;
 
 /** The file is not valid (2.4), or its changes are not allowed (CASE-034). */
@@ -64,52 +64,125 @@ export async function loadCase(
   json: unknown,
   { imagesDir, resetGames = false }: LoadCaseOptions,
 ): Promise<LoadCaseResult> {
+  const file = parseCase(json, imagesDir);
+  return prisma.$transaction((tx) => importCase(tx, file, resetGames), {
+    timeout: TRANSACTION_TIMEOUT_MS,
+  });
+}
+
+/** Some cases of a loadCases have games that their files would break (CASE-034). */
+export class CasesRefusedError extends Error {
+  constructor(
+    /** Every refused case; `index` is its place in the list given to loadCases. */
+    readonly refusals: { index: number; error: CaseHasGamesError }[],
+  ) {
+    super(refusals.map(({ error }) => error.message).join('\n'));
+    this.name = 'CasesRefusedError';
+  }
+}
+
+export interface LoadCasesOptions extends LoadCaseOptions {
+  /** CASE-037: then retire every active case that is not one of these files. */
+  retireOthers?: boolean;
+}
+
+export interface LoadCasesResult {
+  loaded: LoadCaseResult[];
+  /** The ids of the cases retired by `retireOthers`. */
+  retired: string[];
+}
+
+/**
+ * loadCase for several files, in ONE transaction: a stopped deployment (OPS-036) leaves
+ * the previous version of the API with exactly the cases it had. Throws a
+ * CasesRefusedError listing every refused case, and then writes nothing.
+ */
+export async function loadCases(
+  prisma: PrismaClient,
+  jsons: readonly unknown[],
+  { imagesDir, resetGames = false, retireOthers = false }: LoadCasesOptions,
+): Promise<LoadCasesResult> {
+  const files = jsons.map((json) => parseCase(json, imagesDir));
+  return prisma.$transaction(
+    async (tx) => {
+      const loaded: LoadCaseResult[] = [];
+      const refusals: CasesRefusedError['refusals'] = [];
+      for (const [index, file] of files.entries()) {
+        try {
+          loaded.push(await importCase(tx, file, resetGames));
+        } catch (error) {
+          if (!(error instanceof CaseHasGamesError)) {
+            throw error;
+          }
+          // Go on, to report every refusal at once (CASE-031).
+          refusals.push({ index, error });
+        }
+      }
+      if (refusals.length > 0) {
+        throw new CasesRefusedError(refusals);
+      }
+      const retired = retireOthers
+        ? await retireMissingCases(
+            tx,
+            files.map(({ id }) => id),
+          )
+        : [];
+      return { loaded, retired };
+    },
+    { timeout: TRANSACTION_TIMEOUT_MS },
+  );
+}
+
+/** The parsed case, or a CaseLoadError with every error of the file (CASE-031). */
+function parseCase(json: unknown, imagesDir: string): ParsedCase {
   const errors = validateCase(json, { imagesDir });
   if (errors.length > 0) {
     throw new CaseLoadError('The case file is not valid:', errors);
   }
-  const file = caseSchema.parse(json);
+  return caseSchema.parse(json);
+}
 
-  return prisma.$transaction(
-    async (tx) => {
-      // The lock makes a game being created wait for the end of the import, so none can
-      // appear between the check of CASE-034 and the changes.
-      await tx.$queryRaw`SELECT "id" FROM "Case" WHERE "id" = ${file.id} FOR UPDATE`;
+/** Throws a CaseHasGamesError when CASE-034 refuses the changes of the file. */
+async function importCase(
+  tx: Tx,
+  file: ParsedCase,
+  resetGames: boolean,
+): Promise<LoadCaseResult> {
+  // The lock makes a game being created wait for the end of the import, so none can
+  // appear between the check of CASE-034 and the changes.
+  await tx.$queryRaw`SELECT "id" FROM "Case" WHERE "id" = ${file.id} FOR UPDATE`;
 
-      // CASE-036: the turns, conditions, done actions and items cascade.
-      const deletedGames = resetGames
-        ? (await tx.game.deleteMany({ where: { caseId: file.id } })).count
-        : 0;
+  // CASE-036: the turns, conditions, done actions and items cascade.
+  const deletedGames = resetGames
+    ? (await tx.game.deleteMany({ where: { caseId: file.id } })).count
+    : 0;
 
-      const stored = await readStored(tx, file.id);
-      if (
-        stored !== null &&
-        (await tx.game.count({ where: { caseId: file.id } })) > 0
-      ) {
-        const refused = forbiddenChanges(stored, file);
-        if (refused.length > 0) {
-          throw new CaseHasGamesError(file.id, refused);
-        }
-      }
+  const stored = await readStored(tx, file.id);
+  if (
+    stored !== null &&
+    (await tx.game.count({ where: { caseId: file.id } })) > 0
+  ) {
+    const refused = forbiddenChanges(stored, file);
+    if (refused.length > 0) {
+      throw new CaseHasGamesError(file.id, refused);
+    }
+  }
 
-      const written = await writeCase(tx, file, stored);
-      const status =
-        stored === null ? 'created' : written ? 'updated' : 'unchanged';
-      return { id: file.id, status, deletedGames };
-    },
-    { timeout: TRANSACTION_TIMEOUT_MS },
-  );
+  const written = await writeCase(tx, file, stored);
+  const status =
+    stored === null ? 'created' : written ? 'updated' : 'unchanged';
+  return { id: file.id, status, deletedGames };
 }
 
 /**
  * CASE-037: retires the active cases that no longer have a file. Their games are left as
  * they are. Returns the ids of the cases it retired.
  */
-export async function retireMissingCases(
-  prisma: PrismaClient,
+async function retireMissingCases(
+  tx: Tx,
   fileIds: readonly string[],
 ): Promise<string[]> {
-  const retired = await prisma.case.updateManyAndReturn({
+  const retired = await tx.case.updateManyAndReturn({
     where: { active: true, id: { notIn: [...fileIds] } },
     data: { active: false },
     select: { id: true },

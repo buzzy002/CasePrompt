@@ -79,7 +79,7 @@ npm run case:check                              # every case file of cases/, as 
 npm run case:check -- ../cases/ceo-office.json  # only the files given, relative to api/
 ```
 
-`npm run case:load` validates case files, then imports them into the database, each in one transaction (CASE-030, CASE-033). It needs `DATABASE_URL`, and exits with a non-zero code when a file is invalid or refused:
+`npm run case:load` validates case files, then imports them into the database, all in one transaction (CASE-030, CASE-033). It needs `DATABASE_URL`. When a file is invalid or refused, it changes nothing and exits with a non-zero code:
 
 ```bash
 npm run case:load -- ../cases/ceo-office.json                # create or update these cases

@@ -6,7 +6,11 @@ import {
   listCaseFiles,
   readCaseFile,
 } from './case-files.js';
-import { CaseLoadError, loadCase, retireMissingCases } from './case.loader.js';
+import {
+  CasesRefusedError,
+  loadCases,
+  type LoadCasesResult,
+} from './case.loader.js';
 
 /** The arguments of `npm run case:load` (CASE-030, CASE-036, OPS-036). */
 export interface CaseLoadArgs {
@@ -48,9 +52,9 @@ export interface CaseLoadOptions {
 }
 
 /**
- * `npm run case:load` (CASE-030). Checks every file before importing any, then imports
- * each in its own transaction (CASE-033). Returns the exit code: non-zero as soon as one
- * file is invalid or refused, and then no case is retired (OPS-036).
+ * `npm run case:load` (CASE-030). Checks every file, then imports them all in one
+ * transaction (CASE-033). Returns the exit code: non-zero when a file is invalid or
+ * refused, and then no case is loaded or retired (OPS-036).
  */
 export async function runCaseLoad(
   prisma: PrismaClient,
@@ -89,34 +93,33 @@ export async function runCaseLoad(
     return 1;
   }
 
-  const loaded: string[] = [];
-  for (const { path, json } of cases) {
-    try {
-      const result = await loadCase(prisma, json, { imagesDir, resetGames });
-      loaded.push(result.id);
-      const games = resetGames
-        ? `, ${result.deletedGames} game(s) deleted`
-        : '';
-      log(`case ${result.id}: ${result.status}${games}`);
-    } catch (error) {
-      if (!(error instanceof CaseLoadError)) {
-        throw error;
-      }
-      // The other files are still loaded, so every refusal is reported (CASE-031).
-      logError(`${path}: ${error.message}`);
+  let result: LoadCasesResult;
+  try {
+    result = await loadCases(
+      prisma,
+      cases.map(({ json }) => json),
+      { imagesDir, resetGames, retireOthers: all },
+    );
+  } catch (error) {
+    if (!(error instanceof CasesRefusedError)) {
+      throw error;
     }
-  }
-  const refused = cases.length - loaded.length;
-  if (refused > 0) {
-    logError(`case:load failed: ${refused} case(s) refused.`);
+    for (const { index, error: refusal } of error.refusals) {
+      logError(`${cases[index].path}: ${refusal.message}`);
+    }
+    logError(
+      `case:load failed: ${error.refusals.length} case(s) refused, no case was changed.`,
+    );
     return 1;
   }
 
-  if (all) {
-    for (const id of await retireMissingCases(prisma, loaded)) {
-      log(`case ${id}: retired, it has no file`);
-    }
+  for (const { id, status, deletedGames } of result.loaded) {
+    const games = resetGames ? `, ${deletedGames} game(s) deleted` : '';
+    log(`case ${id}: ${status}${games}`);
   }
-  log(`case:load done: ${loaded.length} case file(s).`);
+  for (const id of result.retired) {
+    log(`case ${id}: retired, it has no file`);
+  }
+  log(`case:load done: ${result.loaded.length} case file(s).`);
   return 0;
 }
