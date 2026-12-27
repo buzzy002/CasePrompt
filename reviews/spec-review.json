@@ -1,11 +1,11 @@
 {
   "model": "claude-opus-5-5",
-  "date": "2026-12-27T14:12:36.074Z",
-  "diffSha256": "6867e83271fbeb95a4bfab6f30b0fa84ddf5998099ad396920b2cd216f98bff5",
+  "date": "2026-12-27T16:17:28.690Z",
+  "diffSha256": "cdbbc8c39e6eaac87c8111a0cc6967eafca868bbd7094db32ec7272782bbd5d2",
   "specSha256": "93d060ba08fb6d0723012d921f68974225462ba1d669364a6614607395052d60",
   "agentSha256": "edbc9293e8ec0cf00115d906cffa1879b2c2d4147d7cfda0ee57d33a4918da14",
   "blockers": 0,
   "missingTests": 0,
-  "warnings": 2,
+  "warnings": 1,
   "verdict": "PASS"
 }
