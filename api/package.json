@@ -26,6 +26,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "make-admin": "tsx scripts/make-admin.ts",
     "case:check": "tsx scripts/case-check.ts",
+    "case:load": "tsx scripts/case-load.ts",
     "case:schema": "tsx scripts/case-schema.ts"
   },
   "dependencies": {

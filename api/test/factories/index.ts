@@ -8,5 +8,6 @@ export * from './case.js';
 export * from './db.js';
 export * from './game.js';
 export * from './invariants.js';
+export * from './isolated-db.js';
 export * from './turn.js';
 export * from './user.js';

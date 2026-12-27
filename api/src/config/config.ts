@@ -255,18 +255,21 @@ export function currentEnvironment(): Env {
   return { ...process.env };
 }
 
-/** Settings of `npm run make-admin` (API-030), which only needs the database. */
+/** Settings of the server scripts, which only need the database. */
 export interface DatabaseConfig {
   readonly databaseUrl: string;
+  /** `case:load --reset-games` is refused in production (CASE-036). */
+  readonly isProduction: boolean;
 }
 
 const databaseSchema = z.object({
+  NODE_ENV: z.string().optional(),
   DATABASE_URL: z.string({ error: 'is required' }),
 });
 
 /**
- * Parses the settings of a server script that only reads the database, such as
- * `npm run make-admin` (API-030). Unlike the API, it does not require JWT_SECRET
+ * Parses the settings of a server script that only needs the database, such as
+ * `npm run make-admin` (API-030) or `npm run case:load` (CASE-030). Unlike the API, it does not require JWT_SECRET
  * or AI_PROVIDER, and it runs in production too.
  */
 export function loadDatabaseConfig(env: Env = process.env): DatabaseConfig {
@@ -274,5 +277,8 @@ export function loadDatabaseConfig(env: Env = process.env): DatabaseConfig {
   if (!parsed.success) {
     throw new ConfigError(problemsOf(parsed.error));
   }
-  return Object.freeze({ databaseUrl: parsed.data.DATABASE_URL });
+  return Object.freeze({
+    databaseUrl: parsed.data.DATABASE_URL,
+    isProduction: parsed.data.NODE_ENV === 'production',
+  });
 }

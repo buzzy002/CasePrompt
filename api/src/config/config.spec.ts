@@ -270,7 +270,18 @@ describe('loadDatabaseConfig', () => {
     const { loadDatabaseConfig } = await import('./config.js');
     expect(loadDatabaseConfig({ DATABASE_URL: 'postgresql://x' })).toEqual({
       databaseUrl: 'postgresql://x',
+      isProduction: false,
     });
+  });
+
+  it('CASE-036: reports NODE_ENV=production, so --reset-games can be refused', async () => {
+    const { loadDatabaseConfig } = await import('./config.js');
+    expect(
+      loadDatabaseConfig({
+        DATABASE_URL: 'postgresql://x',
+        NODE_ENV: 'production',
+      }).isProduction,
+    ).toBe(true);
   });
 
   it('SEC-004: refuses to run without DATABASE_URL, naming it', async () => {
