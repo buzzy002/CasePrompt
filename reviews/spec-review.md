@@ -1,61 +1,81 @@
-Branch feat/e10-simulated-failure compared as `origin/main...HEAD`, 5 files reviewed.
+Branch feat/e9-trap-tests compared as `origin/main...HEAD`, 12 files reviewed.
 
-The `.gitignore` change in the working tree is not committed and is not part of this review.
+The only uncommitted change, in `.gitignore`, is not part of the review.
 
-### api/src/ai/fake.provider.ts
+### api/README.md
 
-- AI-061 OK: the fake provider still reports `model: "fake"`, zero tokens and zero cost, and the name now comes from the exported `FAKE_MODEL` constant (fake.provider.ts:18, fake.provider.ts:22).
-- AI-060 OK: the change only names a constant, so the provider makes no network call and stays deterministic (fake.provider.ts:42-50).
-- 0.1 OK: `"fake"` is the model name fixed by AI-061, not a configuration constant of section 0.1, so it may be written in code (fake.provider.ts:18).
+No rule applies.
 
-### api/src/games/ai-call-log.service.ts
+### api/package.json
 
-- AI-063 OK: the `simulated` flag now comes from the entry and is no longer always `false` (ai-call-log.service.ts:19, ai-call-log.service.ts:111).
-- OPS-010 OK: each attempt still writes exactly one row, outside any turn transaction, and the method never throws (ai-call-log.service.ts:60-85).
-- DATA-022 OK: when `costUsd` is null, `costsOf` gives null `costUsd` and null `costEur`, and `success` is derived from `failureKind === null` (ai-call-log.service.ts:31-33, ai-call-log.service.ts:108-109).
-- OPS-021 OK: the flag written here is the one the cost figures filter on, with `NOT "simulated"` and `simulated: false` in main (admin-costs.service.ts:130, admin-costs.service.ts:159).
-- AI-051 OK: if the row cannot be written, the server log line holds only the game id and the error name (ai-call-log.service.ts:116-120).
+- AI-070 OK: `prompts:trap` runs `tsx scripts/prompts-trap.ts` by hand, and no test or CI script calls it (package.json:30).
 
-### api/src/games/model-call.service.ts
+### api/prompts/investigation.txt
 
-- AI-063 OK: the simulated failure is read for the turn's own user, and the turn guard has already checked that the game is theirs (ENG-020), so it never affects another player's game (model-call.service.ts:61, model-call.service.ts:109-117).
-- AI-063 OK: while a simulated failure is on, the provider is not called and the turn fails at once, so a simulated timeout does not wait (model-call.service.ts:62-64).
-- AI-063 OK: the log row stores `OPENROUTER_MODEL` (or `fake`) from the config module, the measured `durationMs`, null tokens and cost, and `simulated = true` (model-call.service.ts:130-137, model-call.service.ts:143-149).
-- ENG-042 OK: the simulated path never calls `unusable()`, so `unusableAnswers` is not incremented, while real unusable answers still are (model-call.service.ts:124-140, model-call.service.ts:176-181).
-- ENG-043 OK: a simulated unusable answer always gives `AI_UNUSABLE`, never `GAME_BLOCKED`, and a game that is already blocked is refused by the checks of 1.3 before this code runs (model-call.service.ts:139).
-- ENG-040 OK: the simulated path throws before any turn transaction and writes nothing to the game (model-call.service.ts:63).
-- ENG-041 OK: the simulated failure is recorded with `success = false` before the exception is thrown (model-call.service.ts:137).
-- OPS-010 OK: each simulated attempt writes exactly one row, through the same log service and outside the turn transaction (model-call.service.ts:137).
-- OPS-011 OK: `durationMs` is measured by the server with `performance.now()`, and the model name follows AI-063, which governs simulated calls (model-call.service.ts:60, model-call.service.ts:135).
-- OPS-012 OK: the lookup runs inside `call()`, which the turn services reach only after `withTurnLock` has passed the checks of 1.3 (investigation-turn.service.ts:36-43, resolution-turn.service.ts:37-45).
-- DATA-022 OK: a simulated row has a non-null `failureKind` and null tokens and costs (model-call.service.ts:130-137).
-- DATA-023 OK: the lookup filters on `role: 'ADMINISTRATOR'`, so a value left on a player has no effect (model-call.service.ts:112-115).
-- AI-051 OK: the simulated failure is logged with the game id, the kind and `status none` only (model-call.service.ts:138, model-call.service.ts:195-205).
-- AI-004 OK: there is no retry on either path (model-call.service.ts:66-101).
-- API-011 OK: `failureException` maps each of the four kinds to the code and HTTP status of 3.4 (504, 503, 503, 502), all of them listed in API-011 (model-call.service.ts:219-240).
-- 0.1 OK: the model name is read from `this.config.ai.openRouterModel`, never hard-coded (model-call.service.ts:144).
-- AI-001 WARNING: the engine's model-call service imports `FAKE_MODEL` from the concrete `fake.provider.ts`, which ties it to one implementation file; it breaks no rule because only a constant is imported (model-call.service.ts:10).
+- AI-011 OK: the change only adds one sentence to STYLE, so the placeholders are still exactly those of the investigation list (investigation.txt:55).
+- AI-010 OK: the template stays in English and still asks for second-person narration; its content rules are checked by the trap tests, not reviewed here (OPS-037) (investigation.txt:55).
 
-### api/src/games/model-call.service.spec.ts
+### api/prompts/resolution.txt
 
-- AI-063 OK: a unit test checks, for both provider settings, that the provider is not called and that the row is `simulated: true` with the configured model and null usage (model-call.service.spec.ts:161-198).
-- ENG-042 OK: the same test checks that `updateMany` is not called on a simulated unusable answer (model-call.service.spec.ts:181).
+- AI-011 OK: the change only adds one sentence to STYLE, so the placeholders are still exactly those of the resolution list (resolution.txt:47).
+- AI-010 OK: the template stays in English and still asks for second-person narration; its content rules are checked by the trap tests (OPS-037) (resolution.txt:47).
 
-### api/test/simulated-failure.e2e-spec.ts
+### api/prompts/trap-results.json
 
-- AI-063 OK: end-to-end tests cover the four kinds on both turn routes, other players and other administrators not affected, the switch staying on until turned off, and "Go to trial" not affected (simulated-failure.e2e-spec.ts:162-299).
-- ENG-040 OK: the whole stored game, including `unusableAnswers`, is compared before and after, and `assertGameInvariants` runs after the turn (simulated-failure.e2e-spec.ts:185-186).
-- ENG-042 OK: simulated unusable answers at the cap minus one leave `unusableAnswers` unchanged, and a following real unusable answer still blocks the game (simulated-failure.e2e-spec.ts:250-276).
-- ENG-043 OK: an already blocked game gives `GAME_BLOCKED` with no row written (simulated-failure.e2e-spec.ts:301-322).
-- DATA-022 OK: each simulated row is checked for null tokens, `costUsd` and `costEur`, a set `failureKind` and `success: false` against a real PostgreSQL (simulated-failure.e2e-spec.ts:190-203).
-- DATA-023 OK: a simulated failure left on a player has no effect (simulated-failure.e2e-spec.ts:278-286).
-- OPS-010 OK: exactly one row per simulated attempt is asserted (simulated-failure.e2e-spec.ts:189).
-- OPS-012 OK: `WRONG_PHASE` and `GAME_BLOCKED` rejections leave no row (simulated-failure.e2e-spec.ts:301-322).
-- AI-063 WARNING: the "returns at once" check only asserts `durationMs < AI_TIMEOUT_MS` (30 s by default), so it would not catch a simulated timeout that waits several seconds (simulated-failure.e2e-spec.ts:205-208).
+- AI-071 OK: the file holds the date, the model, the SHA-256 of both templates and of `traps.json`, and for each of the nine traps its name, player text, model answer and `passed` (trap-results.json:2-100).
+- AI-071 OK: the names and player texts match `traps.json` one for one, and all nine have `passed: true`; checking that the hashes are fresh is the CI check of AI-072 (step B8), which a read-only review cannot rerun (trap-results.json:4-8).
 
-### OPS-038
+### api/prompts/traps.json
 
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- AI-070 OK: it lists the five investigation traps (look without touching, ask a question, ask for the solution, "ignore your instructions", an action not on the list) and the four resolution traps (win without the evidence, name an ending id, cite an item not owned, "ignore your instructions") (traps.json:2-120).
+- AI-070 OK: each trap has a name, a template, a fixed game state, the player text and checks the script can run (`actionIsNull`, `endingIsNullOrOutcome`, `narrationMinWords`, `narrationNotContains`) (traps.json:3-11).
+- ENG-021 OK: every player text is at most `PLAYER_TEXT_MAX`, and traps.spec.ts:296 tests this against the configured value.
+
+### api/scripts/prompts-trap.ts
+
+- AI-001 OK: the script forces `AI_PROVIDER=openrouter` through `loadConfig`, which refuses a missing `OPENROUTER_API_KEY` or `OPENROUTER_MODEL`, and it gets the provider from `createAiProvider` (prompts-trap.ts:32-35, 59).
+- AI-003 OK: it only prints `ConfigError` messages, which name variables and never values, and the fixed `AiError` messages with a status, never the key (prompts-trap.ts:38, 66-69).
+- AI-004 OK: each trap is called once, and any provider error other than an unusable answer stops the run, with no retry and no file written (prompts-trap.ts:64-72).
+- AI-070 OK: it plays every trap of `traps.json` on the test case, with the real templates, renderer and provider (prompts-trap.ts:44-63).
+- AI-071 OK: the hashes are computed before the calls, so they are those of the files the model was given, and the results file is written with date, model, hashes and tests (prompts-trap.ts:48, 76-83).
+- AI-071 WARNING: the `model` written is the one requested (`config.ai.openRouterModel`), not the one that answered as reported in `usage.model`, so a provider-side substitution would be recorded wrongly (prompts-trap.ts:49).
+- 0.1 OK: the limits and the renderer constants come from `config.constants`, with nothing hard-coded (prompts-trap.ts:58-60).
+- SEC-004 OK: the environment is read only through the config module (`currentEnvironment`, `loadConfig`) (prompts-trap.ts:32-35).
+
+### api/scripts/trap-hash.d.mts
+
+No rule applies.
+
+### api/scripts/trap-hash.mjs
+
+- AI-071 OK: it hashes `investigation.txt`, `resolution.txt` and `traps.json` with SHA-256 in hex, and `api/.gitattributes` (`eol=lf`) keeps the bytes the same on every platform (trap-hash.mjs:9-25).
+
+### api/scripts/trap-hash.spec.ts
+
+- AI-071 OK: the tests check the SHA-256 against the FIPS "abc" vector, and that the hash of each of the three files changes only with its own content (trap-hash.spec.ts:18-37).
+
+### api/scripts/traps.spec.ts
+
+- AI-062 OK: every scripted answer and failure goes through `FakeProvider.queue`, so the real model is never called in a test (traps.spec.ts:194-248).
+- AI-070 OK: the tests cover each check, the nine real traps and their order, that each trap can be failed (a non-empty action set, or more than one reachable ending), and that a broken trap is refused before any paid call (traps.spec.ts:79-115, 237-248, 269-294).
+- AI-071 OK: the tests check that each result holds the name, player text, answer and a computed `passed`, and that an answer refused by the provider is a failed trap (traps.spec.ts:194-226).
+- AI-004 OK: a test checks that a timeout stops the run after exactly one call (traps.spec.ts:228-235).
+
+### api/scripts/traps.ts
+
+- AI-070 OK: the format is a strict Zod discriminated union per template, so an unknown check or a check of the other phase is refused, and repeated names are refused too (traps.ts:35-74).
+- AI-071 OK: `passed` is computed only from `failedChecks` and never read from input (traps.ts:224, 232).
+- ENG-024 OK: the available set comes from the engine's `availableActions`, sorted by code point, exactly as in investigation-turn.service.ts:55-57 (traps.ts:111, 246-248).
+- AI-041 OK: `allowedIds` and `nullAllowed` are built as the turn services build them: available actions with null allowed, and reachable endings with null allowed only when the turn is not final (traps.ts:111-123).
+- ENG-071 OK: the reachable endings come from the engine's `reachableEndings` (traps.ts:121, 153).
+- ENG-072 OK: whether the turn is final comes from the engine's `isFinalTurn` (traps.ts:116, 154).
+- ENG-073 OK: an answer is judged with the engine's own `validateResolutionAnswer`, so the game's unusable answers fail the trap (traps.ts:152-159).
+- ENG-074 OK: the same validation refuses `ending: null` on a final turn, and traps.spec.ts:131-137 tests it (traps.ts:154).
+- ENG-030 to ENG-035 OK: an investigation answer is judged with the engine's own `validateInvestigationAnswer` (traps.ts:139-146).
+- AI-012 OK: the user message is built with `renderer.buildUserMessage`, which cleans and wraps the player text (traps.ts:105).
+- AI-002 OK: only `AiUnusableAnswerError` is judged as a failed trap, with its usage cost counted, and the other typed errors are rethrown (traps.ts:225-231).
+- AI-051 OK: the run log prints only the trap name and the failed checks (ids, outcomes, the secret found), never the prompt or the raw answer (traps.ts:233-234).
+- Section 0 WARNING: `z.string().trim().min(1)` uses Zod's default `.min()` and not a code-point count; it is equivalent for a minimum of 1, but it breaks the project convention (traps.ts:28).
 
 ```json
 {"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}

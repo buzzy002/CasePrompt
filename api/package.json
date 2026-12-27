@@ -26,7 +26,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "make-admin": "tsx scripts/make-admin.ts",
     "case:check": "tsx scripts/case-check.ts",
-    "case:schema": "tsx scripts/case-schema.ts"
+    "case:schema": "tsx scripts/case-schema.ts",
+    "prompts:trap": "tsx scripts/prompts-trap.ts"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",
