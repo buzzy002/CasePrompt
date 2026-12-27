@@ -45,6 +45,9 @@ async function logout(): Promise<void> {
       </RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
       <template v-if="auth.isLoggedIn">
+        <RouterLink to="/account" class="hover:text-kraft">
+          My account
+        </RouterLink>
         <span v-if="auth.user" class="max-w-48 truncate font-normal">{{
           auth.user.email
         }}</span>
