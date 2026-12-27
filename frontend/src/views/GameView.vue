@@ -3,11 +3,15 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { errorCodeOf } from '../api/errorMessages.js';
 import { api } from '../api/index.js';
-import type { ErrorCode, GameView, Outcome } from '../api/types.js';
+import type { ErrorCode, GameView } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
 import EvidenceFile from '../components/game/EvidenceFile.vue';
+import {
+  OUTCOME_CLASSES,
+  OUTCOME_LABELS,
+} from '../components/game/outcomes.js';
 import SceneHeader from '../components/game/SceneHeader.vue';
 import TurnHistory from '../components/game/TurnHistory.vue';
 import { useStartGame } from '../composables/useStartGame.js';
@@ -19,19 +23,6 @@ const { startError, startingKey, startGame } = useStartGame();
 
 const game = ref<GameView | null>(null);
 const loadError = ref<ErrorCode | null>(null);
-
-const OUTCOME_LABELS: Record<Outcome, string> = {
-  WIN: 'Won',
-  MIXED: 'Mixed',
-  LOSS: 'Lost',
-};
-
-// Text colours readable on paper only (DESIGN.md, section 2).
-const OUTCOME_CLASSES: Record<Outcome, string> = {
-  WIN: 'text-won',
-  MIXED: 'text-mixed',
-  LOSS: 'text-stamp',
-};
 
 const status = computed(() => {
   const current = game.value;
@@ -95,11 +86,13 @@ watch(
         :image="game.case.sceneImage"
       />
 
-      <p v-if="status" class="flex flex-wrap gap-4 text-cream">
+      <p v-if="status" class="flex flex-wrap items-baseline gap-4 text-cream">
         <span>{{ status.phase }}</span>
+        <!-- stamp-light on the desk only in bold and text-xl (DESIGN.md, section 2). -->
         <span
           v-if="status.counter"
-          :class="{ 'font-bold text-stamp-light': status.low }"
+          data-test="counter"
+          :class="{ 'text-xl font-bold text-stamp-light': status.low }"
         >
           {{ status.counter }}
         </span>

@@ -15,6 +15,14 @@ describe('TurnHistory', () => {
           aiGenerated: true,
           result: null,
         },
+        {
+          number: 2,
+          phase: 'INVESTIGATION',
+          playerText: 'open the drawer',
+          narration: 'The drawer slides open.',
+          aiGenerated: true,
+          result: 'In the drawer: <i>a key</i>.',
+        },
       ],
     },
   });
@@ -24,7 +32,22 @@ describe('TurnHistory', () => {
     expect(wrapper.find('b').exists()).toBe(false);
   });
 
+  it('ENG-091: shows the turns in order, with the result in a block of its own', () => {
+    const [first, second] = wrapper.findAll('li');
+    expect(first!.text()).toContain('look around');
+    expect(first!.find('[data-test="result"]').exists()).toBe(false);
+    expect(second!.text()).toMatch(
+      /open the drawer.*The drawer slides open\..*In the drawer/s,
+    );
+    expect(second!.get('[data-test="result"]').text()).toBe(
+      'In the drawer: <i>a key</i>.',
+    );
+  });
+
   it('API-053: labels the narration as AI-generated', () => {
-    expect(wrapper.text()).toContain('AI-generated');
+    const labels = wrapper
+      .findAll('li')
+      .map((turn) => turn.text().match(/AI-generated/g)?.length);
+    expect(labels).toEqual([1, 1]);
   });
 });

@@ -14,7 +14,11 @@ defineProps<{
     <p v-if="history.length === 0" class="m-0">Nothing has happened yet.</p>
 
     <ol v-else class="m-0 p-0 list-none flex flex-col gap-8">
-      <li v-for="turn in history" :key="turn.number" class="flex flex-col gap-3">
+      <li
+        v-for="turn in history"
+        :key="turn.number"
+        class="flex flex-col gap-3"
+      >
         <p
           class="m-0 self-end max-w-[85%] text-right whitespace-pre-line break-words"
         >
