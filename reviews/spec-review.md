@@ -1,74 +1,87 @@
-Uncommitted change to `.gitignore` is not part of the review.
+Branch feat/f6-game-layout compared with `origin/main...HEAD`: 15 files reviewed. The uncommitted change to `.gitignore` is not part of this review.
 
-Branch feat/f6-game-view compared as `origin/main...HEAD`: 10 files reviewed.
+OPS-038 check: `/home/lenovo/Bureau/CasePrompt/scripts/review.mjs` and `/home/lenovo/Bureau/CasePrompt/.github/workflows/spec-review.yml` both exist.
 
-### frontend/src/components/common/PaperCard.spec.ts
+### docs/DESIGN.md
 
-- Section 0 OK: the test is in English and runs on Vitest (PaperCard.spec.ts:6).
+No rule applies.
+
+### frontend/src/App.vue
+
+- 0.1 OK: the only change is a layout class on `<main>`, chosen from the route name `game`, and no configuration value is hard-coded (App.vue:66-69).
+- API-052 OK: no `v-html`, and the user's email is still rendered with `{{ }}` (App.vue:48-50).
 
 ### frontend/src/components/common/PaperCard.vue
 
-- Section 0 OK: the comment and markup are in English, and the added `text-noir` is a theme variable, not a colour written into the component (PaperCard.vue:10, PaperCard.vue:16).
+- 0.1 OK: the new `compact` prop only switches the padding classes, and colours stay theme tokens (`bg-paper`, `border-paper-edge`, `text-noir`) (PaperCard.vue:18-21).
+
+### frontend/src/components/game/EvidenceFile.spec.ts
+
+- ENG-090 OK: the test checks that only `evidence = true` items get the mark and the "Evidence" word for screen readers, and that an empty file shows its empty text (EvidenceFile.spec.ts:10-31).
 
 ### frontend/src/components/game/EvidenceFile.vue
 
-- ENG-090 OK: it lists every received item by `name` in the order received, marks only `evidence = true` items, and shows no `meaning` (EvidenceFile.vue:17-30).
-- API-052 OK: item names are rendered with `{{ }}`, with no `v-html` (EvidenceFile.vue:23).
-- ENG-061 OK: it reads only `code`, `name` and `evidence` from `ItemView` (EvidenceFile.vue:20-27).
-- Section 0 OK: the texts are in English, and the evidence mark is the word "Evidence", not an enum value (EvidenceFile.vue:13-28).
+- ENG-090 OK: every owned item is listed by `name` in the order received, evidence items are marked, and `meaning` is never shown (ItemView has no such field) (EvidenceFile.vue:29-36).
+- API-052 OK: item names are rendered with `{{ item.name }}`, and there is no `v-html` (EvidenceFile.vue:34).
+- ENG-061 OK: only `code`, `name` and `evidence` of ItemView are used (EvidenceFile.vue:30-35).
+- 0.1 OK: colours come from theme tokens (`text-stamp`), none is hard-coded (EvidenceFile.vue:18, 31).
+
+### frontend/src/components/game/FolderPanel.spec.ts
+
+- No spec rule requires this test, and it checks only the layout of DESIGN.md: no finding.
+
+### frontend/src/components/game/FolderPanel.vue
+
+- API-052 OK: the title is rendered with `{{ title }}`, and the slots carry the callers' content, with no `v-html` (FolderPanel.vue:15).
+- 0.1 OK: colours are theme tokens (`bg-kraft`, `border-kraft-dark`, `bg-paper-edge`, `text-noir`), none is hard-coded (FolderPanel.vue:13, 22, 28).
 
 ### frontend/src/components/game/SceneHeader.vue
 
-- ENG-063 OK: the player sees the scene only through the image, the title and the intro, with no `scene.description` or `scene.details` (SceneHeader.vue:15-21).
-- API-041 OK: the image URL is built by `api.imageUrl` from the file name, with no path hard-coded in the component (SceneHeader.vue:16).
-- API-052 OK: title and intro are rendered with `{{ }}` (SceneHeader.vue:20-21).
+- ENG-063 OK: the player sees only the scene image, the title and `intro`, and neither `scene.description` nor `scene.details` is used or reachable through CaseView (SceneHeader.vue:18-30).
+- API-052 OK: the title and intro are rendered with `{{ }}` (SceneHeader.vue:23, 29).
+
+### frontend/src/components/game/SceneImage.spec.ts
+
+- No spec rule requires this test, and it covers only the image viewer's behaviour: no finding.
+
+### frontend/src/components/game/SceneImage.vue
+
+- ENG-063 OK: it only shows the `scene.image` URL it is given, with an alt text built from the title, so no secret scene field is shown (SceneImage.vue:24, 41-45).
+- API-052 OK: no `v-html`, and the labels are static text (SceneImage.vue:25-30, 46-51).
+- 0.1 OK: colours are theme tokens (`bg-noir`, `text-cream`, `backdrop:bg-noir/30`, `border-paper`), none is hard-coded (SceneImage.vue:26, 37, 44, 48).
 
 ### frontend/src/components/game/TurnHistory.spec.ts
 
-- API-052 OK: the test proves that markup in a narration and in a `result` is shown as text (TurnHistory.spec.ts:31-46).
-- ENG-091 OK: the test checks the turn order and that `result` is a separate block (TurnHistory.spec.ts:36-46).
-- API-053 OK: the test checks exactly one "AI-generated" label per turn (TurnHistory.spec.ts:48-53).
+- API-052 OK: the test checks that markup in a narration and in a `result` is shown as plain text (TurnHistory.spec.ts:32-35, 56-70).
+- API-053 OK: the test checks that each narration carries exactly one "AI-generated" label (TurnHistory.spec.ts:49-54, 63).
+- ENG-091 OK: the test checks the turn order and that `result` sits in its own block (TurnHistory.spec.ts:37-47).
 
 ### frontend/src/components/game/TurnHistory.vue
 
-- ENG-091 OK: it lists every turn in order with the player text, the labelled narration and the action `result` when there is one (TurnHistory.vue:17-43).
-- ENG-060 OK: `result` is in its own block, never merged into the narration (TurnHistory.vue:36-42).
-- ENG-062 / API-052 OK: the player text, narration and `result` are rendered with `{{ }}`, with no `v-html` (TurnHistory.vue:25, TurnHistory.vue:31, TurnHistory.vue:41).
-- API-053 / PRIV-005 OK: every narration has the visible "AI-generated" label (TurnHistory.vue:29).
+- ENG-091 OK: every TurnView is listed in order, with the player text, the narration and the triggered action's `result` when it is not null (TurnHistory.vue:35-71).
+- ENG-060 OK: `result` is a separate block ("What you found") and is never merged into the narration (TurnHistory.vue:58-70).
+- API-052 / ENG-062 OK: the player text, narration and `result` are rendered with `{{ }}`, and there is no `v-html` (TurnHistory.vue:44, 54, 68).
+- API-053 / PRIV-005 OK: every narration carries the "Game master · AI-generated" label (TurnHistory.vue:50-52).
+- 0.1 OK: colours are theme tokens (`bg-noir`, `text-kraft`, `border-kraft-dark`, `border-stamp`, `bg-kraft`), none is hard-coded (TurnHistory.vue:41-42, 49, 61).
 
-### frontend/src/components/game/outcomes.ts
+### frontend/src/style.css
 
-- Section 0 OK: outcomes are shown as "Won", "Mixed" and "Lost", so the enum values `WIN`, `MIXED` and `LOSS` stay keys only and never appear on screen (outcomes.ts:5-9).
-- 0.1 OK: the file holds no configuration constant, and its colours are theme classes from style.css (outcomes.ts:12-16).
+- 0.1 OK: the new `scrollbar-color` uses the theme variable `--color-kraft-dark`, and `#app` gains only flex layout properties (style.css:51, 55-57).
 
 ### frontend/src/views/GameView.spec.ts
 
-- ENG-081 OK: the tests cover the phase label, the counters and the ending of a finished game, and check that no enum value is shown (GameView.spec.ts:70-94, GameView.spec.ts:131-146).
-- ENG-090 OK: a test checks the order received and the evidence mark (GameView.spec.ts:96-112).
-- ENG-043 OK: a test checks the blocked message and that a new game of the same case is started (GameView.spec.ts:114-130).
-- API-051 OK: a test checks that the fixed text of the code is shown and the API `message` is not (GameView.spec.ts:148-159).
+- ENG-090 OK: the test checks the order received and that only evidence items are marked (GameView.spec.ts:96-112).
+- ENG-063 OK: the test checks that the scene is shown through its image, title and intro (GameView.spec.ts:149-158).
+- API-051 OK: the existing tests still check that errors show the fixed text of their code and never `message` (GameView.spec.ts:114-130, 187-197).
 
 ### frontend/src/views/GameView.vue
 
-- ENG-081 OK: it shows the phase, `actionsLeft` or `resolutionTurnsLeft`, the blocked state, the evidence file, the full history and the reached ending, all from `GET /api/games/:gameId` (GameView.vue:27-45, GameView.vue:89-132).
-- ENG-092 OK: the page only calls `api.getGame`, never a turn route (GameView.vue:53).
-- ENG-043 OK: a blocked game shows the GAME_BLOCKED text, and its button starts a new game of the same case through `POST /api/games` (GameView.vue:101-109).
-- ENG-080 / ENG-082 OK: the new game is started through the shared `useStartGame`, and the watch on the route reloads the page for the new id (GameView.vue:63-69).
-- API-051 OK: load and start errors are shown through `ErrorCard` from `code` only, with `errorCodeOf` falling back to INTERNAL_ERROR (GameView.vue:58, GameView.vue:74, GameView.vue:111).
-- API-052 OK: the ending text and every other player-facing text use `{{ }}`, with no `v-html` (GameView.vue:131).
-- API-002 OK: an UNAUTHENTICATED error goes to `auth.handleApiError`, which sends the player back to the login page (GameView.vue:57).
-- ENG-063 OK: the scene is passed to `SceneHeader` as `sceneImage`, `title` and `intro` only (GameView.vue:83-87).
-- Section 0 OK: phases are shown as "Investigation", "Trial" and "Case closed", and outcomes through `OUTCOME_LABELS`, so no enum value is on screen (GameView.vue:31, GameView.vue:41, GameView.vue:129).
-- 0.1 OK: no constant of section 0.1 is hard-coded, and the low-counter threshold of 3 is a display choice, not a configuration value (GameView.vue:43).
-
-### frontend/src/views/GamesView.vue
-
-- Section 0 OK: the outcome labels and classes now come from the shared `outcomes.ts`, so the enum values are still never shown (GamesView.vue:10-13, GamesView.vue:98-105).
-- API-052 OK: `caseTitle` and the labels are rendered with `{{ }}` (GamesView.vue:94, GamesView.vue:103).
-
-### OPS-038
-
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- ENG-081 OK: the screen still shows the phase, the actions or replies left, the blocked state, the evidence file, the full history and the reached ending (GameView.vue:94-166).
+- ENG-061 / ENG-063 OK: only CaseView fields `title`, `intro` and `sceneImage` reach the scene, and the ending shows only the `outcome` label and `text` (GameView.vue:97-103, 132-146).
+- API-051 OK: errors are shown through `ErrorCard` by `code`, never by `message` (GameView.vue:83, 111, 121).
+- API-052 OK: the ending text is rendered with `{{ game.ending.text }}`, and there is no `v-html` (GameView.vue:143-145).
+- DATA-002 / section 0 OK: enum values are never shown on screen; phase and outcome go through the labels "Investigation", "Trial", "Case closed" and `OUTCOME_LABELS` (GameView.vue:31-45, 141).
+- 0.1 OK: the low-counter threshold of 3 is a presentation choice from DESIGN.md and not a section 0.1 constant, and no configuration value is hard-coded (GameView.vue:44).
 
 ```json
 {"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}

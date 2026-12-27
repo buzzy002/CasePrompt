@@ -8,7 +8,7 @@ Three sources, in this order:
 2. **The code comes next**: `frontend/src/style.css` and `frontend/src/components/common/`. If this file and the code disagree, the code is right and this file must be fixed.
 3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements.
 
-> Status (19 December 2026, spec v1.13): the identity is **provisional**. The shared components exist; the cases page and the games page (F5) use them, and the other views are still placeholders.
+> Status (27 December 2026): the identity is **provisional**. The shared components exist; the cases page, the games page (F5) and the reading part of the game screen (F6) use them. The rest of the game screen (F7, F8) and the other views are still to build.
 
 ## 1. The idea
 
@@ -16,7 +16,7 @@ A detective's case file on a desk at night.
 
 - **The desk**: a near-black, warm page background (`bg-dark`), with a black top bar (`noir`).
 - **Paper**: the content sits on cards of old, beige paper (`paper`), with a paperclip. Not white: a white sheet on the dark desk is harsh on the eyes.
-- **Kraft**: the brown of a file folder, for the secondary accent.
+- **Kraft**: the brown of a file folder, for the secondary accent. On the game screen it is a real folder, open on the desk, with the history inside.
 - **The stamp**: a single red, the colour of a rubber stamp, for what is serious: errors, deletion, a lost case.
 - **The typewriter**: one monospace font everywhere, Courier Prime.
 
@@ -29,20 +29,20 @@ Every colour comes from the Tailwind v4 theme in `frontend/src/style.css` (`@the
 | Variable | Value | Tailwind classes | Role |
 | --- | --- | --- | --- |
 | `--color-bg-dark` | `#1a1613` | `bg-bg-dark` | Page background (`html`, `body`) |
-| `--color-noir` | `#141414` | `bg-noir`, `text-noir` | Top bar; primary button; text on paper and on kraft |
+| `--color-noir` | `#141414` | `bg-noir`, `text-noir` | Top bar; primary button; text on paper and on kraft; the player's messages in the history |
 | `--color-noir-light` | `#332d27` | `bg-noir-light` | Hover of the primary button |
-| `--color-cream` | `#f4eedb` | `text-cream`, `bg-cream` | Main text on dark backgrounds; text of the primary button |
+| `--color-cream` | `#f4eedb` | `text-cream`, `bg-cream` | Main text on dark backgrounds; text of the primary button and of the player's messages |
 | `--color-white` | `#ffffff` | `text-white` | Text of the danger button, nothing else (section 10) |
-| `--color-kraft` | `#dec594` | `bg-kraft`, `text-kraft` | Secondary accent: kraft button, navigation hover |
-| `--color-kraft-dark` | `#cbb384` | `bg-kraft-dark` | Hover of the kraft button |
+| `--color-kraft` | `#dec594` | `bg-kraft`, `text-kraft` | Secondary accent: kraft button, navigation hover, the folder and the case's slips (section 7) |
+| `--color-kraft-dark` | `#cbb384` | `bg-kraft-dark`, `border-kraft-dark` | Hover of the kraft button; fold of the folder, line of the game master, scroll bars |
 | `--color-paper` | `#efe8d5` | `bg-paper` | Paper card background (`PaperCard`) |
 | `--color-paper-edge` | `#d4cab4` | `border-paper-edge` | Paper card border |
 | `--color-clip` | `#7d838c` | `stroke-clip` | Paperclip wire |
 | `--color-clip-shine` | `#b9bec5` | `stroke-clip-shine` | Light on the paperclip |
 | `--color-clip-shadow` | `rgba(0, 0, 0, 0.35)` | `var(--color-clip-shadow)` in `drop-shadow-[…]` | Shadow of the paperclip on the paper |
-| `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper, "Lost" outcome |
+| `--color-stamp` | `#b93b2a` | `bg-stamp`, `text-stamp`, `border-stamp` | Danger button, focused input, errors on paper, "Lost" outcome, mark of an evidence item, line of a found result |
 | `--color-stamp-dark` | `#9c2e20` | `bg-stamp-dark` | Hover of the danger button |
-| `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Turn counter at 3 turns or fewer (section 7); not used until the game screen is built. On the desk, only in bold at `text-xl` or larger (see below) |
+| `--color-stamp-light` | `#cf5a48` | `text-stamp-light` | Turn counter at 3 turns or fewer (section 7). On the desk, only in bold at `text-xl` or larger (see below) |
 | `--color-won` | `#755510` | `text-won` | "Won" outcome, on paper: a dark kraft |
 | `--color-mixed` | `#545b66` | `text-mixed` | "Mixed" outcome, on paper: a dark paperclip grey |
 
@@ -76,7 +76,7 @@ What to remember:
 
 - It is served by the site itself through `@fontsource/courier-prime`, imported in `style.css`. **No request goes to Google Fonts**, so visitors' IP addresses are not sent to a third party (O7). Keep it that way: never add a `<link>` to fonts.googleapis.com.
 - Loaded weights: **400, 700 and 400 italic**. Use only `font-normal`, `font-bold` and `italic`. `font-medium` or `font-semibold` would be faked by the browser.
-- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. Page titles (`h1`) are `text-2xl` bold on the desk (cases, games) and `text-xl` bold on a paper form (login, sign-up); card titles (`h2`) are `text-lg` bold. The browser's default size applies to the body.
+- Sizes in use, from the Tailwind scale: `text-xs` for input labels, `text-sm` for buttons, inputs and navigation, and `text-lg` for the logo. Page titles (`h1`) are `text-2xl` bold on the desk (cases, games) and `text-xl` bold on a paper form (login, sign-up); card titles (`h2`) are `text-lg` bold. On the game screen, the case title (`h1`) stays at the default size, in bold: the history matters more there. The browser's default size applies to the body.
 
 With a single font, the player cannot tell the authors' text from the model's text by the typeface. The difference comes from the **"AI-generated" label** on every narration (API-053, PRIV-005) and from the layout of the history (section 7).
 
@@ -85,8 +85,10 @@ With a single font, the player cannot tell the authors' text from the model's te
 - **Corners**: square. Buttons and cards have no rounded corners. The only round shape is the paperclip.
 - **Inputs**: no box, only a 2 px line underneath (`border-b-2`), like a form to fill in.
 - **Shadow**: only the paper card has one (`shadow-2xl`): it is a sheet of paper lying on the desk. No other element gets a shadow.
-- **Spacing**: the Tailwind scale. Top bar: `px-6 py-4`. Page content (`main`): `p-6`. Paper card: `p-8`, `sm:p-10`.
+- **Spacing**: the Tailwind scale. Top bar: `px-6 py-4`. Page content (`main`): `p-6`. Paper card: `p-8`, `sm:p-10`, or `p-5` when `compact` (game screen).
 - **Motion**: almost none. Colour transitions of 150 ms on buttons and inputs, nothing else. No entrance animation.
+- **Scroll bars**: `kraft-dark` on a transparent track, set once in `style.css`: the default white one is glaring on the desk.
+- **Blur**: only behind the enlarged scene image (section 7).
 
 ## 5. Components
 
@@ -98,8 +100,15 @@ In `frontend/src/components/common/`:
 | `BaseButton` `variant="kraft"` | `kraft` background, `noir` text | A secondary action next to a primary one |
 | `BaseButton` `variant="danger"` | `stamp` background, white text | Deleting, or another action that cannot be undone |
 | `BaseInput` | Bold `text-xs` label above, underlined field; the line turns `stamp` on focus | Every text field. The `<label>` is tied to the field with `useId()`. |
-| `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip at the top right (`hasPaperclip`, on by default): its inner loop lies on the paper and its outer loop goes behind the sheet | Every block of content: forms, game history, legal text, dashboard tiles |
+| `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip at the top right (`hasPaperclip`, on by default): its inner loop lies on the paper and its outer loop goes behind the sheet. `compact` reduces the padding | Every block of content: forms, game history, legal text, dashboard tiles |
 | `ErrorCard` | A `PaperCard` without paperclip, holding the message chosen from the `code` (API-051) in bold `text-stamp`, with `role="alert"`; an optional slot for a follow-up link | Every error shown on a page: errors never go on the dark desk |
+
+In `frontend/src/components/game/`, for the game screen only:
+
+| Component | Look | When |
+| --- | --- | --- |
+| `FolderPanel` | An open `kraft` folder: a tab with a slanted edge carries the title (`h2`), an older sheet lies slightly askew under the main one, the bottom fold is `kraft-dark`. The `aside` slot puts a short text on the desk, to the right of the tab | Around the history |
+| `SceneImage` | The scene image with an "Enlarge" tag in its corner; a click shows it whole, over the blurred page | In the scene card |
 
 Rules for using them:
 
@@ -108,7 +117,7 @@ Rules for using them:
 - **A button that navigates is a link**: `BaseButton` with a `to` prop renders a `RouterLink` with the same look ("Resume"). Never copy the button classes onto a `RouterLink` by hand.
 - **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
 - **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
-- **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account.
+- **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account. The enlarged scene image is the only dialog: it shows, it never asks.
 
 ## 6. What the spec requires on screen
 
@@ -130,31 +139,35 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 | OPS-023 | The admin dashboard is hidden from players. |
 | PRIV-004 | The legal page (`/legal`) is linked from the landing page and from the sign-up form. |
 
-## 7. The game screen (proposal)
+## 7. The game screen
 
-Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the API (5.3).
+`GameView.vue` shows the `GameView` shape of the API (5.3). The reading part exists (F6); what F7 and F8 will add is marked *Proposal*.
 
-- **Scene**: the case image (`GET /api/images/:fileName`), with the title and the number of turns left (`actionsLeft`). At the trial, the image and the caption switch to the courtroom, the character and `resolutionTurnsLeft`. The counter turns `stamp-light` at 3 turns or fewer, in bold at `text-xl` or larger (section 2), and always keeps its number.
-- **Evidence file**: a list on a `PaperCard`. An evidence item is marked with a `stamp` symbol and the word "Evidence" for screen readers; a plain item is in normal text.
-- **The four voices of the history**, all on paper:
+- **Layout**: from `md` up, two columns fill the window and the page itself does not scroll, unless the window is very low. On the left, the scene card, then the evidence file. On the right, the history in its folder, the only panel meant to scroll; it opens on the last turn. Below `md`, see section 8.
+- **Scene**: a compact card with the case image (`GET /api/images/:fileName`), the title, and the intro folded under "The case". The intro is unfolded as long as nothing has been played.
+- **Enlarged image**: a click on the image shows it whole, with a `paper` border, over the page, which stays visible: blurred, under a 30% `noir` veil. "Close", a click anywhere or Escape closes it. It is a native `<dialog>`, so the focus stays inside, then comes back to the image.
+- **Phase and counter**: on the desk, to the right of the folder's tab: "Investigation" and the turns left (`actionsLeft`), then "Trial" and `resolutionTurnsLeft`, or "Case closed". The counter turns `stamp-light` at 3 turns or fewer, in bold at `text-xl` (section 2), and always keeps its number.
+- **Evidence file**: a list on a compact `PaperCard`, never with a scroll bar of its own: when it grows, the scene image gives up its height. An evidence item is in bold, marked with a `stamp` square and the word "Evidence" for screen readers; a small legend next to the title says what the square means. A plain item is in normal text.
+- **The four voices of the history**, all in the folder:
 
 | Who speaks | Look |
 | --- | --- |
-| The player | Right-aligned, `noir` text |
-| The game master (AI) | Left-aligned, `kraft` line of 3 px on the left, "AI-generated" label above in `text-xs` bold capitals |
-| The case (`result` written by the authors) | A slip of `kraft` paper, `noir` text, `italic` |
-| The system | Centred, `text-sm`, `text-stamp`: "Added to the file: Brass key", "The trial" |
+| The player | A `noir` slip on the right, `cream` text, "You" above in `text-xs` bold `kraft` |
+| The game master (AI) | Written on the paper, on the left, with a `kraft-dark` line of 3 px. Above, in `text-xs`: "Game master" in bold, then "· AI-generated" (API-053) |
+| The case (`result` written by the authors) | A slip of `kraft` paper, `noir` text, `italic`, with a `stamp` line of 3 px on the left and "What you found" above in `text-xs` bold |
+| The system (*proposal*) | Centred, `text-sm`, `text-stamp`: "Added to the file: Brass key", "The trial" |
 
-- **Input**: a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
-- **Waiting**: while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
+- **Trial** (*proposal*): the image and the caption switch to the courtroom and the character.
+- **Input** (*proposal*): a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
+- **Waiting** (*proposal*): while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
 - **Errors**: the message chosen from the `code` (API-051), on the paper, in `text-stamp`. The player's text stays in the field (API-050). A blocked game (`blocked: true`) says that it can no longer be played, and hides the input.
-- **End of the game**: a paper card with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). The label is a stamp in the colour of the outcome: `won`, `mixed`, or `stamp` for a lost case (section 2).
+- **End of the game**: a paper card above the folder, with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). The label is a stamp in the colour of the outcome: `won`, `mixed`, or `stamp` for a lost case (section 2).
 
-## 8. Small screens (proposal)
+## 8. Small screens
 
 - Mobile first, with Tailwind's default breakpoints (`sm`, `md`, `lg`). `PaperCard` already uses `sm:`.
 - Check every screen at 390 px wide.
-- The game screen becomes one column: the scene, then the history, then the input, which stays at the bottom and respects `env(safe-area-inset-bottom)`.
+- Below `md`, the game screen becomes one column where the page scrolls: the scene, then the history, then the evidence file. *Proposal*: the input stays at the bottom and respects `env(safe-area-inset-bottom)`.
 - The top bar wraps (`flex-wrap`) instead of using a hamburger menu.
 - Wide tables (admin dashboard) scroll horizontally in their own container.
 
@@ -180,7 +193,8 @@ Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the
 - Put a shadow on anything other than the paper card, or a gradient in the interface (gradients belong in the images).
 - Load another font, a weight other than 400 or 700, or anything from Google Fonts.
 - Use `v-html`, or show an API `message` to the player.
-- Confirm with a modal window.
+- Confirm with a modal window, or open a dialog for anything other than the enlarged scene image.
+- Blur anything other than the page behind that image.
 - Put a `BaseInput` on the dark desk.
 
 ## 11. Still open
@@ -188,4 +202,3 @@ Steps F6 to F8 will build it in `GameView.vue`, from the `GameView` shape of the
 - Give the buttons a visible focus style: for example a 2 px `kraft` outline, offset by 2 px, with `focus-visible`.
 - Replace the Vite favicon with a CasePrompt one.
 - Final identity: logo, colours, font.
-- Case 1 images: they will arrive in `cases/images/` with step C1.

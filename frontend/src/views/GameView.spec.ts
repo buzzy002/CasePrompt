@@ -104,11 +104,11 @@ describe('GameView (F6)', () => {
     );
     const { wrapper } = await mountPage();
 
-    expect(
-      wrapper
-        .findAll('li')
-        .map((item) => item.findAll('span').map((span) => span.text())),
-    ).toEqual([['Red tie', 'Evidence'], ['Brass key']]);
+    // The mark is a symbol, with the word for screen readers.
+    expect(wrapper.findAll('li').map((item) => item.text())).toEqual([
+      '■Red tieEvidence',
+      'Brass key',
+    ]);
   });
 
   it('ENG-043, API-051: a blocked game says so, and starts a new game of the same case', async () => {
@@ -144,6 +144,44 @@ describe('GameView (F6)', () => {
     expect(wrapper.find('b').exists()).toBe(false);
     expect(wrapper.find('[data-test="counter"]').exists()).toBe(false);
     expect(wrapper.text()).not.toMatch(/FINISHED|LOSS/);
+  });
+
+  it('ENG-063: the scene is its image, title and intro, unfolded until the first turn', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(gameWith());
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.get('img').attributes('src')).toBe('/api/images/study.png');
+    expect(wrapper.get('h1').text()).toBe('The Locked Study');
+    const intro = wrapper.get('details');
+    expect(intro.text()).toContain('A collector was found dead.');
+    expect(intro.element.open).toBe(true);
+  });
+
+  it('DESIGN.md 7: folds the intro once a turn is played, and puts the ending above the history', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(
+      gameWith({
+        phase: 'FINISHED',
+        ending: { code: 'convicted', outcome: 'LOSS', text: 'The end.' },
+        history: [
+          {
+            number: 1,
+            phase: 'INVESTIGATION',
+            playerText: 'look around',
+            narration: 'Dust everywhere.',
+            aiGenerated: true,
+            result: null,
+          },
+        ],
+      }),
+    );
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.get('details').element.open).toBe(false);
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Evidence file',
+      'Lost',
+      'History',
+    ]);
   });
 
   it('API-051: a game that cannot be loaded shows the fixed text of its code', async () => {

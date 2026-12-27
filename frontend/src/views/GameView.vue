@@ -8,6 +8,7 @@ import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
 import EvidenceFile from '../components/game/EvidenceFile.vue';
+import FolderPanel from '../components/game/FolderPanel.vue';
 import {
   OUTCOME_CLASSES,
   OUTCOME_LABELS,
@@ -70,7 +71,15 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+  <!-- From md up: two columns filling the window, where only the panels scroll. Below: one
+       column, the scene, the game, then the evidence (DESIGN.md, section 8). -->
+  <section
+    class="mx-auto w-full max-w-6xl"
+    :class="{
+      'flex flex-col gap-6 md:min-h-[30rem] md:flex-1 md:basis-0 md:flex-row':
+        game !== null,
+    }"
+  >
     <ErrorCard v-if="loadError" :code="loadError">
       <RouterLink :to="{ name: 'games' }" class="block text-noir underline">
         My games
@@ -80,56 +89,82 @@ watch(
     <p v-else-if="game === null" class="text-cream">Loading the game…</p>
 
     <template v-else>
-      <SceneHeader
-        :title="game.case.title"
-        :intro="game.case.intro"
-        :image="game.case.sceneImage"
-      />
+      <!-- On a small screen this wrapper vanishes, and the evidence goes after the game.
+           On a large one, the image gives up its height first, so the evidence shows whole. -->
+      <aside
+        class="contents md:flex md:min-h-0 md:w-68 md:shrink-0 md:flex-col md:gap-4 lg:w-88"
+      >
+        <SceneHeader
+          :title="game.case.title"
+          :intro="game.case.intro"
+          :image="game.case.sceneImage"
+          :intro-open="game.history.length === 0"
+          class="md:min-h-26"
+        />
+        <EvidenceFile
+          :items="game.evidenceFile"
+          class="order-last md:order-none md:shrink-0"
+        />
+      </aside>
 
-      <p v-if="status" class="flex flex-wrap items-baseline gap-4 text-cream">
-        <span>{{ status.phase }}</span>
-        <!-- stamp-light on the desk only in bold and text-xl (DESIGN.md, section 2). -->
-        <span
-          v-if="status.counter"
-          data-test="counter"
-          :class="{ 'text-xl font-bold text-stamp-light': status.low }"
+      <div class="flex min-h-0 min-w-0 flex-col gap-4 md:grow">
+        <ErrorCard v-if="game.blocked" code="GAME_BLOCKED" class="shrink-0">
+          <BaseButton
+            class="mt-4 block"
+            :disabled="startingKey !== null"
+            @click="startGame(game.case.id)"
+          >
+            {{ startingKey !== null ? 'Starting…' : 'Start a new game' }}
+          </BaseButton>
+        </ErrorCard>
+
+        <ErrorCard v-if="startError" :code="startError" class="shrink-0">
+          <RouterLink
+            v-if="startError === 'QUOTA_EXHAUSTED'"
+            :to="{ name: 'plans' }"
+            class="underline"
+          >
+            See the plans
+          </RouterLink>
+        </ErrorCard>
+
+        <!-- The end of the story comes first, before the history. -->
+        <PaperCard
+          v-if="game.phase === 'FINISHED' && game.ending"
+          compact
+          class="flex flex-col md:max-h-1/2 md:shrink-0"
         >
-          {{ status.counter }}
-        </span>
-      </p>
+          <h2
+            class="mt-0 mb-2 shrink-0 text-xl font-bold"
+            :class="OUTCOME_CLASSES[game.ending.outcome]"
+          >
+            {{ OUTCOME_LABELS[game.ending.outcome] }}
+          </h2>
+          <p class="m-0 min-h-0 overflow-y-auto whitespace-pre-line">
+            {{ game.ending.text }}
+          </p>
+        </PaperCard>
 
-      <ErrorCard v-if="game.blocked" code="GAME_BLOCKED">
-        <BaseButton
-          class="mt-4 block"
-          :disabled="startingKey !== null"
-          @click="startGame(game.case.id)"
-        >
-          {{ startingKey !== null ? 'Starting…' : 'Start a new game' }}
-        </BaseButton>
-      </ErrorCard>
-
-      <ErrorCard v-if="startError" :code="startError">
-        <RouterLink
-          v-if="startError === 'QUOTA_EXHAUSTED'"
-          :to="{ name: 'plans' }"
-          class="underline"
-        >
-          See the plans
-        </RouterLink>
-      </ErrorCard>
-
-      <TurnHistory :history="game.history" />
-      <EvidenceFile :items="game.evidenceFile" />
-
-      <PaperCard v-if="game.phase === 'FINISHED' && game.ending">
-        <h2
-          class="mb-4 text-lg font-bold"
-          :class="OUTCOME_CLASSES[game.ending.outcome]"
-        >
-          {{ OUTCOME_LABELS[game.ending.outcome] }}
-        </h2>
-        <p class="whitespace-pre-line text-noir">{{ game.ending.text }}</p>
-      </PaperCard>
+        <FolderPanel title="History" class="md:flex-1">
+          <template #aside>
+            <p
+              v-if="status"
+              class="m-0 flex flex-col items-end whitespace-nowrap text-cream lg:flex-row lg:items-baseline lg:gap-6"
+            >
+              <span class="font-bold">{{ status.phase }}</span>
+              <!-- stamp-light on the desk only in bold and text-xl (DESIGN.md, section 2). -->
+              <span
+                v-if="status.counter"
+                data-test="counter"
+                :class="{ 'text-xl font-bold text-stamp-light': status.low }"
+              >
+                {{ status.counter }}
+              </span>
+            </p>
+          </template>
+          <TurnHistory :history="game.history" class="grow" />
+        </FolderPanel>
+      </div>
     </template>
   </section>
 </template>
