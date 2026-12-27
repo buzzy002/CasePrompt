@@ -45,12 +45,14 @@ async function logout(): Promise<void> {
       </RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
       <template v-if="auth.isLoggedIn">
-        <RouterLink to="/account" class="hover:text-kraft">
-          My account
+        <!-- The email leads to the account page. While it is not loaded, the link keeps a name. -->
+        <RouterLink
+          to="/account"
+          title="My account"
+          class="max-w-48 truncate font-normal underline underline-offset-4 hover:text-kraft"
+        >
+          {{ auth.user?.email ?? 'My account' }}
         </RouterLink>
-        <span v-if="auth.user" class="max-w-48 truncate font-normal">{{
-          auth.user.email
-        }}</span>
         <button
           type="button"
           class="cursor-pointer font-bold hover:text-kraft"
