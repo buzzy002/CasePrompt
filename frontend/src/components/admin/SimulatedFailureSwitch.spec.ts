@@ -39,7 +39,12 @@ async function mountSwitch() {
       .findAll('label')
       .find((option) => option.get('input').element.checked)
       ?.text();
-  return { wrapper, radio, chosen };
+  const applyButton = () => wrapper.get('button[type="submit"]');
+  const apply = async (label: string) => {
+    await radio(label).setValue();
+    await wrapper.get('form').trigger('submit');
+  };
+  return { wrapper, radio, chosen, apply, applyButton };
 }
 
 beforeEach(() => {
@@ -95,9 +100,9 @@ describe('SimulatedFailureSwitch (F12)', () => {
   ] as const)('API-031: %s sends %s', async (label, kind) => {
     vi.mocked(api.me).mockResolvedValue(admin(null));
     vi.mocked(api.setSimulatedFailure).mockResolvedValue({ kind });
-    const { radio, chosen } = await mountSwitch();
+    const { apply, chosen } = await mountSwitch();
 
-    await radio(label).setValue();
+    await apply(label);
     await flushPromises();
 
     expect(api.setSimulatedFailure).toHaveBeenCalledExactlyOnceWith(kind);
@@ -105,12 +110,29 @@ describe('SimulatedFailureSwitch (F12)', () => {
     expect(useAuthStore().user?.simulatedFailure).toBe(kind);
   });
 
+  it('API-031: picking an option sends nothing until "Apply"', async () => {
+    vi.mocked(api.me).mockResolvedValue(admin(null));
+    vi.mocked(api.setSimulatedFailure).mockResolvedValue({ kind: 'TIMEOUT' });
+    const { wrapper, radio, applyButton } = await mountSwitch();
+    expect(applyButton().attributes('disabled')).toBeDefined();
+
+    await radio('Unavailable').setValue();
+    await radio('Timeout').setValue();
+    expect(api.setSimulatedFailure).not.toHaveBeenCalled();
+    expect(applyButton().attributes('disabled')).toBeUndefined();
+
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(api.setSimulatedFailure).toHaveBeenCalledExactlyOnceWith('TIMEOUT');
+    expect(applyButton().attributes('disabled')).toBeDefined();
+  });
+
   it('API-031: Off sends null', async () => {
     vi.mocked(api.me).mockResolvedValue(admin('TIMEOUT'));
     vi.mocked(api.setSimulatedFailure).mockResolvedValue({ kind: null });
-    const { radio, chosen } = await mountSwitch();
+    const { apply, chosen } = await mountSwitch();
 
-    await radio('Off').setValue();
+    await apply('Off');
     await flushPromises();
 
     expect(api.setSimulatedFailure).toHaveBeenCalledExactlyOnceWith(null);
@@ -120,9 +142,9 @@ describe('SimulatedFailureSwitch (F12)', () => {
   it('API-031: after a change, shows the value returned by the API', async () => {
     vi.mocked(api.me).mockResolvedValue(admin(null));
     vi.mocked(api.setSimulatedFailure).mockResolvedValue({ kind: 'UNUSABLE' });
-    const { radio, chosen } = await mountSwitch();
+    const { apply, chosen } = await mountSwitch();
 
-    await radio('Timeout').setValue();
+    await apply('Timeout');
     await flushPromises();
 
     expect(chosen()).toBe('Unusable answer');
@@ -134,9 +156,9 @@ describe('SimulatedFailureSwitch (F12)', () => {
     vi.mocked(api.setSimulatedFailure).mockReturnValue(
       new Promise((_, reject) => (refuse = reject)),
     );
-    const { wrapper, radio, chosen } = await mountSwitch();
+    const { wrapper, apply, chosen } = await mountSwitch();
 
-    await radio('Off').setValue();
+    await apply('Off');
     expect(wrapper.get('fieldset').element.disabled).toBe(true);
     refuse(new ApiError(500, 'INTERNAL_ERROR', 'Developer text, never shown.'));
     await flushPromises();
@@ -167,9 +189,9 @@ describe('SimulatedFailureSwitch (F12)', () => {
     vi.mocked(api.setSimulatedFailure).mockRejectedValue(
       new ApiError(401, 'UNAUTHENTICATED', 'Token expired.'),
     );
-    const { radio } = await mountSwitch();
+    const { apply } = await mountSwitch();
 
-    await radio('Timeout').setValue();
+    await apply('Timeout');
     await flushPromises();
 
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();

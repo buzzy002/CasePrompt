@@ -51,7 +51,16 @@ async function mountTable() {
   return {
     wrapper,
     rows: () => wrapper.findAll('tbody tr').map((line) => line.text()),
-    selects: () => wrapper.findAll('select'),
+    selects: () => wrapper.findAll('[role="combobox"]'),
+    // Opens the list of a row and picks a plan by its name.
+    pick: async (index: number, name: string) => {
+      const line = wrapper.findAll('tbody tr')[index]!;
+      await line.get('[role="combobox"]').trigger('click');
+      await line
+        .findAll('[role="option"]')
+        .find((option) => option.text() === name)!
+        .trigger('click');
+    },
   };
 }
 
@@ -86,17 +95,18 @@ describe('UsersTable (F12)', () => {
     expect(rows()[1]).toContain('adam@test.local');
     expect(rows()[1]).toContain('Administrator');
     expect(rows()[1]).toContain('30 Nov 2026');
-    expect(selects().map((select) => select.element.value)).toEqual([
-      'PREMIUM',
-      'FREE',
+    expect(selects().map((select) => select.text())).toEqual([
+      'Inspector',
+      'Trainee',
     ]);
   });
 
   it('API-025, API-055: the plan names come from the API, and no enum value is on screen', async () => {
-    const { wrapper, selects } = await mountTable();
+    const { wrapper } = await mountTable();
 
-    const names = selects()[0]!
-      .findAll('option')
+    const names = wrapper
+      .get('tbody tr')
+      .findAll('[role="option"]')
       .map((option) => option.text());
     expect(names).toEqual(['Trainee', 'Inspector']);
     expect(wrapper.text()).not.toMatch(/FREE|PREMIUM|PLAYER|ADMINISTRATOR/);
@@ -106,40 +116,39 @@ describe('UsersTable (F12)', () => {
     vi.mocked(api.patchUser).mockResolvedValue(
       row('adam', { plan: 'PREMIUM' }),
     );
-    const { wrapper, selects } = await mountTable();
+    const { wrapper, selects, pick } = await mountTable();
 
-    await selects()[1]!.setValue('PREMIUM');
+    await pick(1, 'Inspector');
     await flushPromises();
 
     expect(api.patchUser).toHaveBeenCalledExactlyOnceWith('adam', 'PREMIUM');
-    expect(selects()[1]!.element.value).toBe('PREMIUM');
-    expect(selects()[0]!.element.value).toBe('PREMIUM');
+    expect(selects()[1]!.text()).toBe('Inspector');
+    expect(selects()[0]!.text()).toBe('Inspector');
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('API-030: only the row being saved is disabled', async () => {
     vi.mocked(api.patchUser).mockReturnValue(new Promise(() => {}));
-    const { selects } = await mountTable();
+    const { selects, pick } = await mountTable();
 
-    await selects()[1]!.setValue('PREMIUM');
+    await pick(1, 'Inspector');
 
-    expect(selects().map((select) => select.element.disabled)).toEqual([
-      false,
-      true,
-    ]);
+    expect(
+      selects().map((select) => select.attributes('disabled') !== undefined),
+    ).toEqual([false, true]);
   });
 
   it('API-051: after a failure the row shows the old plan again and the fixed message', async () => {
     vi.mocked(api.patchUser).mockRejectedValueOnce(
       new ApiError(500, 'INTERNAL_ERROR', 'Developer text, never shown.'),
     );
-    const { wrapper, rows, selects } = await mountTable();
+    const { wrapper, rows, selects, pick } = await mountTable();
 
-    await selects()[1]!.setValue('PREMIUM');
+    await pick(1, 'Inspector');
     await flushPromises();
 
-    expect(selects()[1]!.element.value).toBe('FREE');
-    expect(selects()[1]!.element.disabled).toBe(false);
+    expect(selects()[1]!.text()).toBe('Trainee');
+    expect(selects()[1]!.attributes('disabled')).toBeUndefined();
     expect(rows()[1]).toContain('Something went wrong. Try again.');
     expect(rows()[0]).not.toContain('Something went wrong');
     expect(wrapper.text()).not.toContain('Developer text');
@@ -148,7 +157,7 @@ describe('UsersTable (F12)', () => {
     vi.mocked(api.patchUser).mockResolvedValue(
       row('adam', { plan: 'PREMIUM' }),
     );
-    await selects()[1]!.setValue('PREMIUM');
+    await pick(1, 'Inspector');
     await flushPromises();
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
@@ -165,9 +174,9 @@ describe('UsersTable (F12)', () => {
       plan: 'FREE',
       simulatedFailure: 'TIMEOUT',
     };
-    const { selects } = await mountTable();
+    const { pick } = await mountTable();
 
-    await selects()[1]!.setValue('PREMIUM');
+    await pick(1, 'Inspector');
     await flushPromises();
 
     expect(auth.user.plan).toBe('PREMIUM');
@@ -194,9 +203,9 @@ describe('UsersTable (F12)', () => {
       const expired = new ApiError(401, 'UNAUTHENTICATED', 'Token expired.');
       if (when === 'load') vi.mocked(api.listUsers).mockRejectedValue(expired);
       vi.mocked(api.patchUser).mockRejectedValue(expired);
-      const { selects } = await mountTable();
+      const { pick } = await mountTable();
       if (when === 'save') {
-        await selects()[1]!.setValue('PREMIUM');
+        await pick(1, 'Inspector');
         await flushPromises();
       }
 

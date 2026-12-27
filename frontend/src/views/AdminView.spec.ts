@@ -17,7 +17,9 @@ async function mountPage() {
   const wrapper = mount(AdminView, { attachTo: document.body });
   await flushPromises();
   const tab = (name: string) =>
-    wrapper.findAll('[role="tab"]').find((item) => item.text() === name)!;
+    wrapper
+      .findAll('[aria-label="Admin sections"] button')
+      .find((item) => item.text() === name)!;
   return { wrapper, tab, api };
 }
 
@@ -34,7 +36,7 @@ describe('AdminView (F12)', () => {
   it('OPS-023: opens on the users and the simulated failure', async () => {
     const { wrapper, tab } = await mountPage();
 
-    expect(tab('Users').attributes('aria-selected')).toBe('true');
+    expect(tab('Users').attributes('aria-pressed')).toBe('true');
     expect(wrapper.get('table').text()).toContain('player@caseprompt.local');
     expect(wrapper.text()).toContain('Simulated failure');
   });
@@ -43,37 +45,29 @@ describe('AdminView (F12)', () => {
     const { wrapper, tab } = await mountPage();
     await tab('Costs').trigger('click');
 
-    expect(tab('Costs').attributes('aria-selected')).toBe('true');
-    expect(tab('Users').attributes('aria-selected')).toBe('false');
+    expect(tab('Costs').attributes('aria-pressed')).toBe('true');
+    expect(tab('Users').attributes('aria-pressed')).toBe('false');
     expect(wrapper.find('table').exists()).toBe(false);
-  });
-
-  it('the arrow keys go from one tab to the other', async () => {
-    const { tab } = await mountPage();
-    await tab('Users').trigger('keydown', { key: 'ArrowRight' });
-    expect(tab('Costs').attributes('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tab('Costs').element);
-
-    await tab('Costs').trigger('keydown', { key: 'ArrowLeft' });
-    expect(tab('Users').attributes('aria-selected')).toBe('true');
   });
 
   it('API-030, AI-063: the changes are still there after leaving the tab and coming back', async () => {
     const { wrapper, tab, api } = await mountPage();
+    const plan = () =>
+      wrapper.get('button[aria-label="Plan of player@caseprompt.local"]');
+    const before = plan().text();
+    await plan().trigger('click');
     await wrapper
-      .get('select[aria-label="Plan of player@caseprompt.local"]')
-      .setValue('PREMIUM');
+      .get('tbody [role="option"][aria-selected="false"]')
+      .trigger('click');
     await wrapper.findAll('input[type="radio"]')[1]!.setValue();
+    await wrapper.get('form').trigger('submit');
     await flushPromises();
     await tab('Costs').trigger('click');
     await tab('Users').trigger('click');
     await flushPromises();
 
-    expect(
-      wrapper.get<HTMLSelectElement>(
-        'select[aria-label="Plan of player@caseprompt.local"]',
-      ).element.value,
-    ).toBe('PREMIUM');
+    expect(plan().text()).not.toBe(before);
+    expect((await api.listUsers())[0]!.plan).toBe('PREMIUM');
     expect((await api.me()).simulatedFailure).toBe('TIMEOUT');
     expect(
       wrapper.findAll<HTMLInputElement>('input[type="radio"]')[1]!.element

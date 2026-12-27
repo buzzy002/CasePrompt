@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import type { AdminUserRow } from '../../api/endpoints.js';
 import { errorCodeOf, messageFor } from '../../api/errorMessages.js';
 import { api } from '../../api/index.js';
 import type { ErrorCode, Plan, PlanView, Role } from '../../api/types.js';
 import { useAuthStore } from '../../stores/auth.js';
 import ErrorCard from '../common/ErrorCard.vue';
+import BaseSelect from '../common/BaseSelect.vue';
 import PaperCard from '../common/PaperCard.vue';
 
 const auth = useAuthStore();
 
 const users = ref<AdminUserRow[] | null>(null);
 const plans = ref<PlanView[]>([]);
+const planOptions = computed(() =>
+  plans.value.map(({ plan, name }) => ({ value: plan, label: name })),
+);
 const loadError = ref<ErrorCode | null>(null);
 
 // By user id: several rows can be saved at the same time.
@@ -50,12 +54,12 @@ async function load(): Promise<void> {
 }
 
 // API-030: the plan only, and it applies at once (OPS-004).
-async function changePlan(user: AdminUserRow, event: Event): Promise<void> {
-  const select = event.target as HTMLSelectElement;
+async function changePlan(user: AdminUserRow, plan: Plan): Promise<void> {
+  const field = document.activeElement;
   saving.value.add(user.id);
   saveErrors.value.delete(user.id);
   try {
-    const updated = await api.patchUser(user.id, select.value as Plan);
+    const updated = await api.patchUser(user.id, plan);
     user.plan = updated.plan;
     // The administrator's own row: the store holds their plan too.
     if (auth.user?.id === updated.id) auth.user.plan = updated.plan;
@@ -68,7 +72,12 @@ async function changePlan(user: AdminUserRow, event: Event): Promise<void> {
   }
   // A field loses the keyboard focus when it is disabled: give it back.
   await nextTick();
-  if (document.activeElement === document.body) select.focus();
+  if (
+    document.activeElement === document.body &&
+    field instanceof HTMLElement
+  ) {
+    field.focus();
+  }
 }
 
 onMounted(load);
@@ -101,21 +110,13 @@ onMounted(load);
             </th>
             <td class="py-3 pr-4">{{ ROLE_LABELS[user.role] }}</td>
             <td class="py-3 pr-4">
-              <select
-                :value="user.plan"
+              <BaseSelect
+                :model-value="user.plan"
+                :options="planOptions"
                 :disabled="saving.has(user.id)"
-                :aria-label="`Plan of ${user.email}`"
-                class="cursor-pointer border-b-2 border-noir bg-transparent p-1 outline-none transition-colors duration-150 focus:border-stamp disabled:cursor-not-allowed disabled:opacity-50"
-                @change="changePlan(user, $event)"
-              >
-                <option
-                  v-for="plan in plans"
-                  :key="plan.plan"
-                  :value="plan.plan"
-                >
-                  {{ plan.name }}
-                </option>
-              </select>
+                :label="`Plan of ${user.email}`"
+                @update:model-value="changePlan(user, $event)"
+              />
               <!-- Chosen from the code, never the API's "message" (API-051). -->
               <p
                 v-if="saveErrors.has(user.id)"

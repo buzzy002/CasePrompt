@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from 'vue';
+import { ref } from 'vue';
 import SimulatedFailureSwitch from '../components/admin/SimulatedFailureSwitch.vue';
 import UsersTable from '../components/admin/UsersTable.vue';
 import PaperCard from '../components/common/PaperCard.vue';
@@ -11,38 +11,24 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
-const id = useId();
 const active = ref<TabKey>('users');
-
-// With two tabs, the left and right arrows both go to the other one.
-async function selectOther(event: KeyboardEvent): Promise<void> {
-  const tablist = event.currentTarget as HTMLElement;
-  active.value = active.value === 'users' ? 'costs' : 'users';
-  await nextTick();
-  tablist.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-}
 </script>
 
 <template>
   <section class="mx-auto flex max-w-6xl flex-col gap-6">
     <h1 class="text-2xl font-bold text-cream">Admin</h1>
 
+    <!-- Plain buttons, each reached with Tab: the ARIA tab roles would promise arrow keys. -->
     <div
-      role="tablist"
+      role="group"
       aria-label="Admin sections"
       class="flex border-b-2 border-kraft"
-      @keydown.left.prevent="selectOther"
-      @keydown.right.prevent="selectOther"
     >
       <button
         v-for="tab in TABS"
-        :id="`${id}-tab-${tab.key}`"
         :key="tab.key"
         type="button"
-        role="tab"
-        :aria-selected="active === tab.key"
-        :aria-controls="`${id}-panel`"
-        :tabindex="active === tab.key ? 0 : -1"
+        :aria-pressed="active === tab.key"
         class="cursor-pointer px-5 py-2.5 text-sm font-bold transition-colors duration-150"
         :class="
           active === tab.key
@@ -55,11 +41,7 @@ async function selectOther(event: KeyboardEvent): Promise<void> {
       </button>
     </div>
 
-    <div
-      :id="`${id}-panel`"
-      role="tabpanel"
-      :aria-labelledby="`${id}-tab-${active}`"
-    >
+    <div>
       <div
         v-if="active === 'users'"
         class="flex flex-col gap-6 lg:flex-row lg:items-start"
