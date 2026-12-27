@@ -2,12 +2,12 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api/index.js';
-import { ApiError } from '../api/client.js';
-import { messageFor } from '../api/errorMessages.js';
-import type { CheckoutQuote, PlanView } from '../api/types.js';
+import { errorCodeOf, messageFor } from '../api/errorMessages.js';
+import type { CheckoutQuote, ErrorCode, PlanView } from '../api/types.js';
 import { useAuthStore } from '../stores/auth.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import BaseInput from '../components/common/BaseInput.vue';
+import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
 
 const auth = useAuthStore();
@@ -18,7 +18,7 @@ const loading = ref(true);
 const pending = ref(false);
 const code = ref('');
 const quote = ref<CheckoutQuote | null>(null);
-const errorText = ref('');
+const errorCode = ref<ErrorCode | null>(null);
 
 const canConfirm = computed(
   () => quote.value?.total === '0.00' && !pending.value,
@@ -27,13 +27,11 @@ const canConfirm = computed(
 // A quote is only valid for the code it was asked for.
 watch(code, () => {
   quote.value = null;
-  errorText.value = '';
+  errorCode.value = null;
 });
 
 function showError(error: unknown): void {
-  errorText.value = messageFor(
-    error instanceof ApiError ? error.code : 'INTERNAL_ERROR',
-  );
+  errorCode.value = errorCodeOf(error);
   // Expired session: back to /login.
   auth.handleApiError(error);
 }
@@ -43,7 +41,7 @@ onMounted(async () => {
     const plans = await api.plans();
     plan.value = plans.find((item) => item.plan === 'PREMIUM') ?? null;
     if (plan.value === null) {
-      errorText.value = messageFor('INTERNAL_ERROR');
+      errorCode.value = 'INTERNAL_ERROR';
     }
   } catch (error) {
     showError(error);
@@ -55,7 +53,7 @@ onMounted(async () => {
 async function apply(): Promise<void> {
   if (pending.value) return;
   pending.value = true;
-  errorText.value = '';
+  errorCode.value = null;
   quote.value = null;
   try {
     quote.value = await api.checkoutDiscount('PREMIUM', code.value);
@@ -69,7 +67,7 @@ async function apply(): Promise<void> {
 async function confirm(): Promise<void> {
   if (!canConfirm.value) return;
   pending.value = true;
-  errorText.value = '';
+  errorCode.value = null;
   try {
     auth.user = await api.checkout('PREMIUM', code.value);
     await router.push('/plans');
@@ -87,9 +85,10 @@ async function confirm(): Promise<void> {
 
     <p v-if="loading" class="text-sm">Loading…</p>
 
-    <PaperCard v-else-if="plan === null">
-      <p role="alert" class="text-sm font-bold text-stamp">{{ errorText }}</p>
-    </PaperCard>
+    <ErrorCard
+      v-else-if="plan === null"
+      :code="errorCode ?? 'INTERNAL_ERROR'"
+    />
 
     <PaperCard v-else class="flex flex-col gap-6">
       <div class="flex justify-between gap-4">
@@ -98,20 +97,24 @@ async function confirm(): Promise<void> {
       </div>
 
       <form class="flex items-end gap-3" @submit.prevent="apply">
-        <BaseInput
-          v-model="code"
-          label="Discount code"
-          autocomplete="off"
-          :disabled="pending"
-          :invalid="errorText !== ''"
-        />
+        <!-- min-w-0: the field shrinks on a small screen, instead of pushing "Apply" out of
+             the card. -->
+        <div class="min-w-0 grow">
+          <BaseInput
+            v-model="code"
+            label="Discount code"
+            autocomplete="off"
+            :disabled="pending"
+            :invalid="errorCode !== null"
+          />
+        </div>
         <BaseButton type="submit" variant="kraft" :disabled="pending">
           Apply
         </BaseButton>
       </form>
 
-      <p v-if="errorText" role="alert" class="text-sm font-bold text-stamp">
-        {{ errorText }}
+      <p v-if="errorCode" role="alert" class="text-sm font-bold text-stamp">
+        {{ messageFor(errorCode) }}
       </p>
 
       <p class="flex justify-between gap-4 font-bold" aria-live="polite">
