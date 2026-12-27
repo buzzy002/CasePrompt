@@ -9,6 +9,7 @@ import { ValidationPipe } from './common/validation.pipe.js';
 import { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { GamesModule } from './games/games.module.js';
+import { HealthModule } from './health/health.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -30,6 +31,8 @@ export class AppModule {
         CasesModule,
         // Chapter 1: games and turns.
         GamesModule,
+        // Docker's health check and the deployment (OPS-034).
+        HealthModule,
         // Section 5.6: the case images (API-040, API-041).
         ImagesModule,
         // Plans and the fake checkout (API-025, API-026).

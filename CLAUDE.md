@@ -8,6 +8,7 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 - `api/`: NestJS API (PostgreSQL through Prisma).
 - `frontend/`: Vue 3 + Vite front end.
 - `cases/`: authored case files, one `cases/<id>.json` per case (CASE-001).
+- `deploy/`: production Compose file, Caddy site file and server setup (`deploy/README.md`).
 - `docs/SPEC.md`: the specification. It is **normative**: code is reviewed against it, rule by rule.
 - `docs/DESIGN.md`: the visual identity of the front end (palette, typography, components,
   screen guidance). If it disagrees with the spec or the code, they win.

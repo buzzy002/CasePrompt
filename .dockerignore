@@ -1,0 +1,15 @@
+# Build context of api/Dockerfile (the repository root). Everything is left out except what
+# the API image needs, so no .env or other secret can enter it (SEC-004).
+*
+!api
+!cases
+**/.env
+**/.env.*
+**/node_modules
+**/*.log
+api/dist
+api/coverage
+api/src/generated
+api/test
+**/*.tsbuildinfo
+**/*.spec.ts
