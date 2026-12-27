@@ -1,72 +1,100 @@
-Branch feat/e8-resolution-turn compared as `origin/main...HEAD`. 6 files reviewed. (The uncommitted change to `.gitignore` is not part of the review.)
+Branch feat/b6-case-load compared as `origin/main...HEAD`: 15 files reviewed. The working tree is clean.
 
-No blockers and no missing tests: the verdict is PASS, with one warning.
+### api/README.md
 
-### api/src/games/games.controller.ts
+- No rule applies.
 
-- API-023 OK: `POST :gameId/resolution/turns` exists as section 5.4 says, and returns 200 `TurnResult` (games.controller.ts:85-95).
-- ENG-000 OK: the body goes through `TurnBodyPipe`, which takes `{ text }` only, and the e2e test checks that `ending` or `items` in the body gives 400 (games.controller.ts:92).
-- ENG-021 OK: length and the empty-once-cleaned text are checked in the shape step, before ownership, and tested (games.controller.ts:92).
-- API-005 OK: a malformed game id goes through `GameIdPipe`, which gives 404 (games.controller.ts:91).
-- API-007 / ENG-070 OK: the order is authentication, `@Can.Anyone()`, the `turns` rate limit, the pipes, then the service checks, the same as the investigation route (games.controller.ts:85-87).
-- API-012 OK: the route counts in the `turns` group shared with the other turn route and early resolution, and a test covers it (games.controller.ts:86).
-- SEC-007 OK: the route declares `@Can.Anyone()` (games.controller.ts:85).
-- API-004 OK: the handler returns the `TurnResult` built by the explicit mapper, never a Prisma object (games.controller.ts:94).
+### api/package.json
 
-### api/src/games/games.module.ts
+- CASE-030 OK: the `case:load` script runs `scripts/case-load.ts`, next to `case:check` (package.json:29).
+- OPS-036 WARNING: `case:load` runs through `tsx`, which is a devDependency, so it only works at deployment if the production image keeps dev dependencies; the caller says this is step B7's job (package.json:29).
 
-- No rule applies: it only registers `TurnCommitService` and `ResolutionTurnService` with the module (games.module.ts:29-31).
+### api/prisma/seed.spec.ts
 
-### api/src/games/investigation-turn.service.ts
+- CASE-001 / CASE-031 OK: an invalid case file makes the seed fail with a `CaseLoadError` that names the file and every error path, and the message does not suggest `--reset-games` (seed.spec.ts:77).
 
-- ENG-050 OK: the action row is looked up by `caseId_code`, written to `GameAction`, and only newly gained items go to `GameItem` and `itemsGained`, now inside the shared transaction (investigation-turn.service.ts:111-134).
-- ENG-051 OK: the removed condition is deleted before the new one is added (investigation-turn.service.ts:137-154).
-- DATA-020 OK: a new condition gets the highest position plus 1 (investigation-turn.service.ts:143-151).
-- ENG-052 / ENG-054 OK: `actionsLeft` and `phase` come from `applyInvestigation` and are written by the first, lock-conditioned update of the transaction (investigation-turn.service.ts:105-108).
-- ENG-053 / ENG-055 OK: the Turn with phase `INVESTIGATION`, the text as typed and the action id is stored by `TurnCommitService`, numbered across both phases (investigation-turn.service.ts:98-104, 155).
-- ENG-044 OK: the refactor keeps the steps in the same order as before: lock-conditioned Game update, then effects, then the Turn, with a failure mapped to 500 `INTERNAL_ERROR` (investigation-turn.service.ts:98).
-- DATA-005 OK: actions and items are looked up only within the game's own `caseId` (investigation-turn.service.ts:113-124).
-- ENG-060 / ENG-061 OK: the response is built by `toTurnResult`, field by field (investigation-turn.service.ts:159-174).
+### api/prisma/seed.ts
 
-### api/src/games/resolution-turn.service.ts
+- CASE-001 OK: the seed loads only `listCaseFiles(cases/)`, never test fixtures, and checks each file with `readCaseFile` (name equals id) before loading it (seed.ts:80, seed.ts:88).
+- CASE-022 OK: images always come from `imagesDirOf(casesDir)`, which is `cases/images/` outside tests (seed.ts:86).
+- CASE-034 OK: when the loader refuses because the case has games (`CaseHasGamesError`), the seed throws `SeedCaseRefusedError`, which suggests `npm run case:load -- "<path>" --reset-games`; the seed never deletes games itself (seed.ts:36, seed.ts:96).
+- 0.1 OK: the production refusal reads `config.isProduction` from the config module (seed.ts:59).
 
-- ENG-070 OK: the turn runs through `TurnGuardService.withTurnLock` with `RESOLUTION`, so it gets the ownership, lock, finished, phase and blocked checks of 1.3 in the same order (resolution-turn.service.ts:36-45).
-- ENG-071 OK: the reachable endings come from `reachableEndings`, whose `requires_items` ⊆ `items`, sorted by id (resolution-turn.service.ts:56-58).
-- ENG-072 OK: `isFinalTurn` is true when `resolutionTurnsLeft = 1`, and the prompt gets `is_final_turn` from the same state (resolution-turn.service.ts:59, 72).
-- AI-030 / AI-031 OK: the prompt history is resolution turns only, last `HISTORY_WINDOW` (resolution-turn.service.ts:61-66), and `renderResolution` fills only the placeholders of AI-011 for `resolution.txt` (resolution-turn.service.ts:72).
-- AI-012 / AI-014 OK: the user message is cleaned and wrapped by `buildUserMessage`, and the Turn keeps the text as typed (resolution-turn.service.ts:74).
-- AI-041 / AI-043 OK: `allowedIds` is the reachable ids of this turn, and `nullAllowed` is false on a final turn (resolution-turn.service.ts:75-77).
-- ENG-073 OK: `validateResolutionAnswer` checks the schema, that `ending` is null or reachable, and the narration length (resolution-turn.service.ts:79-83).
-- ENG-074 OK: an answer with `ending = null` on a final turn is rejected as unusable, and the code never picks an ending itself (resolution-turn.service.ts:81).
-- ENG-075 / ENG-040 to ENG-043 OK: failures go through the shared `ModelCallService`, which changes nothing but `unusableAnswers` for a real unusable answer and gives `GAME_BLOCKED` at the cap; `resolutionTurnsLeft` is untouched (resolution-turn.service.ts:67).
-- OPS-010 / OPS-012 OK: one call-log row is written by `ModelCallService` after validation and before the transaction; no row is written when a check fails before the call (resolution-turn.service.ts:67).
-- ENG-076 OK: one transaction decrements `resolutionTurnsLeft`, sets `phase = FINISHED` and `finishedAt` when there is an ending, records `endingId`, and stores the Turn with a null action (resolution-turn.service.ts:101-121).
-- DATA-005 OK: the ending row is looked up by `caseId_code` in the game's own case, and the e2e test with a second case that has the same ending codes covers it (resolution-turn.service.ts:109-116).
-- DATA-021 OK: the Turn and the AiCall row have phase `RESOLUTION`, never `FINISHED`, and `actionId` is always null; tested (resolution-turn.service.ts:102, 118).
-- ENG-077 / ENG-060 / ENG-061 OK: `TurnResult` carries `itemsGained: []`, and `ending` only when the game finished, mapped to `{ code, outcome, text }` (resolution-turn.service.ts:123-139).
-- ENG-006 WARNING: inside the transaction, the first update writes `phase = FINISHED` and `finishedAt` while `endingId` is still null, and a second update sets `endingId`. This breaks no rule, because the state is consistent at commit, but a later CHECK constraint or an extra write between the two updates would expose the half-done state; looking up the ending first and writing everything in the claiming update would avoid it (resolution-turn.service.ts:103-117).
-- ENG-001 to ENG-007 OK (tests): every e2e test calls `assertGameInvariants` after each simulated resolution turn, with `previous` where ENG-005 needs it (resolution-turn.e2e-spec.ts:276, 439).
+### api/scripts/case-load.ts
 
-### api/src/games/turn-commit.service.ts
+- CASE-030 OK: the command parses its arguments, prints the usage and exits 1 on a bad command line, then runs `runCaseLoad` and sets the exit code from it (case-load.ts:14, case-load.ts:26).
+- 0.1 / SEC-004 OK: `DATABASE_URL` and `NODE_ENV` are read through `loadDatabaseConfig` from the config module (case-load.ts:22).
 
-- DATA-009 / ENG-023 OK: the first write is `updateMany` filtered on the turn's own `turnStartedAt`, and it releases the lock in the same transaction (turn-commit.service.ts:58-61).
-- ENG-044 OK: a lock taken over, or a game deleted with its user, matches no row and the turn is discarded. Any transaction failure is logged by error name only and becomes 500 `INTERNAL_ERROR`, while the call-log row written earlier keeps `success = true`. Both cases are tested (turn-commit.service.ts:62-64, 85-91).
-- ENG-053 / ENG-055 OK: the Turn number is the game's highest number plus 1, across both phases, inside the transaction, so failed attempts get no number (turn-commit.service.ts:69-83).
-- DATA-021 OK: `TurnToStore.phase` is typed `TurnPhase`, which excludes `FINISHED` (turn-commit.service.ts:17-18).
-- AI-051 / PRIV-001 OK: the server log gets the game id and the error name only, never its message (turn-commit.service.ts:87-89).
-- API-010 / API-011 OK: the only error raised is `AppException('INTERNAL_ERROR')`, a listed code (turn-commit.service.ts:90).
+### api/src/cases/case-files.ts
 
-### api/test/resolution-turn.e2e-spec.ts
+- CASE-001 OK: `readCaseFile` refuses a file whose name is not `<id>.json` and returns the parsed JSON with every error (case-files.ts:48, case-files.ts:72).
+- CASE-022 OK: `imagesDirOf` makes the images folder a parameter, and `case:check` still passes `cases/images/` (case-files.ts:21, case-files.ts:127).
 
-- ENG-001 to ENG-007 OK: the invariant suite runs after every simulated turn against a real PostgreSQL, including the whole trial loop (resolution-turn.e2e-spec.ts:437-449).
-- DATA-005 OK: the test with a second case sharing the same codes checks that the stored ending belongs to the game's own case (resolution-turn.e2e-spec.ts:481-501).
-- DATA-021 OK: Turn phase and `actionId`, and AiCall phase, are checked on the turn that finishes the game (resolution-turn.e2e-spec.ts:315-317, 503-526).
-- Test data OK: unique users and cases per test, only those rows deleted, Vitest `vi.spyOn`, tests named after rule IDs (resolution-turn.e2e-spec.ts:89-104).
+### api/src/cases/case-load.spec.ts
 
-### OPS-038
+- CASE-036 OK: tests that `--reset-games` in production is refused before any database access (the database is a proxy that throws if used) (case-load.spec.ts:65).
+- CASE-037 OK: tests that `--all` with no `cases/` folder is an error and retires nothing (case-load.spec.ts:83).
 
+### api/src/cases/case-load.ts
+
+- CASE-036 OK: `--reset-games` is refused with exit code 1 when `isProduction` is true, before any other work (case-load.ts:65).
+- CASE-022 OK: whatever path the file has, its images are checked against `imagesDirOf(casesDir)` (case-load.ts:76).
+- CASE-031 OK: every file is validated first, every error is printed as `<file>: <path>: <message>`, and nothing is loaded if any file is invalid (case-load.ts:84).
+- CASE-037 / OPS-036 OK: `--all` retires the cases without a file only when every load succeeded, and a refusal exits 1 (case-load.ts:110, case-load.ts:116).
+- OPS-036 WARNING: with `--all`, the cases loaded before and after a refused one stay committed even though the command exits 1, so a stopped deployment can leave new or updated cases in front of the previous version (only allowed changes, so this breaks no rule) (case-load.ts:93, case-load.ts:110).
+
+### api/src/cases/case-load.spec.ts tests vs. api/src/cases/case.loader.ts
+
+(The loader findings are in the next section.)
+
+### api/src/cases/case.loader.ts
+
+- CASE-030 / CASE-031 OK: `loadCase` runs `validateCase` first and throws a `CaseLoadError` that lists every error with its path, without writing anything (case.loader.ts:67).
+- CASE-033 OK: locking, deleting games, the CASE-034 check and every write all happen in one `prisma.$transaction` (case.loader.ts:73).
+- CASE-034 OK: the case row is locked with `FOR UPDATE`, so a game being created waits for the import; when the case has games, every forbidden change is collected and refused at once (case.loader.ts:77, case.loader.ts:87, case.loader.ts:91).
+- CASE-034 OK: the refused changes are a removed or renamed action, item or ending id; a changed `side`, `evidence` or `outcome`; a lowered `action_limit`; and any changed `requires`, `requires_items`, `helped_by`, `gives` or ending `requires_items`. Lists are compared as sets. Texts, additions and a higher `action_limit` pass (case.loader.ts:169-240).
+- CASE-035 / DATA-003 OK: `Case.id` is the file id; actions, items and endings are keyed by `code` through `caseId_code`, and existing rows are updated in place (case.loader.ts:298).
+- CASE-036 OK: `resetGames` deletes the case's games inside the transaction, and their turns, conditions, done actions and items cascade (case.loader.ts:81).
+- CASE-037 OK: every load writes `active: true`, so a case whose file is back becomes active again; `retireMissingCases` sets `active = false` on active cases without a file and leaves their games alone (case.loader.ts:262, case.loader.ts:112).
+- DATA-007 OK: rows are deleted only when the case has no game (or after `--reset-games`), and a row still referenced by a game is protected by the Restrict foreign keys (case.loader.ts:289).
+- DATA-024 OK: every relation is connected or set through `{ caseId, code }` with the case's own id, so it cannot reach another case's rows (case.loader.ts:298).
+
+### api/src/config/config.spec.ts
+
+- CASE-036 OK: tests that `loadDatabaseConfig` reports `isProduction` when `NODE_ENV=production` (config.spec.ts:277).
+
+### api/src/config/config.ts
+
+- 0.1 / SEC-004 OK: `NODE_ENV` is read only in the config module, and `NODE_ENV` is already listed in `api/.env.example` (config.ts:282).
+
+### api/test/case-load.e2e-spec.ts
+
+- CASE-030 / DATA-003 OK: `loadCase` and `createCase` of the same file produce the same rows, compared without UUIDs or dates (case-load.e2e-spec.ts:117).
+- DATA-024 OK: a test checks that every relation links rows of the same case after a creation and after an update, while another case with the same codes exists (case-load.e2e-spec.ts:130).
+- CASE-034 OK: reloading an unchanged file is a no-op, `updatedAt` included (case-load.e2e-spec.ts:187).
+- CASE-033 OK: a failure in the middle of a creation, and in the middle of an update with `--reset-games`, leaves nothing new and changes nothing (case-load.e2e-spec.ts:210, case-load.e2e-spec.ts:221).
+- CASE-034 OK: each of the 13 forbidden changes is refused when a game exists and allowed without games; allowed changes with games are tested too; so is a game created during the import (case-load.e2e-spec.ts:333, case-load.e2e-spec.ts:348, case-load.e2e-spec.ts:432).
+- DATA-007 OK: a test checks that the database refuses to delete an action a game has done (P2003) (case-load.e2e-spec.ts:446).
+- CASE-037 / OPS-036 OK: `--all` retires a case without a file, keeps its games and reactivates the case when the file comes back; a refusal retires nothing (case-load.e2e-spec.ts:498).
+- CASE-036 OK: `--reset-games` deletes the case's games and turns, keeps the call log (SetNull), and is refused in production without deleting anything (case-load.e2e-spec.ts:534, case-load.e2e-spec.ts:558).
+- CASE-001 / CASE-034 OK: the seed loads `cases/` files only, never fixtures, and is idempotent; it fails with the `--reset-games` suggestion when a case has games, and that command fixes it (case-load.e2e-spec.ts:576, case-load.e2e-spec.ts:592).
+
+### api/test/factories/case.ts
+
+- No rule applies (only comments and documentation changed).
+
+### api/test/factories/index.ts
+
+- No rule applies (it only re-exports the isolated database factory).
+
+### api/test/factories/isolated-db.ts
+
+- 0.1 OK: the environment is read through `currentEnvironment()` from the config module, and the tests run in a new schema of their own, never on shared tables (isolated-db.ts:22).
+
+Other checks:
 - OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- ENG-001 to ENG-007, DATA-005, OPS-003: no engine, turn or quota code is changed, so no new test is required.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```
