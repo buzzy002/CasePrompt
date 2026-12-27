@@ -1,0 +1,54 @@
+# AI-072, OPS-031: a Pull Request that changes a file of api/prompts/ carries a fresh,
+# passing trap run (api/prompts/trap-results.json). `trap-check` is a required status check
+# of `main` (OPS-030), so there is no paths filter: a required check that does not run would
+# block the merge. A Pull Request that leaves api/prompts/ alone passes at once.
+# It compares files only: the model is never called in CI (AI-070).
+name: trap-check
+
+on:
+  pull_request:
+    # `edited`: changing the base branch changes what the Pull Request changes.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  trap-check:
+    name: trap-check
+    runs-on: ubuntu-latest
+    steps:
+      # The head commit of the Pull Request, not GitHub's merge commit, with the history
+      # needed to find the merge base.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      # `git diff --quiet` exits with 0 (no change), 1 (changes) or more (an error, which
+      # must fail the check, not skip it). The three dots compare with the merge base.
+      - name: Look for changes in api/prompts/
+        id: prompts
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          status=0
+          git diff --quiet "$BASE...HEAD" -- api/prompts/ || status=$?
+          case "$status" in
+            0)
+              echo "Nothing changes under api/prompts/: no trap run needed (AI-072)."
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              ;;
+            1) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - uses: actions/setup-node@v5
+        if: steps.prompts.outputs.changed == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      # Node built-ins only: no `npm ci`.
+      - name: Check the trap-test results
+        if: steps.prompts.outputs.changed == 'true'
+        run: node api/scripts/check-traps.mjs
