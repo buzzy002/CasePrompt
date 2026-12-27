@@ -55,6 +55,17 @@ async function send(): Promise<void> {
     pending.value = false;
   }
 }
+
+// Enter sends, Shift+Enter starts a new line. A touch keyboard has no Shift+Enter: there,
+// Enter starts a new line and the Send button sends. Ctrl or Cmd+Enter always sends. While
+// an input method is composing a character, Enter only confirms it.
+function onEnter(event: KeyboardEvent): void {
+  if (event.shiftKey || event.isComposing) return;
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (touch && !event.ctrlKey && !event.metaKey) return;
+  event.preventDefault();
+  void send();
+}
 </script>
 
 <template>
@@ -88,8 +99,7 @@ async function send(): Promise<void> {
           :aria-describedby="`${id}-counter`"
           class="col-start-1 row-start-1 w-full resize-none border-b-2 bg-transparent p-2 [scrollbar-width:thin] outline-none transition-colors duration-150 focus:border-stamp read-only:opacity-50"
           :class="tooLong ? 'border-stamp' : 'border-noir'"
-          @keydown.ctrl.enter.prevent="send"
-          @keydown.meta.enter.prevent="send"
+          @keydown.enter="onEnter"
         ></textarea>
       </div>
 
