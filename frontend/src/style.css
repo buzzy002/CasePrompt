@@ -5,7 +5,9 @@
 @import '@fontsource/courier-prime/400-italic.css';
 @import 'tailwindcss';
 
-/* A window large enough, in both directions, for the airy version of the landing page. */
+/* The landing page fills the window: its sizes also depend on the height of the window.
+   roomy: large enough, in both directions, for the airy version. */
+@custom-variant tall (@media (min-height: 42rem));
 @custom-variant roomy (@media (min-width: 64rem) and (min-height: 56rem));
 
 /* Tailwind v4 theme */

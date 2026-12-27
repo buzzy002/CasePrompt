@@ -56,88 +56,100 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- From md up, the notes of "How it works" must show without scrolling, even in a low
-       window: everything above them is compact, unless the window is roomy (style.css). -->
-  <div class="mx-auto flex max-w-5xl flex-col gap-12 md:gap-5 roomy:gap-14">
-    <!-- The case file: the welcome on the left, the photo of the scene on the right. -->
-    <PaperCard compact class="max-md:p-8 roomy:p-10">
-      <div
-        class="grid items-center gap-8 roomy:gap-12"
-        :class="{ 'md:grid-cols-[1fr_auto]': hasPhoto }"
-      >
-        <div class="flex flex-col gap-4 md:gap-2 roomy:gap-4">
-          <p class="text-sm font-bold text-stamp">
-            {{ auth.isLoggedIn ? 'Welcome back.' : 'Welcome to CasePrompt.' }}
-          </p>
-          <h1
-            class="text-3xl leading-tight font-bold text-balance roomy:text-4xl"
-          >
-            Solve the case. Then prove it.
-          </h1>
-          <p>
-            Someone is dead, and the room still holds the answer. Type what you
-            do: an AI game master tells you what happens next.
-          </p>
-          <div class="flex flex-wrap gap-3 pt-2">
-            <template v-if="auth.isLoggedIn">
-              <BaseButton to="/cases">View cases</BaseButton>
-              <BaseButton to="/games" variant="kraft">My games</BaseButton>
-            </template>
-            <template v-else>
-              <BaseButton to="/register">Sign up</BaseButton>
-              <BaseButton to="/login" variant="kraft">Login</BaseButton>
-            </template>
-          </div>
-        </div>
-
-        <figure
-          v-if="hasPhoto"
-          class="m-0 rotate-1 border border-paper-edge bg-cream p-3 md:w-72 md:p-2 roomy:w-[29rem] roomy:p-3"
+  <div class="mx-auto flex max-w-5xl flex-col gap-12 md:gap-5">
+    <!-- The first screen. From lg up it fills the window exactly, under the top bar and the
+         padding of the page (5.25rem): the notes show without scrolling, and the plans only
+         come after. In a low window everything is compact; a roomy one (style.css) gets
+         the airy version. The notes and the photo take the height left. -->
+    <div
+      class="flex flex-col gap-12 md:gap-5 lg:min-h-[calc(100dvh-5.25rem)] lg:justify-evenly lg:pb-5 roomy:gap-10"
+    >
+      <!-- The case file: the welcome on the left, the photo of the scene on the right. -->
+      <PaperCard compact class="max-md:p-8 roomy:p-10">
+        <div
+          class="grid items-center gap-8 roomy:gap-12"
+          :class="{ 'md:grid-cols-[1fr_auto]': hasPhoto }"
         >
-          <img
-            :src="api.imageUrl(SCENE_IMAGE)"
-            alt="An office after a crime: a desk, a broken clock on the floor and a chalk outline."
-            class="block aspect-video w-full object-cover"
-            @error="hasPhoto = false"
-          />
-          <figcaption
-            class="pt-3 text-center text-sm md:pt-1.5 md:text-xs roomy:pt-3 roomy:text-sm"
-          >
-            Who killed Professor Bernaise?
-          </figcaption>
-        </figure>
-      </div>
-    </PaperCard>
-
-    <section class="flex flex-col gap-6 md:gap-3 roomy:gap-6">
-      <h2 class="text-2xl font-bold md:text-lg roomy:text-2xl">How it works</h2>
-      <!-- Three sticky notes, a little askew. The corner at the bottom right is cut off, and a
-           darker triangle shows the back of the paper folded over it. -->
-      <ol class="m-0 grid list-none gap-8 p-0 md:grid-cols-3">
-        <li
-          v-for="(step, index) in STEPS"
-          :key="step.title"
-          class="relative flex flex-col gap-2 bg-note p-6 pb-10 text-noir md:gap-1 md:p-4 md:pb-8 lg:pb-5 roomy:gap-2 roomy:p-6 roomy:pb-10 [clip-path:polygon(0_0,100%_0,100%_calc(100%-1.75rem),calc(100%-1.75rem)_100%,0_100%)] after:absolute after:right-0 after:bottom-0 after:size-7 after:bg-note-dark after:[clip-path:polygon(0_0,100%_0,0_100%)] roomy:min-h-72"
-          :class="step.tilt"
-        >
-          <div
-            class="flex flex-col gap-2 font-bold md:flex-row md:items-baseline roomy:flex-col"
-          >
-            <span
-              class="text-3xl md:text-xl roomy:text-3xl"
-              aria-hidden="true"
-              >{{ index + 1 }}</span
+          <div class="flex flex-col gap-4 md:gap-2 roomy:gap-4">
+            <p class="text-sm font-bold text-stamp">
+              {{ auth.isLoggedIn ? 'Welcome back.' : 'Welcome to CasePrompt.' }}
+            </p>
+            <h1
+              class="text-3xl leading-tight font-bold text-balance roomy:text-4xl"
             >
-            <h3 class="text-lg md:text-base roomy:text-lg">
-              {{ step.title }}
-            </h3>
+              Solve the case. Then prove it.
+            </h1>
+            <p>
+              Someone is dead, and the room still holds the answer. Type what
+              you do: an AI game master tells you what happens next.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <template v-if="auth.isLoggedIn">
+                <BaseButton to="/cases">View cases</BaseButton>
+                <BaseButton to="/games" variant="kraft">My games</BaseButton>
+              </template>
+              <template v-else>
+                <BaseButton to="/register">Sign up</BaseButton>
+                <BaseButton to="/login" variant="kraft">Login</BaseButton>
+              </template>
+            </div>
           </div>
-          <p class="text-sm leading-relaxed roomy:text-base">{{ step.text }}</p>
-        </li>
-      </ol>
-    </section>
 
-    <section class="flex flex-col gap-6 md:pt-6 roomy:pt-0">
+          <figure
+            v-if="hasPhoto"
+            class="m-0 rotate-1 border border-paper-edge bg-cream p-3 md:w-72 md:p-2 lg:w-[clamp(18rem,calc(100dvh-24rem),29rem)] roomy:p-3"
+          >
+            <img
+              :src="api.imageUrl(SCENE_IMAGE)"
+              alt="An office after a crime: a desk, a broken clock on the floor and a chalk outline."
+              class="block aspect-video w-full object-cover"
+              @error="hasPhoto = false"
+            />
+            <figcaption
+              class="pt-3 text-center text-sm md:pt-1.5 md:text-xs roomy:pt-3 roomy:text-sm"
+            >
+              Who killed Professor Bernaise?
+            </figcaption>
+          </figure>
+        </div>
+      </PaperCard>
+
+      <section
+        class="flex flex-col gap-6 md:gap-3 lg:max-h-84 lg:grow roomy:max-h-96 roomy:gap-6"
+      >
+        <h2 class="text-2xl font-bold md:text-lg roomy:text-2xl">
+          How it works
+        </h2>
+        <!-- Three sticky notes, a little askew. The corner at the bottom right is cut off, and a
+           darker triangle shows the back of the paper folded over it. -->
+        <ol class="m-0 grid grow list-none gap-8 p-0 md:grid-cols-3">
+          <li
+            v-for="(step, index) in STEPS"
+            :key="step.title"
+            class="relative flex flex-col gap-2 bg-note p-6 pb-10 text-noir md:gap-1 md:p-4 md:pb-8 lg:pb-5 lg:tall:p-6 roomy:gap-2 roomy:p-6 roomy:pb-10 [clip-path:polygon(0_0,100%_0,100%_calc(100%-1.75rem),calc(100%-1.75rem)_100%,0_100%)] after:absolute after:right-0 after:bottom-0 after:size-7 after:bg-note-dark after:[clip-path:polygon(0_0,100%_0,0_100%)] roomy:min-h-72"
+            :class="step.tilt"
+          >
+            <div
+              class="flex flex-col gap-2 font-bold md:flex-row md:items-baseline roomy:flex-col"
+            >
+              <span
+                class="text-3xl md:text-xl lg:tall:text-2xl roomy:text-3xl"
+                aria-hidden="true"
+                >{{ index + 1 }}</span
+              >
+              <h3 class="text-lg md:text-base lg:tall:text-lg">
+                {{ step.title }}
+              </h3>
+            </div>
+            <p class="text-sm leading-relaxed lg:tall:text-base">
+              {{ step.text }}
+            </p>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="flex flex-col gap-6 md:pt-6">
       <div class="flex flex-col gap-2">
         <h2 class="text-2xl font-bold">Plans</h2>
         <p v-if="firstPlan" class="text-sm">
