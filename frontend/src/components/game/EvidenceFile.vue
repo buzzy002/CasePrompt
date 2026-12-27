@@ -9,24 +9,30 @@ defineProps<{
 </script>
 
 <template>
-  <PaperCard>
-    <h2 class="mt-0 mb-4 text-lg font-bold">Evidence file</h2>
-
-    <p v-if="items.length === 0" class="m-0">Nothing in the file yet.</p>
-
-    <ul v-else class="m-0 p-0 list-none flex flex-col gap-2">
-      <li
-        v-for="item in items"
-        :key="item.code"
-        class="flex flex-wrap items-center gap-3"
+  <PaperCard compact :has-paperclip="false">
+    <div class="mb-2 flex items-baseline justify-between gap-4">
+      <h2 class="m-0 text-lg font-bold">Evidence file</h2>
+      <!-- What the red mark means; each marked item says it to screen readers. -->
+      <p
+        v-if="items.some((item) => item.evidence)"
+        class="m-0 text-xs font-bold text-stamp"
+        aria-hidden="true"
       >
-        <span>{{ item.name }}</span>
-        <span
-          v-if="item.evidence"
-          class="bg-stamp text-cream text-xs font-bold px-2 py-0.5"
-        >
-          Evidence
-        </span>
+        ■ evidence
+      </p>
+    </div>
+
+    <p v-if="items.length === 0" class="m-0 text-sm">
+      Nothing in the file yet.
+    </p>
+
+    <ul v-else class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
+      <li v-for="item in items" :key="item.code" class="flex gap-2">
+        <span class="w-3 shrink-0 text-stamp" aria-hidden="true">{{
+          item.evidence ? '■' : ''
+        }}</span>
+        <span :class="{ 'font-bold': item.evidence }">{{ item.name }}</span>
+        <span v-if="item.evidence" class="sr-only">Evidence</span>
       </li>
     </ul>
   </PaperCard>

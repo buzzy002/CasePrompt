@@ -47,9 +47,14 @@ body {
   background-color: var(--color-bg-dark);
   color: var(--color-noir);
   font-family: var(--font-mono);
+  /* Kraft scroll bars, on the desk and on paper: the default white one is glaring. */
+  scrollbar-color: var(--color-kraft-dark) transparent;
 }
 
+/* A column, so that the page can fill the height left under the top bar (App.vue). */
 #app {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;

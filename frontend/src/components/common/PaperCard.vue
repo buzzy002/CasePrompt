@@ -1,10 +1,13 @@
 <script setup lang="ts">
 interface Props {
   hasPaperclip?: boolean;
+  // Less padding, for the panels of the game screen.
+  compact?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
   hasPaperclip: true,
+  compact: false,
 });
 
 // text-noir below: the page's own text colour is cream, unreadable on paper (DESIGN.md,
@@ -13,7 +16,8 @@ withDefaults(defineProps<Props>(), {
 
 <template>
   <div
-    class="relative w-full bg-paper border border-paper-edge shadow-2xl p-8 sm:p-10 font-mono text-noir"
+    class="relative w-full bg-paper border border-paper-edge shadow-2xl font-mono text-noir"
+    :class="compact ? 'p-5' : 'p-8 sm:p-10'"
   >
     <!-- The paperclip holding the sheet: decoration only, on the right so it never touches
          the heading. It sticks out 20 px above the sheet; on the sheet it ends about 12 px

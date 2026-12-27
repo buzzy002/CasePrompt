@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
-import { RouterLink, RouterView, useRouter } from 'vue-router';
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from './stores/auth.js';
 
 const auth = useAuthStore();
+const route = useRoute();
 const router = useRouter();
 
 // After a page reload the token is stored but the user is not loaded: fetch it for the header.
@@ -61,7 +62,11 @@ async function logout(): Promise<void> {
       </template>
     </nav>
   </header>
-  <main class="p-6 font-mono text-cream">
+  <!-- The game screen fills the window from md up: only its panels scroll. -->
+  <main
+    class="shrink-0 grow p-6 font-mono text-cream"
+    :class="{ 'md:flex md:flex-col': route.name === 'game' }"
+  >
     <RouterView />
   </main>
 </template>
