@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
+import UserMenu from './components/UserMenu.vue';
 import { useAuthStore } from './stores/auth.js';
 
 const auth = useAuthStore();
@@ -18,11 +19,6 @@ onMounted(async () => {
     }
   }
 });
-
-async function logout(): Promise<void> {
-  auth.logout();
-  await router.push('/');
-}
 </script>
 
 <template>
@@ -40,27 +36,8 @@ async function logout(): Promise<void> {
       class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-bold whitespace-nowrap"
     >
       <RouterLink to="/cases" class="hover:text-kraft">Cases</RouterLink>
-      <RouterLink v-if="auth.isLoggedIn" to="/games" class="hover:text-kraft">
-        My games
-      </RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
-      <template v-if="auth.isLoggedIn">
-        <!-- The email leads to the account page. While it is not loaded, the link keeps a name. -->
-        <RouterLink
-          to="/account"
-          title="My account"
-          class="max-w-48 truncate font-normal underline underline-offset-4 hover:text-kraft"
-        >
-          {{ auth.user?.email ?? 'My account' }}
-        </RouterLink>
-        <button
-          type="button"
-          class="cursor-pointer font-bold hover:text-kraft"
-          @click="logout"
-        >
-          Logout
-        </button>
-      </template>
+      <UserMenu v-if="auth.isLoggedIn" />
       <template v-else>
         <RouterLink to="/login" class="hover:text-kraft">Login</RouterLink>
         <RouterLink to="/register" class="hover:text-kraft">Sign up</RouterLink>
