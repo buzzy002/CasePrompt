@@ -3,10 +3,14 @@ import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api/index.js';
 import { errorCodeOf } from '../api/errorMessages.js';
-import type { ErrorCode, GameSummary, Outcome, Phase } from '../api/types.js';
+import type { ErrorCode, GameSummary, Phase } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import {
+  OUTCOME_CLASSES,
+  OUTCOME_LABELS,
+} from '../components/game/outcomes.js';
 import { useStartGame } from '../composables/useStartGame.js';
 import { useAuthStore } from '../stores/auth.js';
 
@@ -21,19 +25,6 @@ const PHASE_LABELS: Record<Phase, string> = {
   INVESTIGATION: 'Investigation',
   RESOLUTION: 'Trial',
   FINISHED: 'Finished',
-};
-
-const OUTCOME_LABELS: Record<Outcome, string> = {
-  WIN: 'Won',
-  MIXED: 'Mixed',
-  LOSS: 'Lost',
-};
-
-// Text colours readable on paper only (DESIGN.md, section 2).
-const OUTCOME_CLASSES: Record<Outcome, string> = {
-  WIN: 'text-won',
-  MIXED: 'text-mixed',
-  LOSS: 'text-stamp',
 };
 
 function formatDate(iso: string): string {

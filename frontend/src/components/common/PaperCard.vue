@@ -6,11 +6,14 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   hasPaperclip: true,
 });
+
+// text-noir below: the page's own text colour is cream, unreadable on paper (DESIGN.md,
+// section 2).
 </script>
 
 <template>
   <div
-    class="relative w-full bg-paper border border-paper-edge shadow-2xl p-8 sm:p-10 font-mono"
+    class="relative w-full bg-paper border border-paper-edge shadow-2xl p-8 sm:p-10 font-mono text-noir"
   >
     <!-- The paperclip holding the sheet: decoration only, on the right so it never touches
          the heading. It sticks out 20 px above the sheet; on the sheet it ends about 12 px
