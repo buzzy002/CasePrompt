@@ -44,9 +44,7 @@ import PaperCard from '../components/common/PaperCard.vue';
           OpenRouter. The texts you type during a game are sent to it. Your
           email is not. Prompts only go to providers that do not keep them.
         </p>
-        <p class="font-bold">
-          Do not type personal information into the game.
-        </p>
+        <p class="font-bold">Do not type personal information into the game.</p>
       </section>
 
       <section class="flex flex-col gap-2">
@@ -62,7 +60,7 @@ import PaperCard from '../components/common/PaperCard.vue';
         <p>
           Go to
           <RouterLink to="/account" class="font-bold underline">
-            My account</RouterLink
+            Profile</RouterLink
           >
           and confirm with your password. Your account, games and texts are
           deleted at once.

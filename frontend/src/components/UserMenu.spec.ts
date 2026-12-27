@@ -8,7 +8,14 @@ import { ApiError } from '../api/client.js';
 import { createAppRouter } from '../router/index.js';
 import { TOKEN_KEY } from '../stores/auth.js';
 
-vi.mock('../api/index.js', () => ({ api: { me: vi.fn() } }));
+// plans and imageUrl: "Logout" leads to the landing page.
+vi.mock('../api/index.js', () => ({
+  api: {
+    me: vi.fn(),
+    plans: vi.fn(),
+    imageUrl: (fileName: string) => '/api/images/' + fileName,
+  },
+}));
 
 enableAutoUnmount(afterEach);
 
@@ -38,6 +45,7 @@ async function mountApp(signedIn = true) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(api.plans).mockResolvedValue([]);
   vi.mocked(api.me).mockResolvedValue({
     id: 'user-1',
     email: 'zoe@test.local',
