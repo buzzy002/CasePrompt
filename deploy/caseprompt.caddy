@@ -1,0 +1,19 @@
+# CasePrompt's site file for the VPS's shared Caddy (OPS-037), the only reverse proxy in
+# front of the API (SEC-001). Copied by hand into its sites/ folder: copy it again and reload
+# Caddy whenever it changes (deploy/README.md).
+#
+# A site given by its domain name gets HTTPS, and Caddy redirects HTTP to HTTPS (SEC-002).
+caseprompt.gillesmaes.dev {
+	# Straight to the API, with the /api prefix kept (API-001).
+	handle /api/* {
+		reverse_proxy caseprompt-api:3000 {
+			# SEC-001: the client's real address, replacing whatever the client sent.
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	# Everything else: the static files of the front end.
+	handle {
+		reverse_proxy caseprompt-front:8080
+	}
+}

@@ -1,0 +1,94 @@
+# OPS-032: a merge into main deploys automatically, once the `ci` workflow has passed on
+# that commit. To deploy again, re-run a run of this workflow: it deploys that run's commit.
+# The server's one-time setup is in deploy/README.md.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+# One deployment at a time. A running deployment is never cancelled: it could stop between
+# the migrations and the start of the API.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The commit that CI tested, not the latest one of main.
+  SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  build:
+    name: build
+    # `event` matters: a Pull Request from a fork's own `main` branch also matches `branches`.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/buzzy002/caseprompt-api:latest
+            ghcr.io/buzzy002/caseprompt-api:${{ env.SHA }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build and push the front end image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: |
+            ghcr.io/buzzy002/caseprompt-front:latest
+            ghcr.io/buzzy002/caseprompt-front:${{ env.SHA }}
+          cache-from: type=gha,scope=front
+          cache-to: type=gha,scope=front,mode=max
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # `up -d` stops the old container before it starts the new one, so the release script
+      # runs first, in a one-off container of the new image. If it fails, the script stops
+      # there and the previous version keeps running (OPS-033, OPS-036). `--wait` fails the
+      # deployment when the new API does not become healthy (OPS-034).
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: deploy
+          key: ${{ secrets.VPS_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          script: |
+            set -e
+            cd /srv/caseprompt
+            export IMAGE_TAG=${{ env.SHA }}
+            docker compose pull
+            docker compose run --rm -T caseprompt-api sh scripts/release.sh
+            docker compose up -d --wait --wait-timeout 180
+            docker image prune -af --filter "until=168h" --filter "label=org.opencontainers.image.source=https://github.com/buzzy002/CasePrompt"

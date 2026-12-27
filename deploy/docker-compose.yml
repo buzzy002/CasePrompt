@@ -1,0 +1,93 @@
+# Production, on the VPS (OPS-032, OPS-037). Copied by hand to /srv/caseprompt/: copy it
+# again whenever it changes (deploy/README.md).
+#
+# HTTPS and routing belong to the VPS's shared reverse proxy (deploy/caseprompt.caddy), the
+# only proxy in front of the API (SEC-001). No service publishes a port.
+#
+# Service names are DNS names on the shared `proxy` network, so they carry the project name:
+# a plain `api` or `postgres` could answer for another project.
+name: caseprompt
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  caseprompt-api:
+    container_name: caseprompt-api
+    # The deployment sets IMAGE_TAG to the commit it deploys.
+    image: ghcr.io/buzzy002/caseprompt-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      # Fixed: the site file and the health check use this port.
+      PORT: '3000'
+      DATABASE_URL: postgresql://caseprompt:${POSTGRES_PASSWORD:?set it in .env}@caseprompt-postgres:5432/caseprompt
+    depends_on:
+      caseprompt-postgres:
+        condition: service_healthy
+    networks:
+      - proxy
+      - internal
+    # OPS-034: 200 only when the API can reach the database.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # The release script runs first (OPS-033, OPS-036).
+      start_period: 90s
+      start_interval: 2s
+    logging: *logging
+
+  caseprompt-front:
+    container_name: caseprompt-front
+    image: ghcr.io/buzzy002/caseprompt-front:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - proxy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    logging: *logging
+
+  caseprompt-postgres:
+    container_name: caseprompt-postgres
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: caseprompt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: caseprompt
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    # OPS-035: only the API shares this network, and no port is published.
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U caseprompt -d caseprompt']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+    logging: *logging
+
+networks:
+  # The network of the shared reverse proxy, created outside this file.
+  proxy:
+    external: true
+  # No access to or from the internet.
+  internal:
+    internal: true
