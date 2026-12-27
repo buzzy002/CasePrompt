@@ -37,6 +37,10 @@ onMounted(async () => {
     >
       <RouterLink to="/cases" class="hover:text-kraft">Cases</RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
+      <!-- Hidden from players (OPS-023); the route guard and the API refuse them anyway. -->
+      <RouterLink v-if="auth.isAdmin" to="/admin" class="hover:text-kraft">
+        Admin
+      </RouterLink>
       <UserMenu v-if="auth.isLoggedIn" />
       <template v-else>
         <RouterLink to="/login" class="hover:text-kraft">Login</RouterLink>

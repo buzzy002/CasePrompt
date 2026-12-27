@@ -1,47 +1,73 @@
-Compared feat/f10-account-ui against `origin/main...HEAD` (HEAD = "F10: test the account page (API-021, PRIV-003, API-051, API-055)"). I reviewed 5 files. The uncommitted change to `.gitignore` is not part of this review.
+Branch `feat/f12-admin-users-ui` compared with `origin/main...feat/f12-admin-users-ui`. I reviewed 10 files, `reviews/` excluded. The checkout at /tmp/claude-1000/s/997344141149/scratchpad/f12/ is clean, so nothing uncommitted was left out.
+
+### frontend/src/App.spec.ts
+
+- OPS-023 OK: the test checks that an administrator sees the `/admin` link and loses it at logout, and that a player or a signed-out visitor never sees it (App.spec.ts:41-61).
+- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English (App.spec.ts:11, 41).
 
 ### frontend/src/App.vue
 
-- API-052 OK: the header has no `v-html`; every text is static or rendered through the `UserMenu` component with `{{ }}` (App.vue:38-44).
-- OPS-023 OK: the top bar shows no admin dashboard entry to players, and `/admin` stays behind `requiresAdmin` in the router guard (App.vue:38-44, router/index.ts:64-69).
-- PRIV-003 OK: a signed-in player reaches the account page (and so the deletion) from the top bar through `UserMenu`, which replaces the old email span and Logout button (App.vue:40).
-- 0.1 OK: no configuration value is hard-coded in the header.
+- OPS-023 OK: the Admin link is rendered only when `auth.isAdmin` is true, and the `requiresAdmin` route guard and the API still refuse players (App.vue:41).
+- 0.1 OK: the link uses theme classes (`hover:text-kraft`) and hard-codes no colour or configuration value (App.vue:41).
+- API-052 OK: there is no `v-html`, and the text is static (App.vue:41-43).
 
-### frontend/src/components/UserMenu.spec.ts
+### frontend/src/components/admin/SimulatedFailureSwitch.spec.ts
 
-- PRIV-003 OK: the tests check that the email opens a menu with Profile, My games and Logout, that Profile leads to `/account`, and that the menu still works while the user is not loaded (UserMenu.spec.ts:51-67, 112-122).
-- API-051 OK: the error text from the API (`message`) is never asserted as shown; the menu falls back to "Profile" when the user cannot be loaded (UserMenu.spec.ts:112-118).
-- Section 0 OK: test names and texts are in English, and enum values are in capitals (`PLAYER`, `FREE`).
+- AI-063 / API-031 OK: the tests cover Off and the four kinds, the values sent (`null` and the enum), "Apply" as the only thing that sends, and the value shown after success and after failure (SimulatedFailureSwitch.spec.ts:63-171).
+- API-051 OK: the tests check that failures show the fixed message, never the API `message` (SimulatedFailureSwitch.spec.ts:153-183).
+- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English.
 
-### frontend/src/components/UserMenu.vue
+### frontend/src/components/admin/SimulatedFailureSwitch.vue
 
-- API-052 OK: the email is rendered with `{{ auth.user?.email ?? 'Profile' }}`, never with `v-html` (UserMenu.vue:66).
-- PRIV-003 OK: the menu always offers "Profile" (`/account`), where the account can be deleted (UserMenu.vue:87-95).
-- OPS-023 OK: the menu has no admin entry, so the dashboard is not exposed to players (UserMenu.vue:82-114).
-- 0.1 OK: no configuration value is hard-coded; colours come only from theme variables (`bg-kraft`, `border-kraft-dark`, `text-noir`, `border-noir/20`) defined in style.css (UserMenu.vue:85).
-- Section 0 OK: every interface text is in English ("Profile", "My games", "Logout").
-- DESIGN WARNING: docs/DESIGN.md does not describe a drop-down user menu (sections 5 and 8 only cover a top bar that wraps); as announced, this is left for a separate Design PR (UserMenu.vue:82).
+- API-031 / OPS-023 OK: the current value is read again from `auth.fetchMe()` (`UserView.simulatedFailure`), and no option is shown as chosen before it loads (SimulatedFailureSwitch.vue:38-47, 82).
+- AI-063 OK: the five choices are Off plus the four `AiFailureKind` values, sent as capital enum values through `PUT /api/admin/simulated-failure`, with no user id. So only the caller's own value changes (SimulatedFailureSwitch.vue:14-20, 54).
+- Section 0 OK: enum values stay in capitals in code and get English labels on screen (SimulatedFailureSwitch.vue:14-20).
+- API-051 OK: the save error is shown with `messageFor(code)`, and the load error goes through `ErrorCard`, which also uses `messageFor` (SimulatedFailureSwitch.vue:75, 122).
+- API-002 OK: a 401 goes through `auth.handleApiError`, which clears the session and redirects (SimulatedFailureSwitch.vue:57; `fetchMe` handles it itself, stores/auth.ts:107).
+- API-052 OK: there is no `v-html`, and every text uses `{{ }}`.
+- 0.1 OK: only theme colour classes are used (`text-stamp`, `accent-noir`), and no configuration constant is hard-coded.
 
-### frontend/src/views/AccountView.spec.ts
+### frontend/src/components/admin/UsersTable.spec.ts
 
-- API-055 OK: the test uses plan names other than the defaults ("Beginner", "Inspector"), and checks that the name comes from `GET /api/plans` and that `FREE` / `PREMIUM` never appear (AccountView.spec.ts:20-35, 84-91).
-- API-021 OK: the tests check that deletion sends the password as typed, spaces included, exactly once, then logs out and goes to `/`; a double click sends one request (AccountView.spec.ts:46, 112-139).
-- PRIV-003 OK: the tests check that nothing is sent before the confirmation, that "Keep my account" cancels, and that deletion stays possible when the plans cannot be loaded (AccountView.spec.ts:93-110, 174-187).
-- API-051 OK: the tests check that the message shown is `messageFor(code)` and never the API's `message` (AccountView.spec.ts:141-160).
-- SEC-006 OK: the test checks that an `UNAUTHENTICATED` answer during deletion clears the session, so the player logs in again (AccountView.spec.ts:162-172).
+- API-025 / API-055 OK: the tests use plan names that are not the defaults ("Trainee", "Inspector") and check that no enum value appears on screen (UsersTable.spec.ts:31-46, 104-113).
+- API-030 / OPS-004 OK: the tests cover the PATCH of one row, disabling only that row, the rollback after a failure, and the update of the signed-in administrator's own plan (UsersTable.spec.ts:115-184).
+- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English.
 
-### frontend/src/views/AccountView.vue
+### frontend/src/components/admin/UsersTable.vue
 
-- API-021 OK: deletion asks for the password again, sends `DELETE /api/auth/me` with `{ password }` through `api.deleteMe`, and a second click is ignored while a deletion runs (AccountView.vue:51-56, endpoints.ts:163).
-- PRIV-003 OK: the page says games and typed texts are deleted at once, asks for confirmation in place, and on success clears the session and leaves (AccountView.vue:99-102, 115-135, 65-66).
-- Section 0 OK: the password is never trimmed (checked with `=== ''` and sent as typed), no length is counted with `.length`, and all texts are in English (AccountView.vue:44, 56).
-- API-051 OK: both error paragraphs show `messageFor(code)` from `errorCodeOf(error)`, never the API's `message` (AccountView.vue:36, 58, 77-79, 111-113).
-- API-052 OK: the email, plan name and error texts are rendered with `{{ }}`; the file has no `v-html` (AccountView.vue:83, 87, 78, 112).
-- API-055 / API-025 OK: the plan name comes from `GET /api/plans`, matched on `auth.user.plan`; the enum value is never shown, and the row is hidden when no name matches (AccountView.vue:26-28, 85-88).
-- SEC-006 OK: an `UNAUTHENTICATED` answer, at load or during deletion, goes through `auth.handleApiError`, which clears the session and sends the player to `/login` (AccountView.vue:33, 62; stores/auth.ts:55-62).
-- 0.1 OK: no configuration value is hard-coded; colours are theme variables only, and `text-stamp` is used only on paper, as DESIGN.md asks (AccountView.vue:77, 98, 111).
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- API-025 / API-055 OK: the plan names come from `api.plans()`, and the select shows `PlanView.name`, never the `FREE` / `PREMIUM` values (UsersTable.vue:16-18, 43-46).
+- API-030 OK: the only change sent is `PATCH /api/users/:userId` with `{ plan }`, and roles are shown read-only (UsersTable.vue:62, 111).
+- API-032 OK: the whole list is shown in the order received, without pagination (UsersTable.vue:43-48, 106).
+- OPS-004 OK: the row and the signed-in administrator's store entry both take the plan the API returned (UsersTable.vue:63-65).
+- Section 0 OK: role enum values are mapped to English labels and never shown raw (UsersTable.vue:26-29).
+- API-051 OK: errors are shown with `messageFor(code)` and `ErrorCard`, never with the API `message` (UsersTable.vue:87, 126).
+- API-002 OK: load and save errors go through `auth.handleApiError` (UsersTable.vue:51, 67).
+- API-052 OK: emails, labels and dates are rendered with `{{ }}`, with no `v-html` (UsersTable.vue:109-130).
+- 0.1 OK: there is no hard-coded colour (`border-noir`, `divide-noir/20` and `text-stamp` are theme classes) and no configuration constant.
+
+### frontend/src/components/common/BaseSelect.spec.ts
+
+- Section 0 OK: everything is in English and the test runs on Vitest. No rule requires tests for a generic component.
+
+### frontend/src/components/common/BaseSelect.vue
+
+- API-052 OK: option labels use `{{ }}`, with no `v-html` (BaseSelect.vue:113, 152).
+- 0.1 OK: only theme colour classes are used (`bg-kraft`, `bg-kraft-dark`, `border-kraft-dark`, `border-noir`, `focus:border-stamp`, `text-noir`), and `currentColor` in the SVG is not a hard-coded colour (BaseSelect.vue:106, 135, 146).
+
+### frontend/src/views/AdminView.spec.ts
+
+- OPS-023 / API-030 / AI-063 OK: the tests mount the page on the mock API as administrator and check the default tab, the placeholder Costs tab, and that a plan change and a simulated failure still show after switching tabs (AdminView.spec.ts:36-76).
+
+### frontend/src/views/AdminView.vue
+
+- OPS-023 OK: the page shows the users with a plan control and the simulated-failure switch, and the route stays `requiresAdmin` (router/index.ts:65-69). The cost figures and the call log are step F13, so the "Costs" tab placeholder is in scope (AdminView.vue:53-56).
+- API-052 OK: tab labels use `{{ }}`, with no `v-html` (AdminView.vue:40).
+- 0.1 OK: only theme colour classes are used (`border-kraft`, `bg-kraft`, `text-noir`, `text-cream`) (AdminView.vue:25, 35-36).
+
+### Repository-wide
+
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist on the branch.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
 ```
