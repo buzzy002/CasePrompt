@@ -7,6 +7,7 @@ import type { ErrorCode, PlanView } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import BaseInput from '../components/common/BaseInput.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import LegalFooter from '../components/LegalFooter.vue';
 import { useAuthStore } from '../stores/auth.js';
 
 const auth = useAuthStore();
@@ -68,81 +69,92 @@ async function deleteAccount(): Promise<void> {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-xl flex-col gap-10 font-mono">
+  <div
+    class="mx-auto flex w-full max-w-xl flex-col gap-10 font-mono md:max-w-4xl md:gap-6"
+  >
     <h1 class="text-2xl font-bold">Profile</h1>
 
-    <PaperCard>
-      <p v-if="loading">Loading…</p>
-      <div v-else class="flex flex-col gap-4">
-        <p v-if="loadError" role="alert" class="text-sm font-bold text-stamp">
-          {{ messageFor(loadError) }}
-        </p>
-        <dl v-if="auth.user" class="flex flex-col gap-3">
-          <div>
-            <dt class="text-xs font-bold">Email</dt>
-            <dd class="break-all">{{ auth.user.email }}</dd>
-          </div>
-          <div v-if="planName">
-            <dt class="text-xs font-bold">Plan</dt>
-            <dd>{{ planName }}</dd>
-          </div>
-        </dl>
-        <RouterLink to="/plans" class="text-sm font-bold underline">
-          See the plans
-        </RouterLink>
-      </div>
-    </PaperCard>
-
-    <PaperCard :has-paperclip="false">
-      <form class="flex flex-col gap-4" @submit.prevent="askConfirmation">
-        <h2 class="text-lg font-bold text-stamp">Delete my account</h2>
-        <p class="text-sm">
-          Your account, your games and the texts you typed are deleted at once.
-          This cannot be undone.
-        </p>
-        <BaseInput
-          v-model="password"
-          label="Password"
-          type="password"
-          autocomplete="current-password"
-          :disabled="confirming"
-          :invalid="deleteError === 'INVALID_CREDENTIALS'"
-        />
-        <p v-if="deleteError" role="alert" class="text-sm font-bold text-stamp">
-          {{ messageFor(deleteError) }}
-        </p>
-
-        <div v-if="confirming" class="flex flex-col gap-3">
-          <p ref="question" tabindex="-1" class="text-sm font-bold">
-            Delete your account for good?
+    <!-- Side by side from md up, so that the page fits in a low window without scrolling. -->
+    <div class="grid gap-10 md:grid-cols-2 md:gap-8">
+      <PaperCard compact class="max-md:p-8 md:p-6">
+        <p v-if="loading">Loading…</p>
+        <div v-else class="flex flex-col gap-4">
+          <p v-if="loadError" role="alert" class="text-sm font-bold text-stamp">
+            {{ messageFor(loadError) }}
           </p>
-          <div class="flex flex-wrap gap-3">
-            <BaseButton
-              variant="danger"
-              :disabled="deleting"
-              @click="deleteAccount"
-            >
-              {{ deleting ? 'Deleting…' : 'Yes, delete it' }}
-            </BaseButton>
-            <BaseButton
-              variant="kraft"
-              :disabled="deleting"
-              @click="confirming = false"
-            >
-              Keep my account
-            </BaseButton>
-          </div>
+          <dl v-if="auth.user" class="flex flex-col gap-3">
+            <div>
+              <dt class="text-xs font-bold">Email</dt>
+              <dd class="break-all">{{ auth.user.email }}</dd>
+            </div>
+            <div v-if="planName">
+              <dt class="text-xs font-bold">Plan</dt>
+              <dd>{{ planName }}</dd>
+            </div>
+          </dl>
+          <RouterLink to="/plans" class="text-sm font-bold underline">
+            See the plans
+          </RouterLink>
         </div>
-        <BaseButton
-          v-else
-          type="submit"
-          variant="danger"
-          class="self-start"
-          :disabled="password === ''"
-        >
-          Delete my account
-        </BaseButton>
-      </form>
-    </PaperCard>
+      </PaperCard>
+
+      <PaperCard :has-paperclip="false" compact class="max-md:p-8 md:p-6">
+        <form class="flex flex-col gap-4" @submit.prevent="askConfirmation">
+          <h2 class="text-lg font-bold text-stamp">Delete my account</h2>
+          <p class="text-sm">
+            Your account, your games and the texts you typed are deleted at
+            once. This cannot be undone.
+          </p>
+          <BaseInput
+            v-model="password"
+            label="Password"
+            type="password"
+            autocomplete="current-password"
+            :disabled="confirming"
+            :invalid="deleteError === 'INVALID_CREDENTIALS'"
+          />
+          <p
+            v-if="deleteError"
+            role="alert"
+            class="text-sm font-bold text-stamp"
+          >
+            {{ messageFor(deleteError) }}
+          </p>
+
+          <div v-if="confirming" class="flex flex-col gap-3">
+            <p ref="question" tabindex="-1" class="text-sm font-bold">
+              Delete your account for good?
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <BaseButton
+                variant="danger"
+                :disabled="deleting"
+                @click="deleteAccount"
+              >
+                {{ deleting ? 'Deleting…' : 'Yes, delete it' }}
+              </BaseButton>
+              <BaseButton
+                variant="kraft"
+                :disabled="deleting"
+                @click="confirming = false"
+              >
+                Keep my account
+              </BaseButton>
+            </div>
+          </div>
+          <BaseButton
+            v-else
+            type="submit"
+            variant="danger"
+            class="self-start"
+            :disabled="password === ''"
+          >
+            Delete my account
+          </BaseButton>
+        </form>
+      </PaperCard>
+    </div>
+
+    <LegalFooter />
   </div>
 </template>
