@@ -6,7 +6,8 @@ import {
 } from '../ai/ai.errors.js';
 import type { AiProvider, AiUsage } from '../ai/ai.provider.js';
 import { AppException } from '../common/errors.js';
-import { loadConfig } from '../config/config.js';
+import { type AppConfig, loadConfig } from '../config/config.js';
+import type { AiFailureKind } from '../generated/prisma/enums.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { AiCallLogService } from './ai-call-log.service.js';
 import { kindOf, ModelCallService } from './model-call.service.js';
@@ -21,13 +22,26 @@ const usage: AiUsage = {
   durationMs: 5,
 };
 
-function setup(call: AiProvider['call'], unusableAnswers = 0) {
+function setup(
+  call: AiProvider['call'],
+  unusableAnswers = 0,
+  simulated: { kind: AiFailureKind | null; config?: AppConfig } = {
+    kind: null,
+  },
+) {
   const record = vi.fn().mockResolvedValue(undefined);
   const updateMany = vi.fn().mockResolvedValue({ count: 1 });
   const service = new ModelCallService(
     { call } as AiProvider,
-    { game: { updateMany } } as unknown as PrismaService,
-    config,
+    {
+      game: { updateMany },
+      user: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ simulatedFailure: simulated.kind }),
+      },
+    } as unknown as PrismaService,
+    simulated.config ?? config,
     { record } as unknown as AiCallLogService,
   );
   const context = {
@@ -84,6 +98,7 @@ describe('ModelCallService', () => {
           failureKind: kindOf(error),
           httpStatus: error.httpStatus,
           usage,
+          simulated: false,
         }),
       );
       expect(updateMany).toHaveBeenCalledTimes(counted ? 1 : 0);
@@ -143,6 +158,45 @@ describe('ModelCallService', () => {
     expect(record).not.toHaveBeenCalled();
   });
 
+  it('AI-063: a simulated failure is logged with the configured model name, and the provider is not called', async () => {
+    const openRouter = unitConfig({
+      AI_PROVIDER: 'openrouter',
+      OPENROUTER_API_KEY: 'unused',
+      OPENROUTER_MODEL: 'vendor/model',
+    });
+    for (const [aiConfig, model] of [
+      [openRouter, 'vendor/model'],
+      [config, 'fake'],
+    ] as const) {
+      const call = vi.fn();
+      const { run, record, updateMany } = setup(call, 0, {
+        kind: 'UNUSABLE',
+        config: aiConfig,
+      });
+      expect(await codeOf(run())).toMatchObject({
+        statusCode: 502,
+        code: 'AI_UNUSABLE',
+      });
+      expect(call).not.toHaveBeenCalled();
+      expect(updateMany).not.toHaveBeenCalled(); // ENG-042
+      expect(record).toHaveBeenCalledExactlyOnceWith({
+        userId: 'u',
+        gameId: 'g',
+        phase: 'INVESTIGATION',
+        usage: {
+          model,
+          tokensIn: null,
+          tokensOut: null,
+          costUsd: null,
+          durationMs: expect.any(Number),
+        },
+        failureKind: 'UNUSABLE',
+        httpStatus: null,
+        simulated: true,
+      });
+    }
+  });
+
   it('AI-051: the server log holds the game id, kind, status and answer length only', async () => {
     const warn = vi
       .spyOn((await import('@nestjs/common')).Logger.prototype, 'warn')
@@ -159,10 +213,11 @@ describe('ModelCallService', () => {
 });
 
 /** The configuration with its defaults, without any environment: no database here. */
-function unitConfig() {
+function unitConfig(env: Record<string, string> = {}) {
   return loadConfig({
     JWT_SECRET: 'x'.repeat(32),
     DATABASE_URL: 'postgresql://unused',
     AI_PROVIDER: 'fake',
+    ...env,
   });
 }

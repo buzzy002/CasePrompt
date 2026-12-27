@@ -19,5 +19,5 @@ Branch `ci/b5-spec-review` compared as `origin/main...HEAD`: 2 files reviewed (`
 - Section 0 OK: tests are in English, named after the rule ID and written with Vitest.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```
