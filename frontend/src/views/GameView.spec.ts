@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
 import { api } from '../api/index.js';
 import { ApiError } from '../api/client.js';
-import type { GameView as Game } from '../api/types.js';
+import type { GameView as Game, TurnResult } from '../api/types.js';
 import { createAppRouter } from '../router/index.js';
 import { TOKEN_KEY, setSessionExpiredHandler } from '../stores/auth.js';
 import GameView from './GameView.vue';
@@ -13,6 +13,7 @@ vi.mock('../api/index.js', () => ({
   api: {
     getGame: vi.fn(),
     startGame: vi.fn(),
+    investigationTurn: vi.fn(),
     imageUrl: (name: string) => `/api/images/${name}`,
   },
 }));
@@ -59,9 +60,12 @@ async function mountPage() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // jsdom has no layout, so no scrollIntoView.
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   setSessionExpiredHandler(null);
 });
 
@@ -195,4 +199,135 @@ describe('GameView (F6)', () => {
     expect(alert.text()).not.toContain('Developer text');
     expect(alert.get('a').attributes('href')).toBe('/games');
   });
+});
+
+function resultWith(fields: Partial<TurnResult> = {}): TurnResult {
+  return {
+    turn: {
+      number: 1,
+      phase: 'INVESTIGATION',
+      playerText: 'search the drawer',
+      narration: 'The drawer creaks open.',
+      aiGenerated: true,
+      result: 'A brass key.',
+    },
+    itemsGained: [],
+    game: { phase: 'INVESTIGATION', actionsLeft: 14, resolutionTurnsLeft: 5 },
+    ending: null,
+    ...fields,
+  };
+}
+
+type Page = Awaited<ReturnType<typeof mountPage>>['wrapper'];
+
+async function play(wrapper: Page, text: string): Promise<void> {
+  await wrapper.get('textarea').setValue(text);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+}
+
+const NOTICE = 'The investigation is over. Time for the trial.';
+
+describe('GameView: an investigation turn (F7)', () => {
+  it('ENG-060, ENG-090, API-053: a turn joins the history, its items the evidence file, and the counter moves', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(
+      gameWith({
+        evidenceFile: [{ code: 'tie', name: 'Red tie', evidence: true }],
+      }),
+    );
+    vi.mocked(api.investigationTurn).mockResolvedValue(
+      resultWith({
+        // In the order of the action, not of the evidence file.
+        itemsGained: [
+          { code: 'letter', name: 'Torn letter', evidence: false },
+          { code: 'key', name: 'Brass key', evidence: false },
+        ],
+      }),
+    );
+    const { wrapper } = await mountPage();
+    vi.useFakeTimers();
+    await wrapper.get('textarea').setValue('search the drawer');
+    await wrapper.get('form').trigger('submit');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.investigationTurn).toHaveBeenCalledExactlyOnceWith(
+      'game-1',
+      'search the drawer',
+    );
+    expect(wrapper.get('ol').text()).toContain('The drawer creaks open.');
+    expect(wrapper.get('ol').text()).toContain('AI-generated');
+    expect(wrapper.get('[data-test="counter"]').text()).toBe('14 actions left');
+    expect(wrapper.text()).not.toContain(NOTICE);
+    const items = () => wrapper.findAll('ul li').map((item) => item.text());
+    expect(items()).toEqual([
+      '■Red tieEvidence',
+      'Brass key New',
+      'Torn letter New',
+    ]);
+
+    // The highlight is short; the item stays.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(items()).toEqual(['■Red tieEvidence', 'Brass key', 'Torn letter']);
+  });
+
+  it('ENG-054: the last action announces the trial', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(gameWith({ actionsLeft: 1 }));
+    vi.mocked(api.investigationTurn).mockResolvedValue(
+      resultWith({
+        game: { phase: 'RESOLUTION', actionsLeft: 0, resolutionTurnsLeft: 5 },
+      }),
+    );
+    const { wrapper } = await mountPage();
+    await play(wrapper, 'look');
+
+    expect(wrapper.get('[data-test="trial-notice"]').text()).toBe(NOTICE);
+    expect(wrapper.get('[data-test="counter"]').text()).toBe('5 replies left');
+    expect(wrapper.find('textarea').exists()).toBe(false);
+  });
+
+  it('API-050, ENG-014: WRONG_PHASE reloads the game and keeps the text and the message', async () => {
+    vi.mocked(api.getGame)
+      .mockResolvedValueOnce(gameWith())
+      .mockResolvedValueOnce(gameWith({ phase: 'RESOLUTION' }));
+    vi.mocked(api.investigationTurn).mockRejectedValue(
+      new ApiError(409, 'WRONG_PHASE', 'Developer text, never shown.'),
+    );
+    const { wrapper } = await mountPage();
+    await play(wrapper, 'look under the desk');
+
+    expect(api.getGame).toHaveBeenCalledTimes(2);
+    expect(wrapper.get('[data-test="counter"]').text()).toBe('5 replies left');
+    expect(wrapper.get('textarea').element.value).toBe('look under the desk');
+    expect(wrapper.get('form [role="alert"]').text()).toBe(
+      'This game has moved on. Reload the page.',
+    );
+    expect(wrapper.text()).toContain(NOTICE);
+    expect(wrapper.text()).not.toContain('Developer text');
+  });
+
+  it('API-050: another error does not reload the game', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(gameWith());
+    vi.mocked(api.investigationTurn).mockRejectedValue(
+      new ApiError(504, 'AI_TIMEOUT', 'Developer text, never shown.'),
+    );
+    const { wrapper } = await mountPage();
+    await play(wrapper, 'look');
+
+    expect(api.getGame).toHaveBeenCalledOnce();
+    expect(wrapper.get('textarea').element.value).toBe('look');
+    expect(wrapper.get('[data-test="counter"]').text()).toBe('15 actions left');
+  });
+
+  it.each([
+    { blocked: true },
+    { phase: 'FINISHED' },
+    { phase: 'RESOLUTION' },
+  ] as const)(
+    'ENG-013, ENG-014, ENG-043: no investigation input when the game is %o',
+    async (fields) => {
+      vi.mocked(api.getGame).mockResolvedValue(gameWith(fields));
+      const { wrapper } = await mountPage();
+      expect(wrapper.find('textarea').exists()).toBe(false);
+    },
+  );
 });

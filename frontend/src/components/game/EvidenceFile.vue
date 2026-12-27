@@ -3,9 +3,14 @@ import type { ItemView } from '../../api/types.js';
 import PaperCard from '../common/PaperCard.vue';
 
 // ENG-090: names only, in the order received.
-defineProps<{
-  items: ItemView[];
-}>();
+withDefaults(
+  defineProps<{
+    items: ItemView[];
+    // Codes of the items gained by the last turn, labelled "New" (F7).
+    newCodes?: string[];
+  }>(),
+  { newCodes: () => [] },
+);
 </script>
 
 <template>
@@ -33,6 +38,13 @@ defineProps<{
         }}</span>
         <span :class="{ 'font-bold': item.evidence }">{{ item.name }}</span>
         <span v-if="item.evidence" class="sr-only">Evidence</span>
+        <span
+          v-if="newCodes.includes(item.code)"
+          data-test="new"
+          class="shrink-0 self-start bg-kraft px-1.5 text-xs font-bold text-noir"
+        >
+          New
+        </span>
       </li>
     </ul>
   </PaperCard>

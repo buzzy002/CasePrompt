@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { computed, ref, useId } from 'vue';
+import { errorCodeOf, messageFor } from '../../api/errorMessages.js';
+import { api } from '../../api/index.js';
+import type { ErrorCode, TurnResult } from '../../api/types.js';
+import { useAuthStore } from '../../stores/auth.js';
+import BaseButton from '../common/BaseButton.vue';
+import PaperCard from '../common/PaperCard.vue';
+
+const props = defineProps<{
+  gameId: string;
+  // GameView.playerTextMax, never hard-coded (API-057).
+  maxLength: number;
+  mode: 'investigation' | 'resolution';
+}>();
+
+const emit = defineEmits<{
+  (e: 'result', result: TurnResult): void;
+  (e: 'error', code: ErrorCode): void;
+}>();
+
+const auth = useAuthStore();
+const id = useId();
+
+const text = ref('');
+const pending = ref(false);
+const errorCode = ref<ErrorCode | null>(null);
+
+// Code points after trimming (section 0, ENG-021), not text.length.
+const length = computed(() => [...text.value.trim()].length);
+const tooLong = computed(() => length.value > props.maxLength);
+const canSend = computed(
+  () => length.value > 0 && !tooLong.value && !pending.value,
+);
+
+async function send(): Promise<void> {
+  if (!canSend.value) return;
+  pending.value = true;
+  errorCode.value = null;
+  try {
+    const played = text.value.trim();
+    const result =
+      props.mode === 'investigation'
+        ? await api.investigationTurn(props.gameId, played)
+        : await api.resolutionTurn(props.gameId, played);
+    text.value = '';
+    emit('result', result);
+  } catch (error) {
+    // The typed text is left as it is (API-050).
+    // An expired session goes back to the login page (API-002).
+    auth.handleApiError(error);
+    errorCode.value = errorCodeOf(error);
+    emit('error', errorCode.value);
+  } finally {
+    pending.value = false;
+  }
+}
+</script>
+
+<template>
+  <PaperCard compact :has-paperclip="false">
+    <form class="flex flex-col gap-2" @submit.prevent="send">
+      <!-- Chosen from the code, never the API's "message" (API-051). -->
+      <p v-if="errorCode" role="alert" class="m-0 text-sm font-bold text-stamp">
+        {{ messageFor(errorCode) }}
+      </p>
+
+      <label :for="id" class="text-xs font-bold">
+        {{ mode === 'investigation' ? 'What do you do?' : 'Make your case.' }}
+      </label>
+      <!-- No native maxlength: it counts UTF-16 units. Read-only while the turn is played, so
+           that nothing typed meanwhile is lost when the field is cleared. -->
+      <textarea
+        :id="id"
+        v-model="text"
+        rows="2"
+        :readonly="pending"
+        :aria-invalid="tooLong || undefined"
+        :aria-describedby="`${id}-counter`"
+        class="w-full resize-none border-b-2 bg-transparent p-2 text-sm outline-none transition-colors duration-150 focus:border-stamp read-only:opacity-50"
+        :class="tooLong ? 'border-stamp' : 'border-noir'"
+      ></textarea>
+
+      <div class="flex items-center gap-4">
+        <span
+          :id="`${id}-counter`"
+          data-test="length"
+          class="shrink-0 text-xs"
+          :class="{ 'font-bold text-stamp': tooLong }"
+        >
+          {{ length }} / {{ maxLength }}
+        </span>
+        <p role="status" class="m-0 min-w-0 grow text-right text-xs">
+          {{ pending ? 'The game master is answering…' : '' }}
+        </p>
+        <BaseButton type="submit" :disabled="!canSend">Send</BaseButton>
+      </div>
+    </form>
+  </PaperCard>
+</template>
