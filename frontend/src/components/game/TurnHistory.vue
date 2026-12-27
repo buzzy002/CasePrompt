@@ -9,6 +9,14 @@ const props = defineProps<{
 
 const scroller = useTemplateRef<HTMLElement>('scroller');
 
+// The "Trial" heading goes above the first turn of the resolution.
+function startsTrial(index: number): boolean {
+  return (
+    props.history[index]?.phase === 'RESOLUTION' &&
+    props.history[index - 1]?.phase !== 'RESOLUTION'
+  );
+}
+
 // The last turn is the one being played: the panel opens on it, and follows a new one.
 function showLastTurn(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight;
@@ -33,10 +41,17 @@ watch(
       class="relative m-0 flex min-h-0 list-none flex-col gap-8 overflow-y-auto p-0 [scrollbar-width:thin] md:pr-4"
     >
       <li
-        v-for="turn in history"
+        v-for="(turn, index) in history"
         :key="turn.number"
         class="flex flex-col gap-3"
       >
+        <h3
+          v-if="startsTrial(index)"
+          class="m-0 text-center text-sm font-bold text-stamp"
+        >
+          Trial
+        </h3>
+
         <!-- The player: a dark slip on the right. -->
         <div class="max-w-[85%] self-end bg-noir px-4 py-3 text-cream">
           <p class="m-0 text-xs font-bold text-kraft">You</p>

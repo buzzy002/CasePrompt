@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
 import { api } from '../api/index.js';
 import { ApiError } from '../api/client.js';
-import type { GameView as Game, TurnResult } from '../api/types.js';
+import type { GameView as Game, TurnResult, TurnView } from '../api/types.js';
 import { createAppRouter } from '../router/index.js';
 import { TOKEN_KEY, setSessionExpiredHandler } from '../stores/auth.js';
 import GameView from './GameView.vue';
@@ -14,6 +14,8 @@ vi.mock('../api/index.js', () => ({
     getGame: vi.fn(),
     startGame: vi.fn(),
     investigationTurn: vi.fn(),
+    resolutionTurn: vi.fn(),
+    goToTrial: vi.fn(),
     imageUrl: (name: string) => `/api/images/${name}`,
   },
 }));
@@ -45,6 +47,18 @@ function gameWith(fields: Partial<Game> = {}): Game {
   };
 }
 
+function turnWith(fields: Partial<TurnView> = {}): TurnView {
+  return {
+    number: 1,
+    phase: 'INVESTIGATION',
+    playerText: 'look around',
+    narration: 'Dust everywhere.',
+    aiGenerated: true,
+    result: null,
+    ...fields,
+  };
+}
+
 async function mountPage() {
   localStorage.clear();
   localStorage.setItem(TOKEN_KEY, 'token-1');
@@ -56,6 +70,23 @@ async function mountPage() {
   const wrapper = mount(GameView, { global: { plugins: [pinia, router] } });
   await flushPromises();
   return { wrapper, router };
+}
+
+type Page = Awaited<ReturnType<typeof mountPage>>['wrapper'];
+
+async function play(wrapper: Page, text: string): Promise<void> {
+  await wrapper.get('textarea').setValue(text);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+}
+
+async function click(wrapper: Page, label: string): Promise<void> {
+  const button = wrapper
+    .findAll('button')
+    .find((candidate) => candidate.text() === label);
+  if (!button) throw new Error(`No button "${label}"`);
+  await button.trigger('click');
+  await flushPromises();
 }
 
 beforeEach(() => {
@@ -161,26 +192,27 @@ describe('GameView (F6)', () => {
     expect(intro.element.open).toBe(true);
   });
 
-  it('DESIGN.md 7: folds the intro once a turn is played, and puts the ending above the history', async () => {
+  it('DESIGN.md 7: folds the intro once a turn is played', async () => {
     vi.mocked(api.getGame).mockResolvedValue(
-      gameWith({
-        phase: 'FINISHED',
-        ending: { code: 'convicted', outcome: 'LOSS', text: 'The end.' },
-        history: [
-          {
-            number: 1,
-            phase: 'INVESTIGATION',
-            playerText: 'look around',
-            narration: 'Dust everywhere.',
-            aiGenerated: true,
-            result: null,
-          },
-        ],
-      }),
+      gameWith({ history: [turnWith()] }),
     );
     const { wrapper } = await mountPage();
 
     expect(wrapper.get('details').element.open).toBe(false);
+  });
+
+  it('DESIGN.md 7: puts the ending above the history, under the courtroom', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(
+      gameWith({
+        phase: 'FINISHED',
+        ending: { code: 'convicted', outcome: 'LOSS', text: 'The end.' },
+        history: [turnWith()],
+      }),
+    );
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.get('img').attributes('src')).toBe('/api/images/court.png');
+    expect(wrapper.get('h1').text()).toBe('Judge Moreau');
     expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
       'Evidence file',
       'Lost',
@@ -203,27 +235,16 @@ describe('GameView (F6)', () => {
 
 function resultWith(fields: Partial<TurnResult> = {}): TurnResult {
   return {
-    turn: {
-      number: 1,
-      phase: 'INVESTIGATION',
+    turn: turnWith({
       playerText: 'search the drawer',
       narration: 'The drawer creaks open.',
-      aiGenerated: true,
       result: 'A brass key.',
-    },
+    }),
     itemsGained: [],
     game: { phase: 'INVESTIGATION', actionsLeft: 14, resolutionTurnsLeft: 5 },
     ending: null,
     ...fields,
   };
-}
-
-type Page = Awaited<ReturnType<typeof mountPage>>['wrapper'];
-
-async function play(wrapper: Page, text: string): Promise<void> {
-  await wrapper.get('textarea').setValue(text);
-  await wrapper.get('form').trigger('submit');
-  await flushPromises();
 }
 
 const NOTICE = 'The investigation is over. Time for the trial.';
@@ -282,7 +303,7 @@ describe('GameView: an investigation turn (F7)', () => {
 
     expect(wrapper.get('[data-test="trial-notice"]').text()).toBe(NOTICE);
     expect(wrapper.get('[data-test="counter"]').text()).toBe('5 replies left');
-    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(wrapper.get('label').text()).toBe('Make your case.');
   });
 
   it('API-050, ENG-014: WRONG_PHASE reloads the game and keeps the text and the message', async () => {
@@ -318,16 +339,83 @@ describe('GameView: an investigation turn (F7)', () => {
     expect(wrapper.get('[data-test="counter"]').text()).toBe('15 actions left');
   });
 
-  it.each([
-    { blocked: true },
-    { phase: 'FINISHED' },
-    { phase: 'RESOLUTION' },
-  ] as const)(
-    'ENG-013, ENG-014, ENG-043: no investigation input when the game is %o',
+  it.each([{ blocked: true }, { phase: 'FINISHED' }] as const)(
+    'ENG-013, ENG-043: no input when the game is %o',
     async (fields) => {
       vi.mocked(api.getGame).mockResolvedValue(gameWith(fields));
       const { wrapper } = await mountPage();
       expect(wrapper.find('textarea').exists()).toBe(false);
     },
   );
+});
+
+describe('GameView: the trial (F8)', () => {
+  it('API-054, ENG-015: goes to trial only after a confirmation', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(gameWith());
+    vi.mocked(api.goToTrial).mockResolvedValue(
+      gameWith({ phase: 'RESOLUTION' }),
+    );
+    const { wrapper } = await mountPage();
+
+    await click(wrapper, 'Go to trial');
+    expect(api.goToTrial).not.toHaveBeenCalled();
+    await click(wrapper, 'Keep investigating');
+    expect(api.goToTrial).not.toHaveBeenCalled();
+
+    await click(wrapper, 'Go to trial');
+    await click(wrapper, 'Go to trial');
+    expect(api.goToTrial).toHaveBeenCalledExactlyOnceWith('game-1');
+    expect(wrapper.get('h1').text()).toBe('Judge Moreau');
+    expect(wrapper.text()).toContain(NOTICE);
+    expect(wrapper.text()).not.toContain('Keep investigating');
+  });
+
+  it('ENG-072, ENG-077: announces the last reply, then shows the ending', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(
+      gameWith({ phase: 'RESOLUTION', resolutionTurnsLeft: 1 }),
+    );
+    vi.mocked(api.resolutionTurn).mockResolvedValue(
+      resultWith({
+        turn: turnWith({ phase: 'RESOLUTION' }),
+        game: { phase: 'FINISHED', actionsLeft: 0, resolutionTurnsLeft: 0 },
+        ending: { code: 'acquitted', outcome: 'WIN', text: 'You are free.' },
+      }),
+    );
+    const { wrapper } = await mountPage();
+    expect(wrapper.get('[data-test="last-reply"]').text()).toBe(
+      'Last reply: the judge will decide.',
+    );
+
+    await play(wrapper, 'The letter proves it.');
+    expect(api.resolutionTurn).toHaveBeenCalledExactlyOnceWith(
+      'game-1',
+      'The letter proves it.',
+    );
+    expect(wrapper.text()).toContain('Won');
+    expect(wrapper.text()).toContain('You are free.');
+    expect(wrapper.text()).toContain('Play again');
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(wrapper.find('[data-test="last-reply"]').exists()).toBe(false);
+  });
+
+  it('ENG-091: one "Trial" heading, above the first turn of the resolution', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(
+      gameWith({
+        phase: 'RESOLUTION',
+        history: [
+          turnWith(),
+          turnWith({ number: 2, phase: 'RESOLUTION' }),
+          turnWith({ number: 3, phase: 'RESOLUTION' }),
+        ],
+      }),
+    );
+    const { wrapper } = await mountPage();
+
+    const turns = wrapper.get('ol').findAll('li');
+    expect(turns.map((turn) => turn.find('h3').exists())).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
 });

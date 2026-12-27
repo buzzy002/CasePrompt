@@ -14,12 +14,11 @@ import type { ErrorCode, GameView, TurnResult } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import CourtHeader from '../components/game/CourtHeader.vue';
+import EndingCard from '../components/game/EndingCard.vue';
 import EvidenceFile from '../components/game/EvidenceFile.vue';
 import FolderPanel from '../components/game/FolderPanel.vue';
-import {
-  OUTCOME_CLASSES,
-  OUTCOME_LABELS,
-} from '../components/game/outcomes.js';
+import GoToTrialButton from '../components/game/GoToTrialButton.vue';
 import SceneHeader from '../components/game/SceneHeader.vue';
 import TurnHistory from '../components/game/TurnHistory.vue';
 import TurnInput from '../components/game/TurnInput.vue';
@@ -42,14 +41,26 @@ let newItemsTimer: ReturnType<typeof setTimeout> | undefined;
 
 // The investigation ended while the player was on this page.
 const trialNotice = ref(false);
-// After WRONG_PHASE the reloaded game may have left the investigation: the input stays all the
+// After WRONG_PHASE the reloaded game may not accept turns any more: the input stays all the
 // same, because it holds the player's text (API-050).
 const keepInput = ref(false);
 
-const showInput = computed(
+const showInput = computed(() => {
+  if (keepInput.value) return true;
+  const current = game.value;
+  return current !== null && current.phase !== 'FINISHED' && !current.blocked;
+});
+
+const canGoToTrial = computed(
+  () => game.value?.phase === 'INVESTIGATION' && !game.value.blocked,
+);
+
+// ENG-072: the next reply is the final one.
+const lastReply = computed(
   () =>
-    keepInput.value ||
-    (game.value?.phase === 'INVESTIGATION' && !game.value.blocked),
+    game.value?.phase === 'RESOLUTION' &&
+    game.value.resolutionTurnsLeft === 1 &&
+    !game.value.blocked,
 );
 
 const status = computed(() => {
@@ -105,23 +116,34 @@ function applyTurn(result: TurnResult): void {
   if (!current) return;
   trialNotice.value =
     current.phase === 'INVESTIGATION' && result.game.phase === 'RESOLUTION';
+  keepInput.value = false;
   current.history.push(result.turn);
   // Items gained together are ordered by id (ENG-090), as when the game is loaded.
   current.evidenceFile.push(
     ...[...result.itemsGained].sort((a, b) => (a.code < b.code ? -1 : 1)),
   );
   Object.assign(current, result.game);
+  current.ending = result.ending;
   markNew(result.itemsGained.map((item) => item.code));
-  // On a small screen the page scrolls: show the new turn, just above the input.
-  void nextTick(() => column.value?.scrollIntoView({ block: 'end' }));
+  // On a small screen the page scrolls: show the ending, or else the new turn.
+  void nextTick(() =>
+    column.value?.scrollIntoView({ block: result.ending ? 'start' : 'end' }),
+  );
 }
 
-// WRONG_PHASE: the game moved on elsewhere (another tab). It is read again in the background,
-// without going through load(), which would remove the input and the text in it (API-050).
-async function onTurnError(code: ErrorCode): Promise<void> {
+// ENG-015: the API answers with the whole game.
+function applyTrial(updated: GameView): void {
+  // Ignore an answer that arrives after the player moved to another game.
+  if (route.params.gameId !== updated.id) return;
+  trialNotice.value = updated.phase === 'RESOLUTION';
+  game.value = updated;
+}
+
+// The game moved on elsewhere (another tab). It is read again in the background, without
+// going through load(), which would remove the input and the text in it (API-050).
+async function refresh(): Promise<void> {
   const current = game.value;
-  if (code !== 'WRONG_PHASE' || !current) return;
-  keepInput.value = true;
+  if (!current) return;
   try {
     const loaded = await api.getGame(current.id);
     // Ignore an answer that arrives after the player moved to another game.
@@ -130,9 +152,20 @@ async function onTurnError(code: ErrorCode): Promise<void> {
       current.phase === 'INVESTIGATION' && loaded.phase === 'RESOLUTION';
     game.value = loaded;
   } catch (error) {
-    // The message of WRONG_PHASE is already on screen and asks to reload the page.
+    // The error of the failed request is already on screen.
     auth.handleApiError(error);
   }
+}
+
+function onTurnError(code: ErrorCode): void {
+  if (code !== 'WRONG_PHASE') return;
+  keepInput.value = true;
+  void refresh();
+}
+
+function onTrialError(code: ErrorCode): void {
+  const stale: ErrorCode[] = ['WRONG_PHASE', 'GAME_FINISHED', 'GAME_BLOCKED'];
+  if (stale.includes(code)) void refresh();
 }
 
 // The same component is reused when only the game id changes.
@@ -170,10 +203,18 @@ watch(
         class="contents md:flex md:min-h-0 md:w-68 md:shrink-0 md:flex-col md:gap-4 lg:w-88"
       >
         <SceneHeader
+          v-if="game.phase === 'INVESTIGATION'"
           :title="game.case.title"
           :intro="game.case.intro"
           :image="game.case.sceneImage"
           :intro-open="game.history.length === 0"
+          class="md:min-h-26"
+        />
+        <CourtHeader
+          v-else
+          :character="game.case.resolutionCharacter"
+          :title="game.case.title"
+          :image="game.case.resolutionImage"
           class="md:min-h-26"
         />
         <EvidenceFile
@@ -205,21 +246,13 @@ watch(
         </ErrorCard>
 
         <!-- The end of the story comes first, before the history. -->
-        <PaperCard
+        <EndingCard
           v-if="game.phase === 'FINISHED' && game.ending"
-          compact
-          class="flex flex-col md:max-h-1/2 md:shrink-0"
-        >
-          <h2
-            class="mt-0 mb-2 shrink-0 text-xl font-bold"
-            :class="OUTCOME_CLASSES[game.ending.outcome]"
-          >
-            {{ OUTCOME_LABELS[game.ending.outcome] }}
-          </h2>
-          <p class="m-0 min-h-0 overflow-y-auto whitespace-pre-line">
-            {{ game.ending.text }}
-          </p>
-        </PaperCard>
+          :ending="game.ending"
+          :starting="startingKey !== null"
+          class="md:max-h-1/2 md:shrink-0"
+          @replay="startGame(game.case.id)"
+        />
 
         <FolderPanel title="History" class="md:flex-1">
           <template #aside>
@@ -243,31 +276,48 @@ watch(
 
         <!-- On paper: text-stamp is unreadable on the desk (DESIGN.md, section 2). -->
         <PaperCard
-          v-if="trialNotice"
+          v-if="trialNotice || lastReply"
           compact
           :has-paperclip="false"
           class="shrink-0"
         >
           <p
+            v-if="trialNotice"
             role="status"
             data-test="trial-notice"
             class="m-0 text-center text-sm font-bold text-stamp"
           >
             The investigation is over. Time for the trial.
           </p>
+          <p
+            v-if="lastReply"
+            role="status"
+            data-test="last-reply"
+            class="m-0 text-center text-sm font-bold text-stamp"
+          >
+            Last reply: the judge will decide.
+          </p>
         </PaperCard>
 
         <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8). -->
         <div
           v-if="showInput"
-          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 shrink-0 md:static"
+          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 md:static"
         >
           <TurnInput
             :game-id="game.id"
             :max-length="game.playerTextMax"
-            mode="investigation"
+            :mode="
+              game.phase === 'INVESTIGATION' ? 'investigation' : 'resolution'
+            "
             @result="applyTurn"
             @error="onTurnError"
+          />
+          <GoToTrialButton
+            v-if="canGoToTrial"
+            :game-id="game.id"
+            @trial="applyTrial"
+            @error="onTrialError"
           />
         </div>
       </div>
