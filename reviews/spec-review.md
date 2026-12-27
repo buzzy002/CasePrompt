@@ -1,118 +1,75 @@
-Branch feat/b6-case-load compared with `origin/main...HEAD`: 19 files reviewed (`reviews/` left out). The working tree has no uncommitted changes.
+Uncommitted change to `.gitignore` is not part of the review.
 
-### api/README.md
+Branch feat/f6-game-view compared as `origin/main...HEAD`: 10 files reviewed.
 
-No rule applies.
+### frontend/src/components/common/PaperCard.spec.ts
 
-### api/package.json
+- Section 0 OK: the test is in English and runs on Vitest (PaperCard.spec.ts:6).
 
-- CASE-030 OK: adds the `case:load` script, which runs `scripts/case-load.ts` (package.json:29).
+### frontend/src/components/common/PaperCard.vue
 
-### api/prisma/seed.spec.ts
+- Section 0 OK: the comment and markup are in English, and the added `text-noir` is a theme variable, not a colour written into the component (PaperCard.vue:10, PaperCard.vue:16).
 
-- Section 0 OK: English, and the tests are named after rule IDs or steps (seed.spec.ts:77).
-- CASE-031 OK: checks that an invalid file is refused with every error and its path, before any transaction (seed.spec.ts:77-100).
+### frontend/src/components/game/EvidenceFile.vue
 
-### api/prisma/seed.ts
+- ENG-090 OK: it lists every received item by `name` in the order received, marks only `evidence = true` items, and shows no `meaning` (EvidenceFile.vue:17-30).
+- API-052 OK: item names are rendered with `{{ }}`, with no `v-html` (EvidenceFile.vue:23).
+- ENG-061 OK: it reads only `code`, `name` and `evidence` from `ItemView` (EvidenceFile.vue:20-27).
+- Section 0 OK: the texts are in English, and the evidence mark is the word "Evidence", not an enum value (EvidenceFile.vue:13-28).
 
-- CASE-001 OK: loads every `cases/*.json` through `listCaseFiles` and never loads a fixture (seed.ts:80); this is tested at case-load.e2e-spec.ts:601.
-- CASE-022 OK: the images folder is always `cases/images/` through `imagesDirOf(casesDir)` (seed.ts:86).
-- CASE-034 OK: a `CaseHasGamesError` becomes `SeedCaseRefusedError`, which suggests `case:load -- "<path>" --reset-games` (seed.ts:36-46, 95-98); this is tested against a real database at case-load.e2e-spec.ts:617.
-- CASE-036 OK: the seed never deletes games itself; it only suggests the command (seed.ts:93).
-- 0.1 OK: the configuration comes only from `loadSeedConfig` (seed.ts:106).
+### frontend/src/components/game/SceneHeader.vue
 
-### api/scripts/case-load.ts
+- ENG-063 OK: the player sees the scene only through the image, the title and the intro, with no `scene.description` or `scene.details` (SceneHeader.vue:15-21).
+- API-041 OK: the image URL is built by `api.imageUrl` from the file name, with no path hard-coded in the component (SceneHeader.vue:16).
+- API-052 OK: title and intro are rendered with `{{ }}` (SceneHeader.vue:20-21).
 
-- CASE-030 OK: `case:load -- <file...>` or `--all` validates, then imports, through `runCaseLoad` (case-load.ts:14-26).
-- CASE-036 OK: `isProduction` comes from the config module (`loadDatabaseConfig`), not from `process.env` read directly (case-load.ts:22).
-- CASE-031 OK: bad arguments and every refusal exit with a non-zero code (case-load.ts:16-18, 26, 30).
+### frontend/src/components/game/TurnHistory.spec.ts
 
-### api/src/cases/case-files.ts
+- API-052 OK: the test proves that markup in a narration and in a `result` is shown as text (TurnHistory.spec.ts:31-46).
+- ENG-091 OK: the test checks the turn order and that `result` is a separate block (TurnHistory.spec.ts:36-46).
+- API-053 OK: the test checks exactly one "AI-generated" label per turn (TurnHistory.spec.ts:48-53).
 
-- CASE-001 OK: `readCaseFile` still checks that the file name equals the id, and now also returns the parsed JSON (case-files.ts:71-78).
-- CASE-022 OK: `imagesDirOf` gives `cases/images/` for the commands; the folder stays a parameter (case-files.ts:21-23).
+### frontend/src/components/game/TurnHistory.vue
 
-### api/src/cases/case-load.spec.ts
+- ENG-091 OK: it lists every turn in order with the player text, the labelled narration and the action `result` when there is one (TurnHistory.vue:17-43).
+- ENG-060 OK: `result` is in its own block, never merged into the narration (TurnHistory.vue:36-42).
+- ENG-062 / API-052 OK: the player text, narration and `result` are rendered with `{{ }}`, with no `v-html` (TurnHistory.vue:25, TurnHistory.vue:31, TurnHistory.vue:41).
+- API-053 / PRIV-005 OK: every narration has the visible "AI-generated" label (TurnHistory.vue:29).
 
-- CASE-036 OK: tests that `--reset-games` is refused in production before any database access (case-load.spec.ts:359-364).
-- CASE-031 OK: tests that every error of every file is printed and nothing is loaded (case-load.spec.ts:366-375).
+### frontend/src/components/game/outcomes.ts
 
-### api/src/cases/case-load.ts
+- Section 0 OK: outcomes are shown as "Won", "Mixed" and "Lost", so the enum values `WIN`, `MIXED` and `LOSS` stay keys only and never appear on screen (outcomes.ts:5-9).
+- 0.1 OK: the file holds no configuration constant, and its colours are theme classes from style.css (outcomes.ts:12-16).
 
-- CASE-036 OK: `--reset-games` is refused with exit code 1 when `isProduction` is true, before anything else (case-load.ts:69-72).
-- CASE-031 OK: every error of every file is printed with its file and path, and the command exits non-zero (case-load.ts:85-94).
-- CASE-033 OK: all the files are imported through `loadCases` in one transaction, so a refusal changes nothing (case-load.ts:98-114).
-- CASE-037 OK: `--all` sets `retireOthers` and refuses a missing `cases/` folder instead of retiring every case (case-load.ts:74-77, 101).
-- OPS-036 OK: `--all` without `--reset-games` loads every case file, then retires the others, and any refusal exits non-zero with nothing changed (case-load.ts:98-114).
+### frontend/src/views/GameView.spec.ts
 
-### api/src/cases/case.loader.ts
+- ENG-081 OK: the tests cover the phase label, the counters and the ending of a finished game, and check that no enum value is shown (GameView.spec.ts:70-94, GameView.spec.ts:131-146).
+- ENG-090 OK: a test checks the order received and the evidence mark (GameView.spec.ts:96-112).
+- ENG-043 OK: a test checks the blocked message and that a new game of the same case is started (GameView.spec.ts:114-130).
+- API-051 OK: a test checks that the fixed text of the code is shown and the API `message` is not (GameView.spec.ts:148-159).
 
-- CASE-033 OK: `loadCase` and `loadCases` each run in one `$transaction`, and validation happens before it starts (case.loader.ts:68, 106, 142).
-- CASE-034 OK: when the case has games, `forbiddenChanges` lists every forbidden change, each with its path: a removed or renamed action, item or ending, a lower `action_limit`, `side`, `evidence`, `outcome`, `requires`, `requires_items`, `helped_by` and `gives` (case.loader.ts:160-168, 242-314).
-- CASE-034 OK: the case row is locked `FOR UPDATE` before the games are counted, so a game being created cannot slip between the check and the write (case.loader.ts:153).
-- CASE-035 OK: rows are matched by `code`, which is the file's id, and updated in place, so their UUIDs are kept (case.loader.ts:216-223, 371).
-- CASE-036 OK: with `resetGames`, the case's games are deleted (turns cascade) before the check (case.loader.ts:156-158).
-- CASE-037 OK: a loaded case is set to `active: true`, and `retireMissingCases` sets `active = false` on the active cases without a file, in the same transaction (case.loader.ts:185-191, 335).
-- DATA-003 OK: `Case.id` is the file's id, the other rows get Prisma UUIDs, and the file ids are stored in `code` (case.loader.ts:350, 382, 399).
-- DATA-007 OK: rows are deleted only when the case has no games, so the `Restrict` foreign keys are never hit (case.loader.ts:357-367); this is tested at case-load.e2e-spec.ts:446.
-- DATA-024 OK: every relation is connected through `caseId_code` with the case's own id, so it only links rows of the same case (case.loader.ts:371-372); this is tested at case-load.e2e-spec.ts:130.
-- 2.3 OK: rows are written from `caseSchema.parse`, so strings are stored trimmed and defaults are filled in (case.loader.ts:142); this is tested at case-load.e2e-spec.ts:176.
+### frontend/src/views/GameView.vue
 
-### api/src/cases/cases.repository.ts
+- ENG-081 OK: it shows the phase, `actionsLeft` or `resolutionTurnsLeft`, the blocked state, the evidence file, the full history and the reached ending, all from `GET /api/games/:gameId` (GameView.vue:27-45, GameView.vue:89-132).
+- ENG-092 OK: the page only calls `api.getGame`, never a turn route (GameView.vue:53).
+- ENG-043 OK: a blocked game shows the GAME_BLOCKED text, and its button starts a new game of the same case through `POST /api/games` (GameView.vue:101-109).
+- ENG-080 / ENG-082 OK: the new game is started through the shared `useStartGame`, and the watch on the route reloads the page for the new id (GameView.vue:63-69).
+- API-051 OK: load and start errors are shown through `ErrorCard` from `code` only, with `errorCodeOf` falling back to INTERNAL_ERROR (GameView.vue:58, GameView.vue:74, GameView.vue:111).
+- API-052 OK: the ending text and every other player-facing text use `{{ }}`, with no `v-html` (GameView.vue:131).
+- API-002 OK: an UNAUTHENTICATED error goes to `auth.handleApiError`, which sends the player back to the login page (GameView.vue:57).
+- ENG-063 OK: the scene is passed to `SceneHeader` as `sceneImage`, `title` and `intro` only (GameView.vue:83-87).
+- Section 0 OK: phases are shown as "Investigation", "Trial" and "Case closed", and outcomes through `OUTCOME_LABELS`, so no enum value is on screen (GameView.vue:31, GameView.vue:41, GameView.vue:129).
+- 0.1 OK: no constant of section 0.1 is hard-coded, and the low-counter threshold of 3 is a display choice, not a configuration value (GameView.vue:43).
 
-- CASE-037 OK: `lockActive` takes `FOR SHARE` on the case row, then reads it again as active only, inside the start transaction (cases.repository.ts:50-58).
-- API-004 OK: it returns a `CaseView` through `toCaseView`, never a Prisma row (cases.repository.ts:43).
+### frontend/src/views/GamesView.vue
 
-### api/src/config/config.spec.ts
+- Section 0 OK: the outcome labels and classes now come from the shared `outcomes.ts`, so the enum values are still never shown (GamesView.vue:10-13, GamesView.vue:98-105).
+- API-052 OK: `caseTitle` and the labels are rendered with `{{ }}` (GamesView.vue:94, GamesView.vue:103).
 
-- CASE-036 OK: tests that `loadDatabaseConfig` reports `NODE_ENV=production` (config.spec.ts:277-285).
+### OPS-038
 
-### api/src/config/config.ts
-
-- 0.1 / SEC-004 OK: `NODE_ENV` is a deployment setting, and it is read only in the config module (config.ts:266, 282).
-
-### api/src/games/games.service.ts
-
-- API-022 OK: the active case is checked (404) before the quota transaction, and checked again under a lock inside it (games.service.ts:29-38).
-- CASE-037 OK: a case retired at the same moment cannot be started, because the start waits on the case row lock and reads the case again (games.service.ts:35-38).
-- OPS-003 OK: the game is still created inside `withQuota`, which first locks the user's row `FOR UPDATE` before counting (games.service.ts:32); the test sends two real parallel starts and checks the 429 `QUOTA_EXHAUSTED` code (games.e2e-spec.ts:495-512).
-- ENG-010 OK: the start values are unchanged, and `RESOLUTION_TURN_LIMIT` comes from the config module (games.service.ts:42-53).
-- API-004 / API-011 OK: the response is mapped through `views.load`, and errors use `caseNotFound` (NOT_FOUND) (games.service.ts:37, 55).
-- API-022 WARNING: the quota is counted inside the transaction before the locked second check of the case, so a case retired during the request, for a user whose quota is used up, gives 429 instead of 404 (games.service.ts:32-38).
-
-### api/test/case-load.e2e-spec.ts
-
-- CASE-030 / DATA-003 OK: compares the rows written by `loadCase` and by `createCase` (codes, texts and relations, without UUIDs) (case-load.e2e-spec.ts:117).
-- CASE-033 OK: tests that a failure in the middle of a new case, and in the middle of an update with `resetGames`, leaves nothing behind (case-load.e2e-spec.ts:210, 221).
-- CASE-034 OK: tests that each forbidden change is refused when a game exists and allowed without games, and that an unchanged reload is a no-op (case-load.e2e-spec.ts:187, 333, 348).
-- CASE-037 / OPS-036 OK: tests that `--all` retires a case without a file and makes it active again when the file is back (case-load.e2e-spec.ts:498).
-- CASE-036 OK: tests that `--reset-games` is refused in production and deletes the games and turns otherwise (case-load.e2e-spec.ts:559, 583).
-- DB tests OK: everything runs in an isolated schema with `randomUUID` ids, and shared tables are never truncated (case-load.e2e-spec.ts:29-36).
-- CASE-034 WARNING: the test of a game created during the import would still pass if the case lock were removed, because a load that starts after the 300 ms commit also sees the game, so it does not prove the lock (case-load.e2e-spec.ts:432-444).
-
-### api/test/factories/case.ts
-
-No rule applies (only comments change).
-
-### api/test/factories/index.ts
-
-No rule applies.
-
-### api/test/factories/isolated-db.ts
-
-- DB tests OK: it creates a schema named from `randomUUID`, applies the migrations, and drops only that schema; shared tables are never touched (isolated-db.ts:20-31).
-
-### api/test/games.e2e-spec.ts
-
-- OPS-003 OK: two parallel starts on the last slot, against a real PostgreSQL; exactly one 201 and one 429 `QUOTA_EXHAUSTED`, and the game count is checked (games.e2e-spec.ts:495-512).
-- CASE-037 WARNING: the retirement race test would also pass without `lockActive`, if the first `findActive` ran after the commit, so it does not prove the lock (games.e2e-spec.ts:430-446).
-
-### api/test/turn-guard.e2e-spec.ts
-
-- ENG-023 OK: the gate promise now exists before the turn takes the lock, which removes the flakiness, and the test still checks `TURN_IN_PROGRESS` and the release of the lock (turn-guard.e2e-spec.ts:348-366).
-
-OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
 ```
