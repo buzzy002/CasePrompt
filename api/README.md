@@ -105,6 +105,8 @@ npm run prompts:trap
 
 It needs `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`, and uses the real model even with `AI_PROVIDER=fake`. Each run makes one paid call per trap, so it never runs in CI or in the tests. It exits with an error when a trap fails. The checks a trap can use are listed at the top of `scripts/traps.ts`.
 
+CI never calls the model: on a Pull Request that changes `prompts/`, `node scripts/check-traps.mjs` only checks that the committed results are there, match the files, and all passed (AI-072).
+
 ## Administrators
 
 Roles change on the server only, never through the API (API-030):
