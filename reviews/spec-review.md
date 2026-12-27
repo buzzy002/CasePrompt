@@ -1,48 +1,42 @@
-Branch feat/f9-checkout-ui compared with origin/main...HEAD (written as `origin/main...feat/f9-checkout-ui`), 5 files reviewed.
+Branch ci/b8-trap-check compared with `origin/main...HEAD`: 6 files reviewed. There are no uncommitted changes.
 
-OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist in the worktree.
+### .github/workflows/ci.yml
 
-### frontend/src/components/PlanCard.vue
+- OPS-031 OK: the only change is the header comment, which now names trap-check.yml as the workflow for the AI-072 check (ci.yml:4-5); the lint, build, unit and e2e jobs are unchanged.
 
-- API-055 OK: the plan name shown is `plan.name` from the `PlanView` prop, never the enum value (PlanCard.vue:12).
-- API-025 / 0.1 OK: the games per month, price and currency all come from the `PlanView` prop, with nothing hard-coded (PlanCard.vue:13-14).
-- API-052 OK: every text is rendered with `{{ }}`, with no `v-html` (PlanCard.vue:12-14).
-- Section 0 OK: the code and the UI text are in English (PlanCard.vue:13).
+### .github/workflows/trap-check.yml
 
-### frontend/src/views/CheckoutView.spec.ts
+- AI-072 OK: the workflow runs on every `pull_request` (opened, synchronize, reopened, edited) with no paths filter, so it reports on every PR as a required check must (trap-check.yml:8-11).
+- AI-072 OK: it checks out the PR head with full history and runs `git diff --quiet "$BASE...HEAD" -- api/prompts/` against the merge base, so the hashes are taken from the files as they are in the PR, and a git error fails the check instead of skipping it (trap-check.yml:23-44).
+- AI-072 OK: when `api/prompts/` changed, it runs `node api/scripts/check-traps.mjs`; a non-zero exit fails the PR (trap-check.yml:52-54).
+- AI-070 OK: the job uses Node built-ins only, runs no `npm ci`, and never calls the model (trap-check.yml:51-54).
+- OPS-031 OK: the trap-test check now has its own workflow, as OPS-031 lists.
+- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
-- Section 0 OK: the tests are in English and named after the rule IDs they check (API-056, API-051, API-026, OPS-006) (CheckoutView.spec.ts:85-206).
-- API-025 / 0.1 OK: the fixtures use names, prices and a currency that are not the defaults, so the tests would catch hard-coded plan data (CheckoutView.spec.ts:21-37).
+### api/README.md
 
-### frontend/src/views/CheckoutView.vue
+No rule applies.
 
-- API-056 OK: the page shows the plan name and price, a "Discount code" field with an "Apply" button, and the total (CheckoutView.vue:95-126).
-- API-056 OK: "Confirm" is enabled only when the quote's total is `"0.00"` and no request is running, and changing the code throws the quote away (CheckoutView.vue:23-31, 130).
-- API-056 OK: the only field is the discount code (no card, bank or billing field), and the exact sentence "This is a school project: no payment is taken." is shown (CheckoutView.vue:103-109, 128).
-- OPS-006 OK: the discount field starts empty (`ref('')`), so no code is shown on the page (CheckoutView.vue:19).
-- API-026 OK: both calls send only `plan: 'PREMIUM'` (the enum value used as a request parameter, never displayed) with the code, and "Confirm" calls `POST /api/checkout`, which checks the code again (CheckoutView.vue:59, 72).
-- API-051 OK: error texts come from `messageFor(errorCode)` / `ErrorCard`, chosen by `code` and never from the API's `message` (CheckoutView.vue:88-91, 116-118).
-- API-055 OK: the plan name is `plan.name` from `GET /api/plans`, and no enum value appears on screen (CheckoutView.vue:95).
-- API-025 / 0.1 OK: the price and currency come from `GET /api/plans` and the quote, never hard-coded (CheckoutView.vue:41-42, 96, 123-124).
-- API-052 OK: everything is rendered with `{{ }}`, with no `v-html` (CheckoutView.vue:95-128).
-- API-010 / API-011 OK: the only code set locally is `INTERNAL_ERROR`, which is in the list of API-011 (CheckoutView.vue:44, 90).
-- Section 0 OK: the code, comments and UI text are in English (CheckoutView.vue:84, 105, 128).
+### api/scripts/check-traps.d.mts
 
-### frontend/src/views/PlansView.spec.ts
+No rule applies.
 
-- Section 0 OK: the tests are in English and named after the rule IDs they check (API-025, API-055, OPS-005, API-026, API-051) (PlansView.spec.ts:67-131).
-- API-025 / 0.1 OK: the fixtures use names, limits and prices that are not the defaults, so the tests would catch hard-coded plan data (PlansView.spec.ts:16-32).
+### api/scripts/check-traps.mjs
 
-### frontend/src/views/PlansView.vue
+- AI-072 OK: a missing `trap-results.json` returns a failure message, and so does invalid JSON (check-traps.mjs:23-31).
+- AI-072 OK: for each of `investigation.txt`, `resolution.txt` and `traps.json`, the SHA-256 on disk is compared with `results.hashes[name]`; a missing file and a different hash each get their own message (check-traps.mjs:33-43).
+- AI-072 OK: any test whose `passed` is not exactly `true` fails, and so does an empty or missing `tests` list (check-traps.mjs:45-57).
+- AI-071 OK: the hashing is imported from `trap-hash.mjs`, which `prompts-trap.ts` also uses to write `hashes` keyed by file name, so the two formats match; the trap script itself is never imported (check-traps.mjs:13).
+- Section 0 OK: messages and comments are in English, and no configuration constant of 0.1 is used or hard-coded.
+- AI-072 WARNING: the hashed files are the fixed list `HASHED_FILES` from trap-hash.mjs, not a glob of `api/prompts/*.txt`, so a third template added under `api/prompts/` would not be checked (check-traps.mjs:34).
+- AI-071 WARNING: the check does not cross-check the trap names in `tests` against `traps.json`, so a failing entry removed by hand from `trap-results.json` would pass, even though `traps.json`'s hash still matches (check-traps.mjs:46-57).
 
-- API-025 OK: the list of plans is read from `GET /api/plans` only, and nothing about plans is hard-coded (PlansView.vue:25-26, 44).
-- API-055 OK: each plan is shown through `PlanCard` with its configured name, and the enum value is only compared in code, never displayed (PlansView.vue:44-48).
-- OPS-005 OK: a non-premium player reaches the checkout page through an "Upgrade" link, and nothing is charged (PlansView.vue:48-50).
-- API-051 OK: a failed load shows `ErrorCard`, whose text is chosen from the code (PlansView.vue:28, 41).
-- API-052 OK: there is no `v-html`, and the texts use `{{ }}` (PlansView.vue:45-50).
-- 0.1 OK: no configuration constant is hard-coded (PlansView.vue:1-54).
-- Section 0 OK: the code, comments and UI text are in English (PlansView.vue:18-19, 46, 49).
+### api/scripts/check-traps.spec.ts
+
+- AI-072 OK: tests on temporary directories cover all four required cases: fresh results pass (spec:55-58), any one of the three hashed files changed fails (spec:60-68), `passed: false` fails (spec:70-77) and a missing results file fails (spec:79-84). They also cover a missing template, malformed results, and the command's exit code and stderr lines (spec:86-110).
+- AI-070 OK: a test checks that the script imports only `node:` built-ins and `./trap-hash.mjs`, so it cannot reach the model (spec:112-120).
+- Section 0 / conventions OK: the test names cite rule IDs and use Vitest; the file sits under `api/`, where `**/*.spec.ts` picks it up.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```
