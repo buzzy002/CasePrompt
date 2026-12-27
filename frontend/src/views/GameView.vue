@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onUnmounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { errorCodeOf } from '../api/errorMessages.js';
 import { api } from '../api/index.js';
-import type { ErrorCode, GameView } from '../api/types.js';
+import type { ErrorCode, GameView, TurnResult } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
@@ -15,6 +22,7 @@ import {
 } from '../components/game/outcomes.js';
 import SceneHeader from '../components/game/SceneHeader.vue';
 import TurnHistory from '../components/game/TurnHistory.vue';
+import TurnInput from '../components/game/TurnInput.vue';
 import { useStartGame } from '../composables/useStartGame.js';
 import { useAuthStore } from '../stores/auth.js';
 
@@ -24,6 +32,25 @@ const { startError, startingKey, startGame } = useStartGame();
 
 const game = ref<GameView | null>(null);
 const loadError = ref<ErrorCode | null>(null);
+
+const column = useTemplateRef<HTMLElement>('column');
+
+// How long the items just gained keep their "New" label.
+const NEW_ITEMS_MS = 8000;
+const newCodes = ref<string[]>([]);
+let newItemsTimer: ReturnType<typeof setTimeout> | undefined;
+
+// The investigation ended while the player was on this page.
+const trialNotice = ref(false);
+// After WRONG_PHASE the reloaded game may have left the investigation: the input stays all the
+// same, because it holds the player's text (API-050).
+const keepInput = ref(false);
+
+const showInput = computed(
+  () =>
+    keepInput.value ||
+    (game.value?.phase === 'INVESTIGATION' && !game.value.blocked),
+);
 
 const status = computed(() => {
   const current = game.value;
@@ -49,6 +76,9 @@ async function load(gameId: string): Promise<void> {
   game.value = null;
   loadError.value = null;
   startError.value = null;
+  trialNotice.value = false;
+  keepInput.value = false;
+  markNew([]);
   try {
     const loaded = await api.getGame(gameId);
     // Ignore an answer that arrives after the player moved to another game.
@@ -57,6 +87,51 @@ async function load(gameId: string): Promise<void> {
     // An expired session goes back to the login page (API-002).
     auth.handleApiError(error);
     if (route.params.gameId === gameId) loadError.value = errorCodeOf(error);
+  }
+}
+
+function markNew(codes: string[]): void {
+  clearTimeout(newItemsTimer);
+  newCodes.value = codes;
+  if (codes.length > 0) {
+    newItemsTimer = setTimeout(() => (newCodes.value = []), NEW_ITEMS_MS);
+  }
+}
+onUnmounted(() => clearTimeout(newItemsTimer));
+
+// ENG-060: a turn answers with what changed, not with the whole game.
+function applyTurn(result: TurnResult): void {
+  const current = game.value;
+  if (!current) return;
+  trialNotice.value =
+    current.phase === 'INVESTIGATION' && result.game.phase === 'RESOLUTION';
+  current.history.push(result.turn);
+  // Items gained together are ordered by id (ENG-090), as when the game is loaded.
+  current.evidenceFile.push(
+    ...[...result.itemsGained].sort((a, b) => (a.code < b.code ? -1 : 1)),
+  );
+  Object.assign(current, result.game);
+  markNew(result.itemsGained.map((item) => item.code));
+  // On a small screen the page scrolls: show the new turn, just above the input.
+  void nextTick(() => column.value?.scrollIntoView({ block: 'end' }));
+}
+
+// WRONG_PHASE: the game moved on elsewhere (another tab). It is read again in the background,
+// without going through load(), which would remove the input and the text in it (API-050).
+async function onTurnError(code: ErrorCode): Promise<void> {
+  const current = game.value;
+  if (code !== 'WRONG_PHASE' || !current) return;
+  keepInput.value = true;
+  try {
+    const loaded = await api.getGame(current.id);
+    // Ignore an answer that arrives after the player moved to another game.
+    if (game.value !== current) return;
+    trialNotice.value =
+      current.phase === 'INVESTIGATION' && loaded.phase === 'RESOLUTION';
+    game.value = loaded;
+  } catch (error) {
+    // The message of WRONG_PHASE is already on screen and asks to reload the page.
+    auth.handleApiError(error);
   }
 }
 
@@ -103,11 +178,12 @@ watch(
         />
         <EvidenceFile
           :items="game.evidenceFile"
+          :new-codes="newCodes"
           class="order-last md:order-none md:shrink-0"
         />
       </aside>
 
-      <div class="flex min-h-0 min-w-0 flex-col gap-4 md:grow">
+      <div ref="column" class="flex min-h-0 min-w-0 flex-col gap-4 md:grow">
         <ErrorCard v-if="game.blocked" code="GAME_BLOCKED" class="shrink-0">
           <BaseButton
             class="mt-4 block"
@@ -164,6 +240,36 @@ watch(
           </template>
           <TurnHistory :history="game.history" class="grow" />
         </FolderPanel>
+
+        <!-- On paper: text-stamp is unreadable on the desk (DESIGN.md, section 2). -->
+        <PaperCard
+          v-if="trialNotice"
+          compact
+          :has-paperclip="false"
+          class="shrink-0"
+        >
+          <p
+            role="status"
+            data-test="trial-notice"
+            class="m-0 text-center text-sm font-bold text-stamp"
+          >
+            The investigation is over. Time for the trial.
+          </p>
+        </PaperCard>
+
+        <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8). -->
+        <div
+          v-if="showInput"
+          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 shrink-0 md:static"
+        >
+          <TurnInput
+            :game-id="game.id"
+            :max-length="game.playerTextMax"
+            mode="investigation"
+            @result="applyTurn"
+            @error="onTurnError"
+          />
+        </div>
       </div>
     </template>
   </section>
