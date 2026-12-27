@@ -32,7 +32,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('AdminView (F12)', () => {
+describe('AdminView (F12, F13)', () => {
   it('OPS-023: opens on the users and the simulated failure', async () => {
     const { wrapper, tab } = await mountPage();
 
@@ -41,13 +41,31 @@ describe('AdminView (F12)', () => {
     expect(wrapper.text()).toContain('Simulated failure');
   });
 
-  it('OPS-023: the Costs tab is there, without the users', async () => {
+  it('OPS-023: the Costs tab shows the figures, without the users', async () => {
     const { wrapper, tab } = await mountPage();
     await tab('Costs').trigger('click');
+    await flushPromises();
 
     expect(tab('Costs').attributes('aria-pressed')).toBe('true');
     expect(tab('Users').attributes('aria-pressed')).toBe('false');
-    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Costs',
+      'Per player',
+      'Per day',
+    ]);
+    // The mock's own rows.
+    expect(wrapper.get('[data-test="per-player"]').text()).toContain('Rookie');
+  });
+
+  it('OPS-023: the Call log tab shows the calls', async () => {
+    const { wrapper, tab } = await mountPage();
+    await tab('Call log').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Call log',
+    ]);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5);
   });
 
   it('API-030, AI-063: the changes are still there after leaving the tab and coming back', async () => {

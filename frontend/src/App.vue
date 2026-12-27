@@ -48,10 +48,14 @@ onMounted(async () => {
       </template>
     </nav>
   </header>
-  <!-- The game screen fills the window from md up: only its panels scroll. -->
+  <!-- The game screen (from md up) and the admin page (from lg up) fill the window: only
+       their panels scroll. -->
   <main
     class="shrink-0 grow p-6 font-mono text-cream"
-    :class="{ 'md:flex md:flex-col': route.name === 'game' }"
+    :class="{
+      'md:flex md:flex-col': route.name === 'game',
+      'lg:flex lg:flex-col': route.name === 'admin',
+    }"
   >
     <RouterView />
   </main>
