@@ -1,78 +1,86 @@
-Branch feat/f11-landing-legal compared with `origin/main...HEAD`, excluding `reviews/`: 10 files reviewed.
+Branch feat/f11-landing-legal compared with `origin/main...HEAD`, 11 files reviewed (reviews/ left out).
 
-There is one uncommitted change (`.gitignore`). It is not part of this review.
+There is one uncommitted change in `.gitignore`. It is not part of this review.
+
+OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist on HEAD.
+
+### frontend/src/App.spec.ts
+
+- Section 0 OK: the comment and the mocks are in English, and the mock uses `vi.fn()` as the project's Vitest convention asks (App.spec.ts:11-18).
+- API-041 OK: the mocked `imageUrl` returns `/api/images/<fileName>`, the same as the real helper in endpoints.ts:133, so the landing page reached by "Logout" mounts as it does in production (App.spec.ts:16).
+- API-025 OK: `api.plans` is mocked and resolves to `[]`, so the landing page reads the plans only through the API mock and no plan data is written in the test (App.spec.ts:45).
 
 ### frontend/src/components/LegalFooter.vue
 
-- PRIV-004 OK: the footer holds a `RouterLink` to `/legal`, which lets the landing, plans and profile pages link the legal page the same way (LegalFooter.vue:9).
-- API-052 OK: the slot and the link text are rendered as text, with no `v-html` (LegalFooter.vue:8-11).
-- Section 0 OK: the link text is in English, and its cream colour (inherited from `main`) with a `kraft` hover is readable on the desk (LegalFooter.vue:9).
+- PRIV-004 OK: the footer always renders a `RouterLink` to the public `/legal` route (router/index.ts:63), so every page that uses it links to the legal page (LegalFooter.vue:9-11).
+- API-052 OK: the slot and the link text are plain template content, with no `v-html` (LegalFooter.vue:7-12).
+- Section 0 / 0.1 OK: the link text is in English, and no configuration value or colour is hard-coded; `hover:text-kraft` is a theme variable (LegalFooter.vue:9).
 
 ### frontend/src/components/UserMenu.spec.ts
 
-- No rule applies.
+- Section 0 OK: the comment is in English, and the mocks use `vi.fn()` with the same `imageUrl` shape as endpoints.ts:133 (UserMenu.spec.ts:11-18).
+- API-025 OK: `api.plans` resolves to `[]` before each test, so the landing page shown after "Logout" hard-codes nothing about plans (UserMenu.spec.ts:48).
 
 ### frontend/src/style.css
 
-- Section 0.1 OK: the two new theme colours (`note`, `note-dark`) and the two height variants (`tall`, `roomy`) are presentation only; no configuration constant is written here (style.css:10-11, style.css:28-29).
+- 0.1 OK: the new `--color-note` and `--color-note-dark` are theme variables in `@theme static`, so components use them by class and never write a hexadecimal value (style.css:28-29).
+- Section 0 OK: the new comments are in English (style.css:8-9, 27).
+- WARNING (DESIGN.md sections 2 and 4): the sticky-note colours (`note`, `note-dark`) and the height variants `tall` and `roomy` are not covered by DESIGN.md's colour table and contrast table (noir on `#ecd27a` is about 13:1, so it is readable, but it is not documented); the PR says a separate DESIGN.md PR will describe them (style.css:10-11, 28-29).
 
 ### frontend/src/views/AccountView.spec.ts
 
-- PRIV-004 OK: a new test checks that the profile page's footer links to `/legal` (AccountView.spec.ts:93-96).
+- PRIV-004 OK: the test checks that the profile page's footer links to `/legal` (AccountView.spec.ts:93-96).
 
 ### frontend/src/views/AccountView.vue
 
-- PRIV-003 OK: the deletion form, its confirmation in place and the password sent untrimmed are unchanged by the side-by-side layout (AccountView.vue:101-155).
-- API-051 OK: the load and delete errors are shown with `messageFor(code)`, never with the API's `message` (AccountView.vue:83, AccountView.vue:121).
-- API-055 OK: the plan name comes from `GET /api/plans`, and the enum value is never shown (AccountView.vue:27-29, AccountView.vue:91).
-- PRIV-004 OK: the profile page now ends with the shared `LegalFooter` (AccountView.vue:158).
+- PRIV-003 OK: the deletion form still sends the password as typed and only after the confirmation in place; this PR only moves it into a two-column grid (AccountView.vue:44-68, 100-155).
+- API-055 OK: the plan name still comes from `GET /api/plans` through `planName`, and the enum value is never shown (AccountView.vue:27-29, 92-95).
+- API-051 OK: both error paragraphs show `messageFor(code)` and never the API's `message` (AccountView.vue:83-85, 118-124).
+- API-052 OK: the email and the plan name are rendered with `{{ }}`, with no `v-html` (AccountView.vue:89, 94).
+- PRIV-004 OK: the new `LegalFooter` adds a link to the legal page from the profile page (AccountView.vue:157).
+- 0.1 OK: no hard-coded colour or configuration value was added.
+- WARNING (DESIGN.md section 4): both `PaperCard`s are `compact` and then get `max-md:p-8 md:p-6` added, a padding that is neither the standard `p-8 sm:p-10` nor the `compact` `p-5` that DESIGN.md defines (AccountView.vue:79, 100).
 
 ### frontend/src/views/LandingView.spec.ts
 
-- PRIV-004 OK: the tests check the links to `/register`, `/login` and `/legal` for a visitor, and to `/cases`, `/games` and `/legal` when signed in (LandingView.spec.ts:58-70).
-- OPS-005, API-025, API-055 OK: the tests use plan names and prices that are not the defaults, check that both plans are shown as the API sends them along with the no-payment sentence, and check that the enum values never appear (LandingView.spec.ts:72-85).
-- API-051 OK: a test checks that a failed plans load shows the code's message, never the developer text, and that the rest of the page stays (LandingView.spec.ts:87-99).
-- API-041 OK: a test checks that the photo's URL is under `/api/images/`, that its alt text is not empty, and that the photo is removed on an image error (LandingView.spec.ts:101-111).
+- PRIV-004 OK: the tests check that a visitor and a signed-in player both get a link to `/legal`, next to sign-up and login or to cases and games (LandingView.spec.ts:57-71).
+- OPS-005 / API-025 / API-055 OK: the tests mock plans with names, limits, prices and a currency that are not the defaults, check they are shown as sent, check the "no payment" sentence, and check that `FREE` and `PREMIUM` never appear (LandingView.spec.ts:21-36, 73-85).
+- API-051 OK: the test checks that a failed plans request shows `messageFor('INTERNAL_ERROR')` and not the developer `message` (LandingView.spec.ts:87-99).
+- API-041 OK: the test checks that the photo's `src` is under `/api/images/`, that its `alt` is not empty, and that the figure goes away on `error` (LandingView.spec.ts:101-111).
+- Section 0 OK: the tests are named after rule IDs, in English, and use `vi.fn()` (LandingView.spec.ts:13-18).
 
 ### frontend/src/views/LandingView.vue
 
-- OPS-005 OK: both plans are shown with their limits and prices from `GET /api/plans` through `PlanCard`, and the page says "This is a school project: no payment is taken." (LandingView.vue:49-50, LandingView.vue:159-161, LandingView.vue:165).
-- API-025 OK: the plan names, limits and prices are read from `api.plans()`; nothing about plans is hard-coded, and `'FREE'` is only used to find the plan of a new account (LandingView.vue:25-27).
-- API-055 OK: "Every new account starts with …" uses the configured name, and the enum values never reach the screen (LandingView.vue:25-27, LandingView.vue:147-149).
-- API-051 OK: a failed plans load is shown with `ErrorCard`, whose text is chosen from the code (LandingView.vue:157).
-- API-052 OK: every text is rendered with `{{ }}`, and there is no `v-html` in the file (LandingView.vue:58-173).
-- API-041 OK: the photo comes from the public route `/api/images/bernaise-office.jpg`, a name the loaded case uses as `sceneImage` (cases/professor-bernaise.json:13), and it is removed if the file cannot be loaded (LandingView.vue:21, LandingView.vue:103-106).
-- ENG-063 OK: the visitor sees only the scene image and the case title; `scene.description` and `scene.details` are never shown, and the alt text is a hand-written description of what the picture visibly shows (LandingView.vue:104, LandingView.vue:111).
-- PRIV-004 OK: the landing page links the legal page through `LegalFooter` (LandingView.vue:164-166).
-- Section 0.1 OK: no configuration constant is hard-coded in the page (LandingView.vue:1-57).
-- Section 0 OK: every text on the page is in English (LandingView.vue:29-46, LandingView.vue:74-111).
-- CASE-037 WARNING: the photo's file name and the caption "Who killed Professor Bernaise?" are copies of case content written in the code (LandingView.vue:21, LandingView.vue:111), and the comment saying the photo is left out once the case is retired is wrong: a retired case keeps its `Case` row, and the image route does not check `active` (api/src/images/images.controller.ts:51-53), so the landing page would keep showing a retired case and would not follow a change of its title.
-- DESIGN.md section 3 WARNING: the `h1` is `text-3xl`, then `text-4xl` in a roomy window, which is larger than the title sizes DESIGN.md allows, and DESIGN.md does not describe the sticky notes, their tilt, the folded corner or the window-filling first screen (LandingView.vue:78, LandingView.vue:117-136); the PR says this, and DESIGN.md will be updated in a separate PR, as CLAUDE.md asks.
-- DESIGN.md section 8 WARNING: the "How it works" section has a fixed maximum height from `lg` up (`lg:max-h-84`, `roomy:max-h-96`) and nothing to handle overflow, so with text-only zoom or a longer step text the notes can spill over the "Plans" section (LandingView.vue:118).
+- OPS-005 / API-025 OK: the plans come only from `api.plans()` and are shown through `PlanCard` with the name, games per month, price and currency sent by the API; nothing about plans is hard-coded (LandingView.vue:48-56, 165-167).
+- API-055 OK: the name of the first plan is found through the `FREE` enum value but only `plan.name` is shown, so the enum never reaches the screen (LandingView.vue:26-28, 156-158).
+- API-051 OK: a failed plans request sets `errorCodeOf(error)` and shows it through `ErrorCard`, which picks the text from `code` (LandingView.vue:52, 163).
+- API-052 OK: every text, the steps included, is rendered with `{{ }}`, with no `v-html` (LandingView.vue:76, 139, 142, 146, 157).
+- API-041 OK: the image is loaded through `api.imageUrl()`, so it comes from the public `GET /api/images/:fileName`; `bernaise-office.jpg` matches the image pattern of 2.3 and is the `scene.image` of the loaded case (cases/professor-bernaise.json:13), and the figure is removed on `@error` (LandingView.vue:22, 99-108).
+- ENG-063 OK: the landing page shows the scene only through its image and the case title as caption; `scene.description` and `scene.details` are not used, and the hand-written `alt` only describes what the image shows (LandingView.vue:103-113).
+- PRIV-004 OK: the page links to `/legal` through `LegalFooter`, for visitors and for signed-in players (LandingView.vue:170-172).
+- Section 0 / 0.1 OK: all texts are in English, no length is counted, and the only colours are theme classes (`bg-note`, `bg-note-dark`, `text-noir`, `text-stamp` on paper) (LandingView.vue:75, 130).
+- WARNING (risk, no rule broken): the case image file name and the case title are copied by hand from cases/professor-bernaise.json; a renamed or retired case leaves the caption out of date, because `onerror` only hides the photo when the file is gone (LandingView.vue:22, 112).
+- WARNING (DESIGN.md section 3): the `h1` is `text-3xl`, then `roomy:text-4xl`, while DESIGN.md gives `text-2xl` on the desk and `text-xl` on paper; the PR says the large title will be described in a separate DESIGN.md PR (LandingView.vue:78-82).
 
 ### frontend/src/views/LegalView.vue
 
-- PRIV-004 OK: the page says who runs the site, the CasePrompt team in a school project (LegalView.vue:13-16).
-- PRIV-004 OK: it lists what is stored and why (email, password hash, plan, games and typed texts, call log), and this matches what `api/prisma/schema.prisma` stores: `User` email, `passwordHash` and `plan`, `Turn.playerText`, and `AiCall` (LegalView.vue:21-37).
-- PRIV-004 OK: it says the narration is written by an AI through OpenRouter (LegalView.vue:43-44).
-- PRIV-004 OK: it tells players not to type personal information into the game (LegalView.vue:47).
-- PRIV-004 OK: it says data is kept until the account is deleted, and that the call log then keeps only anonymous figures, which matches `AiCall.userId` and `gameId` being set to null on delete (DATA-006) (LegalView.vue:52-55).
-- PRIV-004 OK: it explains how to delete the account, through a link to `/account` and the password (LegalView.vue:60-67).
-- PRIV-001 OK: "We ask for nothing else when you sign up" is true; sign-up only takes `{ email, password }` (LegalView.vue:37).
-- PRIV-002 OK: "Your email is not [sent]" and "Prompts only go to providers that do not keep them" are true: the OpenRouter request holds only the system and user messages, with no user field, and sets `provider.data_collection: "deny"` (api/src/ai/openrouter.provider.ts:104-122; LegalView.vue:44-45).
-- API-052 OK: every text is rendered as plain template text, with no `v-html` (LegalView.vue:6-71).
+- PRIV-004 OK: the page covers each required point in plain English: who runs the site (the team, in a school project) (LegalView.vue:11-17); what is stored and why (LegalView.vue:18-38); that the narration is written by an AI through OpenRouter (LegalView.vue:40-46); not to type personal information (LegalView.vue:47); how long data is kept, until the account is deleted (LegalView.vue:50-56); and how to delete the account, from Profile with the password (LegalView.vue:58-67). The route is public (router/index.ts:63).
+- PRIV-001 OK: the list (email, password hash, plan, games with the typed texts, AI call log) matches what `User`, `Game`, `Turn` and `AiCall` in api/prisma/schema.prisma store, and nothing else is asked at sign-up (RegisterView.vue only has email and password) (LegalView.vue:21-37).
+- PRIV-002 / AI-040 OK: "the texts you type are sent… Your email is not… Prompts only go to providers that do not keep them" matches openrouter.provider.ts:104-121, which sends only the system and user messages, with `provider.data_collection: "deny"` (LegalView.vue:42-46).
+- PRIV-003 / DATA-006 OK: "the log of AI calls then keeps only anonymous figures" matches the `AiCall` `userId` and `gameId` with `onDelete: SetNull`, and "account, games and texts are deleted at once" matches the `Game` cascade (LegalView.vue:52-55, 64-66).
+- SEC-005 OK: "The password itself is not stored" matches `User.passwordHash` (LegalView.vue:23-26).
+- API-052 OK: only static text, with no `v-html`.
 
 ### frontend/src/views/PlansView.spec.ts
 
-- OPS-005 OK: the test now checks that the links are `/checkout` then `/legal`, that the first one is "Upgrade", and that the footer says no payment is taken (PlansView.spec.ts:86-90).
+- PRIV-004 / OPS-005 OK: the test now checks the `/checkout` and `/legal` links and the "no payment is taken" sentence in the footer (PlansView.spec.ts:86-90).
 
 ### frontend/src/views/PlansView.vue
 
-- API-025 OK: the plans are still read only from `api.plans()`, with nothing hard-coded (PlansView.vue:26-27, PlansView.vue:45).
-- OPS-005 OK: the page now says "This is a school project: no payment is taken." (PlansView.vue:56).
-- PRIV-004 OK: the plans page also links the legal page through `LegalFooter` (PlansView.vue:55-57).
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
+- PRIV-004 OK: the new `LegalFooter` links the plans page to `/legal` (PlansView.vue:55-57).
+- OPS-005 OK: the page says that no payment is taken, and plans still come only from `GET /api/plans` (API-025) (PlansView.vue:26, 56).
+- API-052 / 0.1 OK: the footer sentence is static text, with no `v-html` and no hard-coded configuration value (PlansView.vue:56).
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 4, "verdict": "PASS"}
 ```
