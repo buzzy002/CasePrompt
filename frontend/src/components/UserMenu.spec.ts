@@ -56,7 +56,7 @@ describe('UserMenu (F10)', () => {
     await toggle().trigger('click');
     expect(isOpen()).toBe(true);
     expect(wrapper.findAll('header li').map((item) => item.text())).toEqual([
-      'My account',
+      'Profile',
       'My games',
       'Logout',
     ]);
@@ -115,7 +115,7 @@ describe('UserMenu (F10)', () => {
     );
     const { toggle, isOpen, link } = await mountApp();
 
-    expect(toggle().text()).toBe('My account');
+    expect(toggle().text()).toBe('Profile');
     await toggle().trigger('click');
     expect(isOpen()).toBe(true);
     expect(link('/account')).toBeDefined();

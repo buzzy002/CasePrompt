@@ -69,7 +69,7 @@ async function deleteAccount(): Promise<void> {
 
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col gap-10 font-mono">
-    <h1 class="text-2xl font-bold">My account</h1>
+    <h1 class="text-2xl font-bold">Profile</h1>
 
     <PaperCard>
       <p v-if="loading">Loading…</p>

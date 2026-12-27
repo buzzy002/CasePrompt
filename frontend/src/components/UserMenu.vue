@@ -63,9 +63,7 @@ async function logout(): Promise<void> {
       @click="open = !open"
     >
       <!-- While the user is not loaded, the button keeps a name. -->
-      <span class="max-w-48 truncate">{{
-        auth.user?.email ?? 'My account'
-      }}</span>
+      <span class="max-w-48 truncate">{{ auth.user?.email ?? 'Profile' }}</span>
       <svg
         class="h-2 w-3 shrink-0"
         :class="{ 'rotate-180': open }"
@@ -92,7 +90,7 @@ async function logout(): Promise<void> {
           class="block px-4 py-2.5 hover:bg-kraft-dark"
           @click="open = false"
         >
-          My account
+          Profile
         </RouterLink>
       </li>
       <li>
