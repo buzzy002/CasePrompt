@@ -6,6 +6,22 @@
 //
 // The base the Pull Request is compared with is REVIEW_BASE (default origin/main).
 // Only Node built-ins are used, so CI needs no npm install.
+//
+// diffSha256, the hash of the changes of the Pull Request, is computed as follows:
+//
+//   1. Take the committed changes from the merge base of the base and HEAD to HEAD
+//      (`git diff <base>...HEAD`), leaving out reviews/. Renames are not detected: a renamed
+//      file is a deleted file and an added file. Git options that change the output are fixed
+//      (DIFF_OPTIONS), so a developer's git configuration does not change the hash.
+//   2. For each changed file, in path order (git's byte order), write these lines:
+//        - the path, as git prints it (in double quotes if it holds special characters);
+//        - each removed line with its leading "-" and each added line with its leading "+",
+//          in diff order. For a binary file, which has no lines: "Binary " and the full blob
+//          id of its new content (zeros if it is deleted).
+//      Hunk headers, context lines, "\ No newline at end of file" markers, file modes and the
+//      blob ids of text files are left out. A clean rebase therefore keeps the same hash.
+//   3. Join the lines with "\n", with no final "\n". diffSha256 is the SHA-256 of these bytes,
+//      in lowercase hexadecimal. File contents are hashed as raw bytes, never decoded.
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -32,11 +48,26 @@ export function isExempt(path) {
   );
 }
 
+// Every option a git configuration could change is given explicitly.
+const DIFF_OPTIONS = [
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--no-renames',
+  '--no-prefix',
+  '--no-relative',
+  '--full-index',
+  '--diff-algorithm=myers',
+  '--indent-heuristic',
+  '--submodule=short',
+  '--ignore-submodules=none',
+  '-O/dev/null', // cancels diff.orderFile: files stay in path order
+  '-U0',
+];
+
 /**
- * OPS-038: the canonical form of the changes, so that a clean rebase keeps the same hash.
- * Keeps the file paths and the added and removed lines; drops context, hunk headers
- * (line numbers), index and mode lines (base blob ids). A binary file is represented by
- * the blob id of its new content. Expects `git diff --full-index -U0` output.
+ * OPS-038: step 2 of the algorithm at the top of this file. Expects the output of
+ * `git diff` with DIFF_OPTIONS.
  */
 export function canonicalDiff(diffText) {
   const out = [];
@@ -46,11 +77,13 @@ export function canonicalDiff(diffText) {
     if (line.startsWith('diff --git ')) {
       inHunk = false;
       newBlob = null;
-      out.push(line);
+      // "<path> <path>": without renames, both halves are the same path.
+      const paths = line.slice('diff --git '.length);
+      out.push(paths.slice(0, (paths.length - 1) / 2));
     } else if (line.startsWith('@@')) {
       inHunk = true;
     } else if (inHunk) {
-      if (line.startsWith('+') || line.startsWith('-') || line.startsWith('\\')) out.push(line);
+      if (line.startsWith('+') || line.startsWith('-')) out.push(line);
     } else if (line.startsWith('index ')) {
       newBlob = line.split(' ')[1].split('..')[1];
     } else if (line.startsWith('Binary files ')) {
@@ -60,12 +93,12 @@ export function canonicalDiff(diffText) {
   return out.join('\n');
 }
 
-export function sha256(text) {
-  return createHash('sha256').update(text).digest('hex');
+export function sha256(data) {
+  return createHash('sha256').update(data).digest('hex');
 }
 
-function git(args, cwd) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+function git(args, cwd, encoding = 'utf8') {
+  return execFileSync('git', args, { cwd, encoding, maxBuffer: 256 * 1024 * 1024 });
 }
 
 function range(base) {
@@ -77,23 +110,13 @@ function range(base) {
 
 /** OPS-038: SHA-256 of the changes of the Pull Request, leaving out reviews/. */
 export function diffHash({ cwd, base }) {
+  // latin1 maps each byte to one character and back, so any file encoding is kept as is.
   const diff = git(
-    [
-      'diff',
-      '--no-color',
-      '--no-ext-diff',
-      '--no-textconv',
-      '--no-renames',
-      '--full-index',
-      '-U0',
-      range(base),
-      '--',
-      '.',
-      `:(exclude)${REVIEW_DIR}/`,
-    ],
+    ['-c', 'core.quotePath=true', 'diff', ...DIFF_OPTIONS, range(base), '--', '.', `:(exclude)${REVIEW_DIR}/`],
     cwd,
+    'latin1',
   );
-  return sha256(canonicalDiff(diff));
+  return sha256(Buffer.from(canonicalDiff(diff), 'latin1'));
 }
 
 export function changedFiles({ cwd, base }) {
@@ -157,7 +180,7 @@ export function record(reportPath, { cwd = process.cwd(), base = DEFAULT_BASE, n
   const result = {
     model: agentModel(readFileSync(join(cwd, AGENT_PATH), 'utf8')),
     date: now.toISOString(),
-    changesSha256: diffHash({ cwd, base }),
+    diffSha256: diffHash({ cwd, base }),
     specSha256: fileHash(cwd, SPEC_PATH),
     agentSha256: fileHash(cwd, AGENT_PATH),
     blockers: counts.blockers,
@@ -188,7 +211,7 @@ export function check({ cwd = process.cwd(), base = DEFAULT_BASE } = {}) {
     return { ok: false, messages: [`${REPORT_JSON} is not valid JSON.`] };
   }
   const errors = [];
-  if (review.changesSha256 !== diffHash({ cwd, base })) {
+  if (review.diffSha256 !== diffHash({ cwd, base })) {
     errors.push('The changes of the Pull Request differ from the reviewed ones: review again.');
   }
   if (review.specSha256 !== fileHash(cwd, SPEC_PATH)) {

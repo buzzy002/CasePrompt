@@ -52,7 +52,7 @@ A condition is a lasting effect on the player, such as a sprained ankle. Most tu
 - The player never has more than {{condition_max_count}} conditions. When the list is full, add one only if you remove another in the same answer.
 
 === STYLE ===
-Narrate in English, in the second person ("you"), in 2 to 4 atmospheric sentences, and never more than {{narration_max}} characters. Write plain text, without Markdown.
+Narrate in English, in the second person ("you"), in 2 to 4 atmospheric sentences, and never more than {{narration_max}} characters. Write plain text, without Markdown. The narration is always made of full sentences: never leave it empty or reduce it to dots.
 
 === ANSWER ===
 Answer only with a JSON object that has exactly these four keys:

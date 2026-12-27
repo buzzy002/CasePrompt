@@ -14,9 +14,12 @@ export const FAKE_INVESTIGATION_NARRATION =
   'You look around in silence. Nothing seems to have moved.';
 export const FAKE_RESOLUTION_NARRATION = 'The judge listens without a word.';
 
+/** AI-061: the model name reported when AI_PROVIDER=fake. */
+export const FAKE_MODEL = 'fake';
+
 /** AI-061: the duration is 0 too, so the same calls always give the same results (AI-060). */
 const FAKE_USAGE: Readonly<AiUsage> = {
-  model: 'fake',
+  model: FAKE_MODEL,
   tokensIn: 0,
   tokensOut: 0,
   costUsd: 0,
