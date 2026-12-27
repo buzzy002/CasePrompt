@@ -1,6 +1,7 @@
 // Test factory of Case, with its Action, Item and Ending rows and their relations,
-// written from a case file (section 2.3). It is not the loader (steps B4, B6): it
-// runs none of the game-design checks of 2.4, only what keeps the rows consistent.
+// written from a case file (section 2.3). It is not the loader (loadCase): it runs
+// none of the game-design checks of 2.4, only what keeps the rows consistent. For a
+// valid file both write the same rows (test/case-load.e2e-spec.ts).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +24,7 @@ const CASE_ID_MAX = 50;
 export interface CaseOptions {
   /**
    * Default: the file's id plus a short random suffix (`test-office-1a2b3c4d5e6f`),
-   * so tests never share a case. The seed passes the file's own id (CASE-001).
+   * so tests never share a case.
    */
   id?: string;
   /** Folder holding the images the file names (CASE-022). Default: the test images. */
@@ -85,9 +86,8 @@ function problemsOf(file: CaseFile, id: string, imagesDir: string): string[] {
 }
 
 /**
- * Writes a case and all its content in one transaction, as the loader will
- * (CASE-033). Every string
- * is stored trimmed (2.3). Ids of the file become `code` (CASE-035, DATA-003).
+ * Writes a case and all its content in one transaction, as the loader does
+ * (CASE-033). Every string is stored trimmed (2.3). Ids of the file become `code` (CASE-035, DATA-003).
  */
 export async function createCase(
   db: Db,

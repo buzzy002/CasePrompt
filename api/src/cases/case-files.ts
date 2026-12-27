@@ -17,6 +17,11 @@ export const CASE_SCHEMA_FILE = 'case.schema.json';
 /** CASE-003: the folder of the images, in cases/. */
 const IMAGES_SUBFOLDER = 'images';
 
+/** CASE-003, CASE-022: the images of the case files of `casesDir`. */
+export function imagesDirOf(casesDir: string): string {
+  return join(casesDir, IMAGES_SUBFOLDER);
+}
+
 const ROOT = formatPath([]);
 
 /** CASE-001: every cases/*.json except the schema; subfolders are not read. */
@@ -36,10 +41,14 @@ export function listCaseFiles(casesDir: string): string[] {
 }
 
 /**
- * Every error of one case file: it must be readable UTF-8 JSON named after its id
- * (CASE-001), and pass the rules of 2.4 (validateCase).
+ * Reads one case file, with every error it has: it must be readable UTF-8 JSON named
+ * after its id (CASE-001), and pass the rules of 2.4 (validateCase). `json` is only
+ * worth using when there is no error.
  */
-export function checkCaseFile(path: string, imagesDir: string): CaseError[] {
+export function readCaseFile(
+  path: string,
+  imagesDir: string,
+): { json: unknown; errors: CaseError[] } {
   let text: string;
   let json: unknown;
   try {
@@ -49,7 +58,10 @@ export function checkCaseFile(path: string, imagesDir: string): CaseError[] {
     json = JSON.parse(text);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return [{ path: ROOT, message: `cannot read the file: ${reason}` }];
+    return {
+      json: undefined,
+      errors: [{ path: ROOT, message: `cannot read the file: ${reason}` }],
+    };
   }
 
   const errors = [
@@ -63,7 +75,7 @@ export function checkCaseFile(path: string, imagesDir: string): CaseError[] {
       message: `the file name must equal the id: expected ${JSON.stringify(`${id}.json`)}`,
     });
   }
-  return errors;
+  return { json, errors };
 }
 
 /** CASE-002: true when the committed JSON Schema is the one of the Zod schema. */
@@ -112,7 +124,7 @@ export function runCaseCheck(
   const paths = files.length > 0 ? files : listCaseFiles(casesDir);
   for (const file of paths) {
     // CASE-022: always the images of cases/, wherever the file is.
-    const errors = checkCaseFile(file, join(casesDir, IMAGES_SUBFOLDER));
+    const { errors } = readCaseFile(file, imagesDirOf(casesDir));
     errors.forEach((error) => report(file, error));
   }
 

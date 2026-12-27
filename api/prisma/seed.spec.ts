@@ -1,12 +1,14 @@
 // Unit tests of the seed (step B2), on a fake database: the seed writes fixed
-// accounts and case ids, so it never runs against the shared test database.
+// accounts and case ids, so it never runs against the shared test database. Its cases
+// are tested in test/case-load.e2e-spec.ts, in a schema of their own.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CaseLoadError } from '../src/cases/case.loader.js';
 import { DEV_SEED_PASSWORD, type SeedConfig } from '../src/config/config.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { testCaseFile } from '../test/factories/case-file.js';
-import { caseFiles, SeedRefusedError, seed, SEED_ACCOUNTS } from './seed.js';
+import { SeedRefusedError, seed, SEED_ACCOUNTS } from './seed.js';
 
 const DEV: SeedConfig = {
   isProduction: false,
@@ -14,15 +16,11 @@ const DEV: SeedConfig = {
   seedPassword: DEV_SEED_PASSWORD,
 };
 
-/** A database where every user and every case already exists. */
+/** A database where every user already exists. */
 function fullDatabase() {
   return {
     user: {
       findUnique: vi.fn().mockResolvedValue({ id: 'u' }),
-      create: vi.fn(),
-    },
-    case: {
-      findUnique: vi.fn().mockResolvedValue({ id: 'c' }),
       create: vi.fn(),
     },
     $transaction: vi.fn(),
@@ -36,7 +34,7 @@ describe('seed', () => {
       seed({ ...DEV, isProduction: true }, db as unknown as PrismaClient),
     ).rejects.toBeInstanceOf(SeedRefusedError);
     expect(db.user.findUnique).not.toHaveBeenCalled();
-    expect(db.case.findUnique).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it('CASE-001: with no case file in cases/, loads no case, says so, and still succeeds', async () => {
@@ -52,7 +50,6 @@ describe('seed', () => {
         ).resolves.toBeUndefined();
         // The accounts are still created.
         expect(db.user.create).toHaveBeenCalledTimes(SEED_ACCOUNTS.length);
-        expect(db.case.findUnique).not.toHaveBeenCalled();
         expect(db.$transaction).not.toHaveBeenCalled();
         expect(log).toHaveBeenCalledWith(
           `no case file in ${casesDir}: no case loaded`,
@@ -63,38 +60,40 @@ describe('seed', () => {
     }
   }, 30_000);
 
-  it('step B2: is idempotent, existing accounts and cases are left as they are', async () => {
+  it('step B2: is idempotent, existing accounts are left as they are', async () => {
     const db = fullDatabase();
     const casesDir = mkdtempSync(join(tmpdir(), 'cases-'));
     try {
-      writeFileSync(
-        join(casesDir, 'my-case.json'),
-        JSON.stringify({ ...testCaseFile(), id: 'my-case' }),
-      );
-      const log = vi.fn();
-      await seed(DEV, db as unknown as PrismaClient, { casesDir, log });
-      expect(db.user.create).not.toHaveBeenCalled();
-      expect(db.$transaction).not.toHaveBeenCalled();
-      expect(db.case.findUnique).toHaveBeenCalledWith({
-        where: { id: 'my-case' },
+      await seed(DEV, db as unknown as PrismaClient, {
+        casesDir,
+        log: vi.fn(),
       });
-      expect(log).toHaveBeenCalledWith('case my-case: already there');
+      expect(db.user.create).not.toHaveBeenCalled();
     } finally {
       rmSync(casesDir, { recursive: true });
     }
   });
 
-  it('CASE-001: refuses a case file not named after its id', async () => {
+  it('CASE-001, CASE-031: refuses an invalid case file, naming it and every error', async () => {
     const db = fullDatabase();
     const casesDir = mkdtempSync(join(tmpdir(), 'cases-'));
     try {
-      writeFileSync(
-        join(casesDir, 'wrong-name.json'),
-        JSON.stringify({ ...testCaseFile(), id: 'my-case' }),
-      );
-      await expect(
-        seed(DEV, db as unknown as PrismaClient, { casesDir, log: vi.fn() }),
-      ).rejects.toThrow('the file name must be my-case.json');
+      const path = join(casesDir, 'wrong-name.json');
+      writeFileSync(path, JSON.stringify({ ...testCaseFile(), id: 'my-case' }));
+      const error: unknown = await seed(DEV, db as unknown as PrismaClient, {
+        casesDir,
+        log: vi.fn(),
+      }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(CaseLoadError);
+      expect((error as CaseLoadError).message).toContain(path);
+      // Deleting games would not fix an invalid file (CASE-034, CASE-036).
+      expect((error as CaseLoadError).message).not.toContain('--reset-games');
+      // The folder has no images (CASE-022), and the name is wrong.
+      expect((error as CaseLoadError).errors.map((e) => e.path)).toEqual([
+        'scene.image',
+        'resolution.image',
+        'id',
+      ]);
       expect(db.$transaction).not.toHaveBeenCalled();
     } finally {
       rmSync(casesDir, { recursive: true });
@@ -105,6 +104,7 @@ describe('seed', () => {
     const db = fullDatabase();
     db.user.findUnique.mockResolvedValue(null);
     db.user.create.mockResolvedValue({});
+    db.$transaction.mockResolvedValue({ id: 'c', status: 'unchanged' });
     await seed(DEV, db as unknown as PrismaClient, { log: vi.fn() });
     expect(db.user.create).toHaveBeenCalledTimes(SEED_ACCOUNTS.length);
     for (const [index, account] of SEED_ACCOUNTS.entries()) {
@@ -116,32 +116,4 @@ describe('seed', () => {
       expect(data.passwordHash).not.toContain(DEV_SEED_PASSWORD);
     }
   }, 30_000);
-});
-
-describe('caseFiles', () => {
-  it('CASE-001: lists every cases/*.json except case.schema.json and subfolders', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'cases-'));
-    for (const name of [
-      'b-case.json',
-      'a-case.json',
-      'case.schema.json',
-      'notes.md',
-    ]) {
-      writeFileSync(join(dir, name), '{}');
-    }
-    try {
-      expect(caseFiles(dir)).toEqual([
-        join(dir, 'a-case.json'),
-        join(dir, 'b-case.json'),
-      ]);
-    } finally {
-      rmSync(dir, { recursive: true });
-    }
-  });
-
-  it('CASE-001: no cases/ folder means no case file', () => {
-    expect(caseFiles(join(tmpdir(), 'no-such-folder-for-caseprompt'))).toEqual(
-      [],
-    );
-  });
 });

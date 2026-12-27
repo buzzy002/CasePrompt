@@ -59,7 +59,7 @@ Everything below runs in `api/`, except the first command, which runs at the roo
    npm run db:seed
    ```
 
-   The seed creates `admin@caseprompt.local` (`ADMINISTRATOR`) and `player@caseprompt.local` (`PLAYER`) with the password `SEED_PASSWORD` (default `password123`, development only), and loads every case file of `cases/` (CASE-001), with its images from `cases/images/` (CASE-022). With no case file, it loads no case and says so. Test fixtures are never seeded: they are for tests only. It is idempotent: what already exists is left as it is. It refuses to run when `NODE_ENV=production`. Until the loader exists (steps B4, B6), it writes cases without the checks of section 2.4.
+   The seed creates `admin@caseprompt.local` (`ADMINISTRATOR`) and `player@caseprompt.local` (`PLAYER`) with the password `SEED_PASSWORD` (default `password123`, development only), and loads every case file of `cases/` (CASE-001), with its images from `cases/images/` (CASE-022). With no case file, it loads no case and says so. Test fixtures are never seeded: they are for tests only. It is idempotent: existing accounts are left as they are, and cases are loaded as `case:load` does (see [Case files](#case-files)). When a case has games that its new file would break, the seed fails and suggests `case:load --reset-games` (CASE-034). It refuses to run when `NODE_ENV=production`.
 
 5. Run the tests:
 
@@ -78,6 +78,16 @@ Database tests create their own rows with the factories of `test/factories/` (`c
 npm run case:check                              # every case file of cases/, as CI does (CASE-032)
 npm run case:check -- ../cases/ceo-office.json  # only the files given, relative to api/
 ```
+
+`npm run case:load` validates case files, then imports them into the database, all in one transaction (CASE-030, CASE-033). It needs `DATABASE_URL`. When a file is invalid or refused, it changes nothing and exits with a non-zero code:
+
+```bash
+npm run case:load -- ../cases/ceo-office.json                # create or update these cases
+npm run case:load -- --all                                   # every case file, then retire the cases without one (CASE-037)
+npm run case:load -- ../cases/ceo-office.json --reset-games  # delete the games of these cases first (CASE-036)
+```
+
+When a case has games, only its texts, new actions, items or endings, and a higher `action_limit` are accepted; every other change is listed and refused (CASE-034). `--reset-games` allows any change, but is refused when `NODE_ENV=production`.
 
 The format is defined in `src/cases/case.schema.ts`. After changing it, regenerate `cases/case.schema.json`, the JSON Schema editors use, and commit it: `case:check` fails when it is out of date (CASE-002).
 

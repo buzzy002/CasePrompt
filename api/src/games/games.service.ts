@@ -26,11 +26,16 @@ export class GamesService {
    * the creation are one transaction that locks the user's row (OPS-003).
    */
   async start(userId: string, caseId: string): Promise<GameView> {
-    const kase = await this.cases.findActive(caseId);
-    if (kase === null) {
+    if ((await this.cases.findActive(caseId)) === null) {
       throw caseNotFound();
     }
     return this.quota.withQuota(userId, async (tx) => {
+      // CASE-037: again, locked, since the case may have been retired or updated
+      // by case:load since the first check.
+      const kase = await this.cases.lockActive(caseId, tx);
+      if (kase === null) {
+        throw caseNotFound();
+      }
       // ENG-010: INVESTIGATION, nothing done, owned or conditioned, actionsLeft
       // = the case's action_limit, resolutionTurnsLeft = RESOLUTION_TURN_LIMIT,
       // no unusable answer, no ending.

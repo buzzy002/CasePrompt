@@ -427,6 +427,24 @@ describe('E4 routes (e2e)', () => {
       expect(await prisma.game.count({ where: { userId: user.id } })).toBe(0);
     });
 
+    it('CASE-037: a start at the same moment as the retirement waits for it, then gives 404 and creates nothing', async () => {
+      const { user, token } = await signedIn();
+      const content = await createCase(prisma);
+      rows.cases.push(content.id);
+      let starting: Promise<request.Response> | undefined;
+      await prisma.$transaction(async (tx) => {
+        await tx.case.update({
+          where: { id: content.id },
+          data: { active: false },
+        });
+        // Not committed yet: the first check of the start still sees it active.
+        starting = start(token, { caseId: content.id }).then((res) => res);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
+      expectNotFound(await starting!);
+      expect(await prisma.game.count({ where: { userId: user.id } })).toBe(0);
+    });
+
     it('API-003: a missing, malformed or extra field gives 400 VALIDATION_FAILED', async () => {
       const { user, token } = await signedIn();
       for (const body of [
@@ -486,6 +504,8 @@ describe('E4 routes (e2e)', () => {
       expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
         201, 429,
       ]);
+      const refused = results.find((r) => r.status === 429)!;
+      expect(refused.body.code).toBe('QUOTA_EXHAUSTED');
       expect(await prisma.game.count({ where: { userId: user.id } })).toBe(
         FREE_LIMIT,
       );

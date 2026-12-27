@@ -1,28 +1,24 @@
 // `npm run db:seed` (step B2): local development data. Idempotent, never in
-// production. Creates two accounts and every case file of cases/ (CASE-001), so a
-// demo can play a case before the loader exists. Test fixtures are never seeded:
-// they are for tests only (CASE-001, CASE-022).
-//
-// Until the loader (steps B4, B6) exists, cases are written by the test factory
-// createCase, which runs none of the checks of 2.4; step B6 switches this seed to
-// the loader.
+// production. Creates two accounts and loads every case file of cases/ (CASE-001) with
+// the loader (loadCase), so an existing case is updated as CASE-034 allows. Test
+// fixtures are never seeded: they are for tests only (CASE-001, CASE-022).
 import 'dotenv/config';
-import { existsSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaPg } from '@prisma/adapter-pg';
+import {
+  CASES_DIR,
+  imagesDirOf,
+  listCaseFiles,
+  readCaseFile,
+} from '../src/cases/case-files.js';
+import {
+  CaseHasGamesError,
+  CaseLoadError,
+  loadCase,
+} from '../src/cases/case.loader.js';
 import { loadSeedConfig, type SeedConfig } from '../src/config/config.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { Role } from '../src/generated/prisma/enums.js';
-import { readCaseFile } from '../test/factories/case-file.js';
-import { createCase } from '../test/factories/case.js';
-
-/** CASE-001: the case files live in cases/ at the root of the repository. */
-export const CASES_DIR = join(import.meta.dirname, '..', '..', 'cases');
-/** CASE-003, CASE-022: their images, in the images/ subfolder. */
-const IMAGES_SUBFOLDER = 'images';
-/** CASE-001: in cases/, the one JSON file that is not a case file. */
-const SCHEMA_FILE = 'case.schema.json';
 
 export const SEED_ACCOUNTS: readonly { email: string; role: Role }[] = [
   { email: 'admin@caseprompt.local', role: 'ADMINISTRATOR' },
@@ -36,15 +32,17 @@ export class SeedRefusedError extends Error {
   }
 }
 
-/** CASE-001: every cases/*.json except the schema, each named after its id. */
-export function caseFiles(dir: string = CASES_DIR): string[] {
-  if (!existsSync(dir)) {
-    return [];
+/** CASE-034: a case has games its new file would break. The seed never deletes them. */
+export class SeedCaseRefusedError extends Error {
+  constructor(path: string, cause: CaseHasGamesError) {
+    super(
+      `${cause.message}\n` +
+        'To delete the games of this case and load it anyway (CASE-036), run:\n' +
+        `  npm run case:load -- "${path}" --reset-games`,
+      { cause },
+    );
+    this.name = 'SeedCaseRefusedError';
   }
-  return readdirSync(dir)
-    .filter((name) => name.endsWith('.json') && name !== SCHEMA_FILE)
-    .sort()
-    .map((name) => join(dir, name));
 }
 
 export interface SeedOptions {
@@ -79,25 +77,26 @@ export async function seed(
     log(`user ${email}: created (${role})`);
   }
 
-  const files = caseFiles(casesDir);
+  const files = listCaseFiles(casesDir);
   if (files.length === 0) {
     log(`no case file in ${casesDir}: no case loaded`);
     return;
   }
   // CASE-022: the images of cases/ are in cases/images/.
-  const imagesDir = join(casesDir, IMAGES_SUBFOLDER);
+  const imagesDir = imagesDirOf(casesDir);
   for (const path of files) {
-    const file = readCaseFile(path);
-    // CASE-001: the file name equals the file's id.
-    if (`${file.id}.json` !== basename(path)) {
-      throw new Error(`${path}: the file name must be ${file.id}.json`);
+    const { json, errors } = readCaseFile(path, imagesDir);
+    if (errors.length > 0) {
+      throw new CaseLoadError(`${path} is not valid:`, errors);
     }
-    if (await db.case.findUnique({ where: { id: file.id } })) {
-      log(`case ${file.id}: already there`);
-      continue;
+    try {
+      const { id, status } = await loadCase(db, json, { imagesDir });
+      log(`case ${id}: ${status}`);
+    } catch (error) {
+      throw error instanceof CaseHasGamesError
+        ? new SeedCaseRefusedError(path, error)
+        : error;
     }
-    await createCase(db, file, { id: file.id, imagesDir });
-    log(`case ${file.id}: created`);
   }
 }
 

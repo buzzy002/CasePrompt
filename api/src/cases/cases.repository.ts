@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Db } from '../games/game-state.repository.js';
 import { type CaseView, toCaseView } from '../games/mappers.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** The columns of a CaseView (5.3), and nothing else (ENG-061, ENG-063). */
@@ -40,5 +41,19 @@ export class CasesRepository {
       select: CASE_VIEW_SELECT,
     });
     return row === null ? null : toCaseView(row);
+  }
+
+  /**
+   * findActive for a game about to be created in `tx`: the case can be neither retired
+   * (CASE-037) nor changed by the loader (CASE-034) until that transaction ends.
+   */
+  async lockActive(
+    caseId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<CaseView | null> {
+    // Waits for an import in progress. SHARE: simultaneous starts do not wait for each
+    // other. The case is read after it, so what the import wrote is seen.
+    await tx.$queryRaw`SELECT "id" FROM "Case" WHERE "id" = ${caseId} FOR SHARE`;
+    return this.findActive(caseId, tx);
   }
 }
