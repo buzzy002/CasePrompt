@@ -1,88 +1,52 @@
-Branch feat/f6-game-layout compared with `origin/main...HEAD`: 15 files reviewed. The uncommitted change to `.gitignore` is not part of this review.
-
-OPS-038 check: `/home/lenovo/Bureau/CasePrompt/scripts/review.mjs` and `/home/lenovo/Bureau/CasePrompt/.github/workflows/spec-review.yml` both exist.
-
-### docs/DESIGN.md
-
-No rule applies.
-
-### frontend/src/App.vue
-
-- 0.1 OK: the only change is a layout class on `<main>`, chosen from the route name `game`, and no configuration value is hard-coded (App.vue:66-69).
-- API-052 OK: no `v-html`, and the user's email is still rendered with `{{ }}` (App.vue:48-50).
-
-### frontend/src/components/common/PaperCard.vue
-
-- 0.1 OK: the new `compact` prop only switches the padding classes, and colours stay theme tokens (`bg-paper`, `border-paper-edge`, `text-noir`) (PaperCard.vue:18-21).
-
-### frontend/src/components/game/EvidenceFile.spec.ts
-
-- ENG-090 OK: the test checks that only `evidence = true` items get the mark and the "Evidence" word for screen readers, and that an empty file shows its empty text (EvidenceFile.spec.ts:10-31).
+Branch feat/f7-investigation-turn-input compared as `origin/main...HEAD`, 5 files reviewed. There are no uncommitted changes.
 
 ### frontend/src/components/game/EvidenceFile.vue
 
-- ENG-090 OK: every owned item is listed by `name` in the order received, evidence items are marked, and `meaning` is never shown (ItemView has no such field) (EvidenceFile.vue:29-36).
-- API-052 OK: item names are rendered with `{{ item.name }}`, and there is no `v-html` (EvidenceFile.vue:34).
-- ENG-061 OK: only `code`, `name` and `evidence` of ItemView are used (EvidenceFile.vue:30-35).
-- 0.1 OK: colours come from theme tokens (`text-stamp`), none is hard-coded (EvidenceFile.vue:18, 31).
+- ENG-090 OK: items are listed by `name` with their evidence mark, in the order received, and no `meaning` is shown or read (EvidenceFile.vue:35-40).
+- API-052 OK: item names and the "New" label are rendered with `{{ }}`, and there is no `v-html` (EvidenceFile.vue:39, 41-47).
+- Section 0 OK: the new `newCodes` prop matches `ItemView.code` and adds no field that 5.3 does not list (EvidenceFile.vue:8-12, 42).
+- 0.1 OK: no configuration value is hard-coded, and colours come from theme classes (`bg-kraft`, `text-noir`) (EvidenceFile.vue:44).
 
-### frontend/src/components/game/FolderPanel.spec.ts
+### frontend/src/components/game/TurnInput.spec.ts
 
-- No spec rule requires this test, and it checks only the layout of DESIGN.md: no finding.
+- API-050 OK: a failed "fail" turn keeps the typed text in the field and leaves Send enabled (TurnInput.spec.ts:39-58).
+- API-051 OK: the shown text is the API-011 message for `AI_UNAVAILABLE`, not the mock's shorter `message` (TurnInput.spec.ts:46-50).
+- API-057 OK: the counter counts a padded emoji as 1, Send is disabled at 0 and at `maxLength + 1` emoji and enabled at `maxLength`, and the limit follows the prop (TurnInput.spec.ts:75-104).
+- ENG-021 OK: the 0-character and too-long cases are tested in code points after trimming (TurnInput.spec.ts:81-93).
 
-### frontend/src/components/game/FolderPanel.vue
+### frontend/src/components/game/TurnInput.vue
 
-- API-052 OK: the title is rendered with `{{ title }}`, and the slots carry the callers' content, with no `v-html` (FolderPanel.vue:15).
-- 0.1 OK: colours are theme tokens (`bg-kraft`, `border-kraft-dark`, `bg-paper-edge`, `text-noir`), none is hard-coded (FolderPanel.vue:13, 22, 28).
-
-### frontend/src/components/game/SceneHeader.vue
-
-- ENG-063 OK: the player sees only the scene image, the title and `intro`, and neither `scene.description` nor `scene.details` is used or reachable through CaseView (SceneHeader.vue:18-30).
-- API-052 OK: the title and intro are rendered with `{{ }}` (SceneHeader.vue:23, 29).
-
-### frontend/src/components/game/SceneImage.spec.ts
-
-- No spec rule requires this test, and it covers only the image viewer's behaviour: no finding.
-
-### frontend/src/components/game/SceneImage.vue
-
-- ENG-063 OK: it only shows the `scene.image` URL it is given, with an alt text built from the title, so no secret scene field is shown (SceneImage.vue:24, 41-45).
-- API-052 OK: no `v-html`, and the labels are static text (SceneImage.vue:25-30, 46-51).
-- 0.1 OK: colours are theme tokens (`bg-noir`, `text-cream`, `backdrop:bg-noir/30`, `border-paper`), none is hard-coded (SceneImage.vue:26, 37, 44, 48).
-
-### frontend/src/components/game/TurnHistory.spec.ts
-
-- API-052 OK: the test checks that markup in a narration and in a `result` is shown as plain text (TurnHistory.spec.ts:32-35, 56-70).
-- API-053 OK: the test checks that each narration carries exactly one "AI-generated" label (TurnHistory.spec.ts:49-54, 63).
-- ENG-091 OK: the test checks the turn order and that `result` sits in its own block (TurnHistory.spec.ts:37-47).
-
-### frontend/src/components/game/TurnHistory.vue
-
-- ENG-091 OK: every TurnView is listed in order, with the player text, the narration and the triggered action's `result` when it is not null (TurnHistory.vue:35-71).
-- ENG-060 OK: `result` is a separate block ("What you found") and is never merged into the narration (TurnHistory.vue:58-70).
-- API-052 / ENG-062 OK: the player text, narration and `result` are rendered with `{{ }}`, and there is no `v-html` (TurnHistory.vue:44, 54, 68).
-- API-053 / PRIV-005 OK: every narration carries the "Game master · AI-generated" label (TurnHistory.vue:50-52).
-- 0.1 OK: colours are theme tokens (`bg-noir`, `text-kraft`, `border-kraft-dark`, `border-stamp`, `bg-kraft`), none is hard-coded (TurnHistory.vue:41-42, 49, 61).
-
-### frontend/src/style.css
-
-- 0.1 OK: the new `scrollbar-color` uses the theme variable `--color-kraft-dark`, and `#app` gains only flex layout properties (style.css:51, 55-57).
+- Section 0 / ENG-021 OK: the length is `[...text.value.trim()].length`, not `text.length`, and the native `maxlength` is left out on purpose because it counts UTF-16 units (TurnInput.vue:30, 70-71).
+- API-057 OK: the counter shows "n / maxLength" from the `maxLength` prop, and Send is disabled when n is 0, above the limit or while a request is pending (TurnInput.vue:12-13, 31-34, 89-96).
+- 0.1 OK: no limit is hard-coded in the component (TurnInput.vue:13).
+- API-050 OK: the catch path does not touch `text`, and the field is cleared only after a successful turn (TurnInput.vue:46-53).
+- API-051 OK: the alert shows `messageFor(errorCode)` from `errorMessages.ts`, never the error's `message` (TurnInput.vue:64-66).
+- API-010 / API-011 OK: the code comes from `errorCodeOf`, which turns any non-ApiError into `INTERNAL_ERROR` (TurnInput.vue:52).
+- API-052 / ENG-062 OK: every text is rendered with `{{ }}`, and there is no `v-html` (TurnInput.vue:65, 69, 89, 92).
+- ENG-060 OK: it emits the `TurnResult` unchanged from `investigationTurn` / `resolutionTurn` and sends only the text, with no client state (TurnInput.vue:42-47).
+- API-002 OK: `UNAUTHENTICATED` goes through `auth.handleApiError` (TurnInput.vue:51).
 
 ### frontend/src/views/GameView.spec.ts
 
-- ENG-090 OK: the test checks the order received and that only evidence items are marked (GameView.spec.ts:96-112).
-- ENG-063 OK: the test checks that the scene is shown through its image, title and intro (GameView.spec.ts:149-158).
-- API-051 OK: the existing tests still check that errors show the fixed text of their code and never `message` (GameView.spec.ts:114-130, 187-197).
+- ENG-060 / API-053 OK: a successful turn joins the history with its AI-generated label, the counter moves to `result.game.actionsLeft`, and the gained items show "New" for a short time (GameView.spec.ts:232-269).
+- ENG-090 OK: gained items go after the items already owned and are ordered by id among themselves (GameView.spec.ts:243-264).
+- ENG-054 OK: the last action shows the trial notice and the trial counter (GameView.spec.ts:271-284).
+- API-050 / API-051 OK: after `WRONG_PHASE` the game is reloaded, the text and the fixed message stay, and the developer `message` never appears (GameView.spec.ts:286-304).
+- API-050 OK: any other error keeps the text and does not reload (GameView.spec.ts:306-317).
 
 ### frontend/src/views/GameView.vue
 
-- ENG-081 OK: the screen still shows the phase, the actions or replies left, the blocked state, the evidence file, the full history and the reached ending (GameView.vue:94-166).
-- ENG-061 / ENG-063 OK: only CaseView fields `title`, `intro` and `sceneImage` reach the scene, and the ending shows only the `outcome` label and `text` (GameView.vue:97-103, 132-146).
-- API-051 OK: errors are shown through `ErrorCard` by `code`, never by `message` (GameView.vue:83, 111, 121).
-- API-052 OK: the ending text is rendered with `{{ game.ending.text }}`, and there is no `v-html` (GameView.vue:143-145).
-- DATA-002 / section 0 OK: enum values are never shown on screen; phase and outcome go through the labels "Investigation", "Trial", "Case closed" and `OUTCOME_LABELS` (GameView.vue:31-45, 141).
-- 0.1 OK: the low-counter threshold of 3 is a presentation choice from DESIGN.md and not a section 0.1 constant, and no configuration value is hard-coded (GameView.vue:44).
+- ENG-060 OK: `applyTurn` adds `result.turn` to the history, adds `itemsGained` to the evidence file, and copies `phase`, `actionsLeft` and `resolutionTurnsLeft` from `result.game` (GameView.vue:103-117).
+- ENG-090 OK: newly gained items are added after the owned ones and sorted by code within the turn, which matches "by moment gained, then by id" (GameView.vue:109-112).
+- API-057 / 0.1 OK: the input gets `game.playerTextMax`, never a constant (GameView.vue:267).
+- API-050 OK: on `WRONG_PHASE` the game is read again without calling `load()`, and `keepInput` keeps the input mounted, so the typed text survives (GameView.vue:119-136, 49-53).
+- API-051 OK: the error path shows no API text, and the only message comes from TurnInput's `messageFor` (GameView.vue:121-136).
+- API-052 / ENG-062 / API-053 / PRIV-005 OK: the trial notice is a fixed text rendered with `{{ }}`, and the history (with its AI-generated label) is still rendered by TurnHistory (GameView.vue:245-258, 241).
+- ENG-013 / ENG-014 / ENG-043 OK: the investigation input is shown only when `phase === 'INVESTIGATION'` and the game is not blocked (GameView.vue:49-53).
+- API-050 WARNING: after `WRONG_PHASE`, `keepInput` keeps an input with `mode="investigation"` on a game that has moved to RESOLUTION, so another Send gets `WRONG_PHASE` again until the page is reloaded; the text is kept as API-050 requires, but the player can only retry a turn that will fail (GameView.vue:49-53, 124, 268).
+
+OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
 ```
