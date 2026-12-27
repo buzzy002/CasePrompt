@@ -44,6 +44,10 @@ async function logout(): Promise<void> {
         My games
       </RouterLink>
       <RouterLink to="/plans" class="hover:text-kraft">Plans</RouterLink>
+      <!-- Hidden from players (OPS-023); the route guard and the API refuse them anyway. -->
+      <RouterLink v-if="auth.isAdmin" to="/admin" class="hover:text-kraft">
+        Admin
+      </RouterLink>
       <template v-if="auth.isLoggedIn">
         <span v-if="auth.user" class="max-w-48 truncate font-normal">{{
           auth.user.email
