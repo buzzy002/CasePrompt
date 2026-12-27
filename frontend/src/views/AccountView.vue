@@ -7,6 +7,7 @@ import type { ErrorCode, PlanView } from '../api/types.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import BaseInput from '../components/common/BaseInput.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import LegalFooter from '../components/LegalFooter.vue';
 import { useAuthStore } from '../stores/auth.js';
 
 const auth = useAuthStore();
@@ -144,5 +145,7 @@ async function deleteAccount(): Promise<void> {
         </BaseButton>
       </form>
     </PaperCard>
+
+    <LegalFooter />
   </div>
 </template>

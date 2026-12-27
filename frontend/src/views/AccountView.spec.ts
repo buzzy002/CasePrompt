@@ -90,6 +90,11 @@ describe('AccountView (F10)', () => {
     expect(wrapper.get('a').attributes('href')).toBe('/plans');
   });
 
+  it('PRIV-004: leads to the legal page', async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.get('footer a').attributes('href')).toBe('/legal');
+  });
+
   it('PRIV-003: nothing is sent before the confirmation, and "Keep my account" cancels', async () => {
     const { wrapper, button, askToDelete } = await mountPage();
     expect(button('Delete my account')!.attributes('disabled')).toBeDefined();

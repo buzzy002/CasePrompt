@@ -83,10 +83,11 @@ describe('PlansView (F9)', () => {
 
     expect(cards()[0]!.textContent).toContain('Current plan');
     expect(cards()[1]!.textContent).not.toContain('Current plan');
-    expect(wrapper.findAll('a').map((link) => link.text())).toEqual([
-      'Upgrade',
-    ]);
-    expect(wrapper.get('a').attributes('href')).toBe('/checkout');
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(
+      ['/checkout', '/legal'],
+    );
+    expect(wrapper.get('a').text()).toBe('Upgrade');
+    expect(wrapper.get('footer').text()).toContain('no payment is taken');
   });
 
   it('API-026: a player who already has the paid plan has nothing to upgrade', async () => {

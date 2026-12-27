@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
 import { api } from '../api/index.js';
 import { errorCodeOf } from '../api/errorMessages.js';
 import type { ErrorCode, PlanView } from '../api/types.js';
@@ -8,6 +7,7 @@ import { useAuthStore } from '../stores/auth.js';
 import BaseButton from '../components/common/BaseButton.vue';
 import ErrorCard from '../components/common/ErrorCard.vue';
 import PaperCard from '../components/common/PaperCard.vue';
+import LegalFooter from '../components/LegalFooter.vue';
 import PlanCard from '../components/PlanCard.vue';
 
 const auth = useAuthStore();
@@ -131,11 +131,8 @@ onMounted(async () => {
       </div>
     </section>
 
-    <p class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-      <span>This is a school project: no payment is taken.</span>
-      <RouterLink to="/legal" class="underline hover:text-kraft">
-        Legal information and privacy
-      </RouterLink>
-    </p>
+    <LegalFooter>
+      <p>This is a school project: no payment is taken.</p>
+    </LegalFooter>
   </div>
 </template>
