@@ -1,72 +1,62 @@
-Branch feat/e8-resolution-turn compared as `origin/main...HEAD`. 6 files reviewed. (The uncommitted change to `.gitignore` is not part of the review.)
+Branch feat/e10-simulated-failure compared as `origin/main...HEAD`, 5 files reviewed.
 
-No blockers and no missing tests: the verdict is PASS, with one warning.
+The `.gitignore` change in the working tree is not committed and is not part of this review.
 
-### api/src/games/games.controller.ts
+### api/src/ai/fake.provider.ts
 
-- API-023 OK: `POST :gameId/resolution/turns` exists as section 5.4 says, and returns 200 `TurnResult` (games.controller.ts:85-95).
-- ENG-000 OK: the body goes through `TurnBodyPipe`, which takes `{ text }` only, and the e2e test checks that `ending` or `items` in the body gives 400 (games.controller.ts:92).
-- ENG-021 OK: length and the empty-once-cleaned text are checked in the shape step, before ownership, and tested (games.controller.ts:92).
-- API-005 OK: a malformed game id goes through `GameIdPipe`, which gives 404 (games.controller.ts:91).
-- API-007 / ENG-070 OK: the order is authentication, `@Can.Anyone()`, the `turns` rate limit, the pipes, then the service checks, the same as the investigation route (games.controller.ts:85-87).
-- API-012 OK: the route counts in the `turns` group shared with the other turn route and early resolution, and a test covers it (games.controller.ts:86).
-- SEC-007 OK: the route declares `@Can.Anyone()` (games.controller.ts:85).
-- API-004 OK: the handler returns the `TurnResult` built by the explicit mapper, never a Prisma object (games.controller.ts:94).
+- AI-061 OK: the fake provider still reports `model: "fake"`, zero tokens and zero cost, and the name now comes from the exported `FAKE_MODEL` constant (fake.provider.ts:18, fake.provider.ts:22).
+- AI-060 OK: the change only names a constant, so the provider makes no network call and stays deterministic (fake.provider.ts:42-50).
+- 0.1 OK: `"fake"` is the model name fixed by AI-061, not a configuration constant of section 0.1, so it may be written in code (fake.provider.ts:18).
 
-### api/src/games/games.module.ts
+### api/src/games/ai-call-log.service.ts
 
-- No rule applies: it only registers `TurnCommitService` and `ResolutionTurnService` with the module (games.module.ts:29-31).
+- AI-063 OK: the `simulated` flag now comes from the entry and is no longer always `false` (ai-call-log.service.ts:19, ai-call-log.service.ts:111).
+- OPS-010 OK: each attempt still writes exactly one row, outside any turn transaction, and the method never throws (ai-call-log.service.ts:60-85).
+- DATA-022 OK: when `costUsd` is null, `costsOf` gives null `costUsd` and null `costEur`, and `success` is derived from `failureKind === null` (ai-call-log.service.ts:31-33, ai-call-log.service.ts:108-109).
+- OPS-021 OK: the flag written here is the one the cost figures filter on, with `NOT "simulated"` and `simulated: false` in main (admin-costs.service.ts:130, admin-costs.service.ts:159).
+- AI-051 OK: if the row cannot be written, the server log line holds only the game id and the error name (ai-call-log.service.ts:116-120).
 
-### api/src/games/investigation-turn.service.ts
+### api/src/games/model-call.service.ts
 
-- ENG-050 OK: the action row is looked up by `caseId_code`, written to `GameAction`, and only newly gained items go to `GameItem` and `itemsGained`, now inside the shared transaction (investigation-turn.service.ts:111-134).
-- ENG-051 OK: the removed condition is deleted before the new one is added (investigation-turn.service.ts:137-154).
-- DATA-020 OK: a new condition gets the highest position plus 1 (investigation-turn.service.ts:143-151).
-- ENG-052 / ENG-054 OK: `actionsLeft` and `phase` come from `applyInvestigation` and are written by the first, lock-conditioned update of the transaction (investigation-turn.service.ts:105-108).
-- ENG-053 / ENG-055 OK: the Turn with phase `INVESTIGATION`, the text as typed and the action id is stored by `TurnCommitService`, numbered across both phases (investigation-turn.service.ts:98-104, 155).
-- ENG-044 OK: the refactor keeps the steps in the same order as before: lock-conditioned Game update, then effects, then the Turn, with a failure mapped to 500 `INTERNAL_ERROR` (investigation-turn.service.ts:98).
-- DATA-005 OK: actions and items are looked up only within the game's own `caseId` (investigation-turn.service.ts:113-124).
-- ENG-060 / ENG-061 OK: the response is built by `toTurnResult`, field by field (investigation-turn.service.ts:159-174).
+- AI-063 OK: the simulated failure is read for the turn's own user, and the turn guard has already checked that the game is theirs (ENG-020), so it never affects another player's game (model-call.service.ts:61, model-call.service.ts:109-117).
+- AI-063 OK: while a simulated failure is on, the provider is not called and the turn fails at once, so a simulated timeout does not wait (model-call.service.ts:62-64).
+- AI-063 OK: the log row stores `OPENROUTER_MODEL` (or `fake`) from the config module, the measured `durationMs`, null tokens and cost, and `simulated = true` (model-call.service.ts:130-137, model-call.service.ts:143-149).
+- ENG-042 OK: the simulated path never calls `unusable()`, so `unusableAnswers` is not incremented, while real unusable answers still are (model-call.service.ts:124-140, model-call.service.ts:176-181).
+- ENG-043 OK: a simulated unusable answer always gives `AI_UNUSABLE`, never `GAME_BLOCKED`, and a game that is already blocked is refused by the checks of 1.3 before this code runs (model-call.service.ts:139).
+- ENG-040 OK: the simulated path throws before any turn transaction and writes nothing to the game (model-call.service.ts:63).
+- ENG-041 OK: the simulated failure is recorded with `success = false` before the exception is thrown (model-call.service.ts:137).
+- OPS-010 OK: each simulated attempt writes exactly one row, through the same log service and outside the turn transaction (model-call.service.ts:137).
+- OPS-011 OK: `durationMs` is measured by the server with `performance.now()`, and the model name follows AI-063, which governs simulated calls (model-call.service.ts:60, model-call.service.ts:135).
+- OPS-012 OK: the lookup runs inside `call()`, which the turn services reach only after `withTurnLock` has passed the checks of 1.3 (investigation-turn.service.ts:36-43, resolution-turn.service.ts:37-45).
+- DATA-022 OK: a simulated row has a non-null `failureKind` and null tokens and costs (model-call.service.ts:130-137).
+- DATA-023 OK: the lookup filters on `role: 'ADMINISTRATOR'`, so a value left on a player has no effect (model-call.service.ts:112-115).
+- AI-051 OK: the simulated failure is logged with the game id, the kind and `status none` only (model-call.service.ts:138, model-call.service.ts:195-205).
+- AI-004 OK: there is no retry on either path (model-call.service.ts:66-101).
+- API-011 OK: `failureException` maps each of the four kinds to the code and HTTP status of 3.4 (504, 503, 503, 502), all of them listed in API-011 (model-call.service.ts:219-240).
+- 0.1 OK: the model name is read from `this.config.ai.openRouterModel`, never hard-coded (model-call.service.ts:144).
+- AI-001 WARNING: the engine's model-call service imports `FAKE_MODEL` from the concrete `fake.provider.ts`, which ties it to one implementation file; it breaks no rule because only a constant is imported (model-call.service.ts:10).
 
-### api/src/games/resolution-turn.service.ts
+### api/src/games/model-call.service.spec.ts
 
-- ENG-070 OK: the turn runs through `TurnGuardService.withTurnLock` with `RESOLUTION`, so it gets the ownership, lock, finished, phase and blocked checks of 1.3 in the same order (resolution-turn.service.ts:36-45).
-- ENG-071 OK: the reachable endings come from `reachableEndings`, whose `requires_items` ⊆ `items`, sorted by id (resolution-turn.service.ts:56-58).
-- ENG-072 OK: `isFinalTurn` is true when `resolutionTurnsLeft = 1`, and the prompt gets `is_final_turn` from the same state (resolution-turn.service.ts:59, 72).
-- AI-030 / AI-031 OK: the prompt history is resolution turns only, last `HISTORY_WINDOW` (resolution-turn.service.ts:61-66), and `renderResolution` fills only the placeholders of AI-011 for `resolution.txt` (resolution-turn.service.ts:72).
-- AI-012 / AI-014 OK: the user message is cleaned and wrapped by `buildUserMessage`, and the Turn keeps the text as typed (resolution-turn.service.ts:74).
-- AI-041 / AI-043 OK: `allowedIds` is the reachable ids of this turn, and `nullAllowed` is false on a final turn (resolution-turn.service.ts:75-77).
-- ENG-073 OK: `validateResolutionAnswer` checks the schema, that `ending` is null or reachable, and the narration length (resolution-turn.service.ts:79-83).
-- ENG-074 OK: an answer with `ending = null` on a final turn is rejected as unusable, and the code never picks an ending itself (resolution-turn.service.ts:81).
-- ENG-075 / ENG-040 to ENG-043 OK: failures go through the shared `ModelCallService`, which changes nothing but `unusableAnswers` for a real unusable answer and gives `GAME_BLOCKED` at the cap; `resolutionTurnsLeft` is untouched (resolution-turn.service.ts:67).
-- OPS-010 / OPS-012 OK: one call-log row is written by `ModelCallService` after validation and before the transaction; no row is written when a check fails before the call (resolution-turn.service.ts:67).
-- ENG-076 OK: one transaction decrements `resolutionTurnsLeft`, sets `phase = FINISHED` and `finishedAt` when there is an ending, records `endingId`, and stores the Turn with a null action (resolution-turn.service.ts:101-121).
-- DATA-005 OK: the ending row is looked up by `caseId_code` in the game's own case, and the e2e test with a second case that has the same ending codes covers it (resolution-turn.service.ts:109-116).
-- DATA-021 OK: the Turn and the AiCall row have phase `RESOLUTION`, never `FINISHED`, and `actionId` is always null; tested (resolution-turn.service.ts:102, 118).
-- ENG-077 / ENG-060 / ENG-061 OK: `TurnResult` carries `itemsGained: []`, and `ending` only when the game finished, mapped to `{ code, outcome, text }` (resolution-turn.service.ts:123-139).
-- ENG-006 WARNING: inside the transaction, the first update writes `phase = FINISHED` and `finishedAt` while `endingId` is still null, and a second update sets `endingId`. This breaks no rule, because the state is consistent at commit, but a later CHECK constraint or an extra write between the two updates would expose the half-done state; looking up the ending first and writing everything in the claiming update would avoid it (resolution-turn.service.ts:103-117).
-- ENG-001 to ENG-007 OK (tests): every e2e test calls `assertGameInvariants` after each simulated resolution turn, with `previous` where ENG-005 needs it (resolution-turn.e2e-spec.ts:276, 439).
+- AI-063 OK: a unit test checks, for both provider settings, that the provider is not called and that the row is `simulated: true` with the configured model and null usage (model-call.service.spec.ts:161-198).
+- ENG-042 OK: the same test checks that `updateMany` is not called on a simulated unusable answer (model-call.service.spec.ts:181).
 
-### api/src/games/turn-commit.service.ts
+### api/test/simulated-failure.e2e-spec.ts
 
-- DATA-009 / ENG-023 OK: the first write is `updateMany` filtered on the turn's own `turnStartedAt`, and it releases the lock in the same transaction (turn-commit.service.ts:58-61).
-- ENG-044 OK: a lock taken over, or a game deleted with its user, matches no row and the turn is discarded. Any transaction failure is logged by error name only and becomes 500 `INTERNAL_ERROR`, while the call-log row written earlier keeps `success = true`. Both cases are tested (turn-commit.service.ts:62-64, 85-91).
-- ENG-053 / ENG-055 OK: the Turn number is the game's highest number plus 1, across both phases, inside the transaction, so failed attempts get no number (turn-commit.service.ts:69-83).
-- DATA-021 OK: `TurnToStore.phase` is typed `TurnPhase`, which excludes `FINISHED` (turn-commit.service.ts:17-18).
-- AI-051 / PRIV-001 OK: the server log gets the game id and the error name only, never its message (turn-commit.service.ts:87-89).
-- API-010 / API-011 OK: the only error raised is `AppException('INTERNAL_ERROR')`, a listed code (turn-commit.service.ts:90).
-
-### api/test/resolution-turn.e2e-spec.ts
-
-- ENG-001 to ENG-007 OK: the invariant suite runs after every simulated turn against a real PostgreSQL, including the whole trial loop (resolution-turn.e2e-spec.ts:437-449).
-- DATA-005 OK: the test with a second case sharing the same codes checks that the stored ending belongs to the game's own case (resolution-turn.e2e-spec.ts:481-501).
-- DATA-021 OK: Turn phase and `actionId`, and AiCall phase, are checked on the turn that finishes the game (resolution-turn.e2e-spec.ts:315-317, 503-526).
-- Test data OK: unique users and cases per test, only those rows deleted, Vitest `vi.spyOn`, tests named after rule IDs (resolution-turn.e2e-spec.ts:89-104).
+- AI-063 OK: end-to-end tests cover the four kinds on both turn routes, other players and other administrators not affected, the switch staying on until turned off, and "Go to trial" not affected (simulated-failure.e2e-spec.ts:162-299).
+- ENG-040 OK: the whole stored game, including `unusableAnswers`, is compared before and after, and `assertGameInvariants` runs after the turn (simulated-failure.e2e-spec.ts:185-186).
+- ENG-042 OK: simulated unusable answers at the cap minus one leave `unusableAnswers` unchanged, and a following real unusable answer still blocks the game (simulated-failure.e2e-spec.ts:250-276).
+- ENG-043 OK: an already blocked game gives `GAME_BLOCKED` with no row written (simulated-failure.e2e-spec.ts:301-322).
+- DATA-022 OK: each simulated row is checked for null tokens, `costUsd` and `costEur`, a set `failureKind` and `success: false` against a real PostgreSQL (simulated-failure.e2e-spec.ts:190-203).
+- DATA-023 OK: a simulated failure left on a player has no effect (simulated-failure.e2e-spec.ts:278-286).
+- OPS-010 OK: exactly one row per simulated attempt is asserted (simulated-failure.e2e-spec.ts:189).
+- OPS-012 OK: `WRONG_PHASE` and `GAME_BLOCKED` rejections leave no row (simulated-failure.e2e-spec.ts:301-322).
+- AI-063 WARNING: the "returns at once" check only asserts `durationMs < AI_TIMEOUT_MS` (30 s by default), so it would not catch a simulated timeout that waits several seconds (simulated-failure.e2e-spec.ts:205-208).
 
 ### OPS-038
 
 - OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist.
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 2, "verdict": "PASS"}
 ```

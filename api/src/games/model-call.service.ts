@@ -7,6 +7,7 @@ import {
   AiUnusableAnswerError,
 } from '../ai/ai.errors.js';
 import { AiProvider, type AiRequest, type AiUsage } from '../ai/ai.provider.js';
+import { FAKE_MODEL } from '../ai/fake.provider.js';
 import { AppException } from '../common/errors.js';
 import { AppConfig } from '../config/config.js';
 import type { Validation } from '../engine/validate-answer.js';
@@ -44,6 +45,9 @@ export class ModelCallService {
    * `unusableAnswers` for an unusable answer (ENG-042), and an AppException with the
    * code of 3.4 is thrown.
    *
+   * AI-063: while the player, an administrator, simulates a failure, the turn fails
+   * with it at once and the provider is not called.
+   *
    * An error that is not one of the four of AI-002 (a request that could not be
    * built) is not a call attempt: no row (OPS-012), and it is rethrown as it is, so it
    * becomes 500 INTERNAL_ERROR.
@@ -53,6 +57,12 @@ export class ModelCallService {
     request: AiRequest,
     validate: (answer: unknown) => Validation<T>,
   ): Promise<T> {
+    const startedAt = performance.now();
+    const simulated = await this.simulatedFailureOf(turn.userId);
+    if (simulated !== null) {
+      throw await this.simulate(turn, request, simulated, startedAt);
+    }
+
     let result;
     try {
       result = await this.provider.call(request);
@@ -76,7 +86,7 @@ export class ModelCallService {
       if (error instanceof AiUnusableAnswerError) {
         throw await this.unusable(turn);
       }
-      throw failureException(error);
+      throw failureException(kindOf(error));
     }
 
     // AI-002: a valid JSON answer that breaks a rule of the turn is unusable too.
@@ -90,12 +100,61 @@ export class ModelCallService {
     return verdict.value;
   }
 
+  /**
+   * AI-063: the failure the player of this turn simulates, or null. The turn guard
+   * already checked that the game is theirs (ENG-020), so it never affects another
+   * player's game. The role is checked too: only an administrator may have one
+   * (DATA-023).
+   */
+  private async simulatedFailureOf(
+    userId: string,
+  ): Promise<AiFailureKind | null> {
+    const admin = await this.prisma.user.findFirst({
+      where: { id: userId, role: 'ADMINISTRATOR' },
+      select: { simulatedFailure: true },
+    });
+    return admin?.simulatedFailure ?? null;
+  }
+
+  /**
+   * AI-063: logged like a real failure, with the `simulated` flag, the configured
+   * model name, and no tokens or costs (DATA-022). An unusable answer is not counted
+   * (ENG-042), so a demo never blocks the game (ENG-043).
+   */
+  private async simulate(
+    turn: ModelCallTurn,
+    request: AiRequest,
+    kind: AiFailureKind,
+    startedAt: number,
+  ): Promise<AppException> {
+    const usage: AiUsage = {
+      model: this.configuredModel(),
+      tokensIn: null,
+      tokensOut: null,
+      costUsd: null,
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+    await this.record(turn, request, usage, kind, undefined, true);
+    this.logFailure(turn, kind, undefined, undefined);
+    return failureException(kind);
+  }
+
+  /** AI-063: OPENROUTER_MODEL, or `fake` with the fake provider. */
+  private configuredModel(): string {
+    const { provider, openRouterModel } = this.config.ai;
+    // loadConfig refuses openrouter without a model (AI-001).
+    return provider === 'openrouter' && openRouterModel !== undefined
+      ? openRouterModel
+      : FAKE_MODEL;
+  }
+
   private record(
     turn: ModelCallTurn,
     request: AiRequest,
     usage: AiUsage,
     failureKind: AiFailureKind | null,
     httpStatus: number | undefined,
+    simulated = false,
   ): Promise<void> {
     return this.log.record({
       userId: turn.userId,
@@ -104,6 +163,7 @@ export class ModelCallService {
       usage,
       failureKind,
       httpStatus: httpStatus ?? null,
+      simulated,
     });
   }
 
@@ -128,10 +188,7 @@ export class ModelCallService {
         'The game master cannot continue this game. Start a new one.',
       );
     }
-    return new AppException(
-      'AI_UNUSABLE',
-      'The model gave an unusable answer.',
-    );
+    return failureException('UNUSABLE');
   }
 
   /** AI-051: the game id, the failure kind, the provider's status and the answer length only. */
@@ -158,9 +215,9 @@ export function kindOf(error: AiError): AiFailureKind {
   return 'UNAVAILABLE';
 }
 
-/** The table of 3.4, for the failures that are not an unusable answer. */
-function failureException(error: AiError): AppException {
-  switch (kindOf(error)) {
+/** The table of 3.4. The cap of ENG-043 is checked by the caller. */
+function failureException(kind: AiFailureKind): AppException {
+  switch (kind) {
     case 'TIMEOUT':
       return new AppException('AI_TIMEOUT', 'The AI provider timed out.');
     case 'CREDIT_EXHAUSTED':
@@ -168,7 +225,12 @@ function failureException(error: AiError): AppException {
         'AI_CREDIT_EXHAUSTED',
         'The AI provider has no credit left.',
       );
-    default:
+    case 'UNUSABLE':
+      return new AppException(
+        'AI_UNUSABLE',
+        'The model gave an unusable answer.',
+      );
+    case 'UNAVAILABLE':
       // AI-050: any other provider status is shown as unavailable too.
       return new AppException(
         'AI_UNAVAILABLE',
