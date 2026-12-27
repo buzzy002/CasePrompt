@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -12,6 +13,7 @@ import {
   canonicalDiff,
   check,
   computeVerdict,
+  diffHash,
   isExempt,
   parseReport,
   record,
@@ -51,10 +53,10 @@ describe('OPS-038: pure helpers', () => {
 
   it('OPS-038: the canonical diff ignores line numbers and base blob ids', () => {
     const before = [
-      'diff --git a/x.ts b/x.ts',
+      'diff --git x.ts x.ts',
       'index 1111111111111111111111111111111111111111..2222222222222222222222222222222222222222 100644',
-      '--- a/x.ts',
-      '+++ b/x.ts',
+      '--- x.ts',
+      '+++ x.ts',
       '@@ -3 +3 @@',
       '-old',
       '+new',
@@ -63,16 +65,16 @@ describe('OPS-038: pure helpers', () => {
     const after = before.replace('index 1111111', 'index 3333333').replace('@@ -3 +3 @@', '@@ -40 +40 @@');
     expect(canonicalDiff(before)).toBe(canonicalDiff(after));
     expect(canonicalDiff(before)).toBe(
-      ['diff --git a/x.ts b/x.ts', '-old', '+new', '+--- not a header'].join('\n'),
+      ['x.ts', '-old', '+new', '+--- not a header'].join('\n'),
     );
   });
 
   it('OPS-038: a binary file is represented by the blob id of its new content', () => {
     const diff = (blob) =>
       [
-        'diff --git a/i.png b/i.png',
+        'diff --git i.png i.png',
         `index 0000000000000000000000000000000000000000..${blob} 100644`,
-        'Binary files a/i.png and b/i.png differ',
+        'Binary files i.png and i.png differ',
       ].join('\n');
     expect(canonicalDiff(diff('a'.repeat(40)))).not.toBe(canonicalDiff(diff('b'.repeat(40))));
   });
@@ -177,7 +179,7 @@ describe('OPS-038: record and check on a git repository', () => {
     const json = JSON.parse(readFileSync(join(cwd, REPORT_JSON), 'utf8'));
     expect(json).toEqual(result);
     expect(json).toMatchObject({ model: 'claude-opus-5-5', blockers: 0, missingTests: 0, warnings: 1, verdict: 'PASS' });
-    expect(json.changesSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(json.diffSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(check(opts()).ok).toBe(true);
   });
 
@@ -192,16 +194,70 @@ describe('OPS-038: record and check on a git repository', () => {
     expect(result.messages.join('\n')).toMatch(/changes of the Pull Request/);
   });
 
-  it('OPS-038: fails when the spec or the agent file changes after the review', () => {
+  it.each([
+    ['spec', SPEC_PATH, '# Spec v2\n'],
+    ['agent file', AGENT_PATH, AGENT + 'More.\n'],
+  ])('OPS-038: fails when the %s changes after the review', (_name, path, content) => {
     write('api/src/a.ts', 'export const a = 1;\n');
     commit('code');
     recordAndCommit();
+    write(path, content);
+    commit('change after the review');
+    const result = check(opts());
+    expect(result.ok).toBe(false);
+    expect(result.messages).toContain(`${path} changed after the review: review again.`);
+  });
+
+  it('OPS-038: fails when main changed the spec and the branch is rebased', () => {
+    write('api/src/a.ts', 'export const a = 1;\n');
+    commit('code');
+    recordAndCommit();
+    git('switch', '-q', 'base');
     write(SPEC_PATH, '# Spec v2\n');
-    write(AGENT_PATH, AGENT + 'More.\n');
-    commit('spec and agent');
-    const messages = check(opts()).messages.join('\n');
-    expect(messages).toMatch(/docs\/SPEC\.md changed/);
-    expect(messages).toMatch(/spec-reviewer\.md changed/);
+    commit('new spec');
+    git('switch', '-q', 'feature');
+    git('rebase', '-q', 'base');
+    expect(check(opts())).toEqual({
+      ok: false,
+      messages: [`${SPEC_PATH} changed after the review: review again.`],
+    });
+  });
+
+  it('OPS-038: diffSha256 follows the documented algorithm, without reviews/', () => {
+    write('api/src/main.ts', lines(50, 'main').replace('main 40', 'feature 40'));
+    write('api/src/a b.ts', 'one\ntwo');
+    write('reviews/spec-review.md', 'left out\n');
+    commit('code');
+    const canonical = ['api/src/a b.ts', '+one', '+two', 'api/src/main.ts', '-main 40', '+feature 40'];
+    expect(diffHash(opts())).toBe(createHash('sha256').update(canonical.join('\n')).digest('hex'));
+  });
+
+  it("OPS-038: a developer's git configuration does not change the hash", () => {
+    write('api/src/main.ts', lines(50, 'main').replace('main 40', 'feature 40'));
+    write('api/src/é.ts', 'export const e = 1;\n');
+    commit('code');
+    const expected = diffHash(opts());
+    write('.git/order', 'api/src/main.ts\n');
+    for (const [key, value] of [
+      ['diff.mnemonicPrefix', 'true'],
+      ['diff.algorithm', 'patience'],
+      ['diff.orderFile', '.git/order'],
+      ['diff.context', '10'],
+      ['core.quotePath', 'false'],
+      ['color.ui', 'always'],
+    ]) {
+      git('config', key, value);
+      expect(diffHash(opts()), key).toBe(expected);
+    }
+  });
+
+  it('OPS-038: files are hashed as bytes, not as decoded text', () => {
+    write('api/src/a.txt', Buffer.from([0xe9, 0x0a]));
+    commit('latin1');
+    const before = diffHash(opts());
+    write('api/src/a.txt', Buffer.from([0xe8, 0x0a]));
+    commit('another byte');
+    expect(diffHash(opts())).not.toBe(before);
   });
 
   it('OPS-038: fails when the recorded model differs from the agent file', () => {
@@ -216,10 +272,13 @@ describe('OPS-038: record and check on a git repository', () => {
     expect(result.messages.join('\n')).toMatch(/another-model/);
   });
 
-  it('OPS-038: a report claiming PASS with a missing test is recorded and checked as BLOCKERS', () => {
+  it.each([
+    ['blocker', { blockers: 1 }],
+    ['missing test', { missingTests: 1 }],
+  ])('OPS-038: a report claiming PASS with one %s is recorded and checked as BLOCKERS', (_name, counts) => {
     write('api/src/a.ts', 'export const a = 1;\n');
     commit('code');
-    const { result, messages } = recordAndCommit(report({ missingTests: 1, verdict: 'PASS' }));
+    const { result, messages } = recordAndCommit(report({ ...counts, verdict: 'PASS' }));
     expect(result.verdict).toBe('BLOCKERS');
     expect(messages[0]).toMatch(/recorded as BLOCKERS/);
     const checked = check(opts());
