@@ -349,6 +349,13 @@ describe('GameView: an investigation turn (F7)', () => {
   );
 });
 
+function finishedGame(): Game {
+  return gameWith({
+    phase: 'FINISHED',
+    ending: { code: 'convicted', outcome: 'LOSS', text: 'The end.' },
+  });
+}
+
 describe('GameView: the trial (F8)', () => {
   it('API-054, ENG-015: goes to trial only after a confirmation', async () => {
     vi.mocked(api.getGame).mockResolvedValue(gameWith());
@@ -417,5 +424,92 @@ describe('GameView: the trial (F8)', () => {
       true,
       false,
     ]);
+  });
+
+  it('API-050, API-051: a refused trial says why and keeps the investigation', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(gameWith());
+    vi.mocked(api.goToTrial).mockRejectedValue(
+      new ApiError(409, 'TURN_IN_PROGRESS', 'Developer text, never shown.'),
+    );
+    const { wrapper } = await mountPage();
+    await wrapper.get('textarea').setValue('open the safe');
+
+    await click(wrapper, 'Go to trial');
+    await click(wrapper, 'Go to trial');
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Your previous action is still being played.',
+    );
+    expect(wrapper.text()).not.toContain('Developer text');
+    expect(wrapper.get('textarea').element.value).toBe('open the safe');
+    expect(wrapper.get('h1').text()).toBe('The Locked Study');
+    expect(api.getGame).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['WRONG_PHASE', { phase: 'RESOLUTION' }, NOTICE],
+    [
+      'GAME_FINISHED',
+      {
+        phase: 'FINISHED',
+        ending: { code: 'convicted', outcome: 'LOSS', text: 'The end.' },
+      },
+      'The end.',
+    ],
+    [
+      'GAME_BLOCKED',
+      { blocked: true },
+      'The game master cannot continue this game. Start a new one.',
+    ],
+  ] as const)(
+    'ENG-015: refused with %s, the trial shows the game as it is now',
+    async (code, fields, text) => {
+      vi.mocked(api.getGame)
+        .mockResolvedValueOnce(gameWith())
+        .mockResolvedValueOnce(gameWith(fields));
+      vi.mocked(api.goToTrial).mockRejectedValue(
+        new ApiError(409, code, 'Developer text, never shown.'),
+      );
+      const { wrapper } = await mountPage();
+
+      await click(wrapper, 'Go to trial');
+      await click(wrapper, 'Go to trial');
+
+      expect(wrapper.text()).toContain(text);
+      expect(wrapper.text()).not.toContain('Go to trial');
+    },
+  );
+
+  it.each([
+    { phase: 'RESOLUTION' },
+    { phase: 'FINISHED' },
+    { blocked: true },
+  ] as const)(
+    'ENG-015: no "Go to trial" when the game is %o',
+    async (fields) => {
+      vi.mocked(api.getGame).mockResolvedValue(gameWith(fields));
+      const { wrapper } = await mountPage();
+      expect(wrapper.text()).not.toContain('Go to trial');
+    },
+  );
+
+  it('ENG-082: "Play again" starts a new game of the same case and opens it', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(finishedGame());
+    vi.mocked(api.startGame).mockResolvedValue(gameWith({ id: 'game-2' }));
+    const { wrapper, router } = await mountPage();
+
+    await click(wrapper, 'Play again');
+
+    expect(vi.mocked(api.startGame).mock.calls[0]![0]).toBe('locked-study');
+    expect(router.currentRoute.value.params.gameId).toBe('game-2');
+  });
+
+  it('"My games" goes to the list of games', async () => {
+    vi.mocked(api.getGame).mockResolvedValue(finishedGame());
+    const { wrapper, router } = await mountPage();
+
+    await click(wrapper, 'My games');
+
+    expect(router.currentRoute.value.name).toBe('games');
   });
 });

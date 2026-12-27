@@ -65,7 +65,11 @@ async function confirm(): Promise<void> {
   <!-- API-054: confirmed in place, no modal window (DESIGN.md, section 5). -->
   <PaperCard v-else compact :has-paperclip="false" @keydown.esc="cancel">
     <!-- Chosen from the code, never the API's "message" (API-051). -->
-    <p v-if="errorCode" role="alert" class="mt-0 mb-2 text-sm font-bold text-stamp">
+    <p
+      v-if="errorCode"
+      role="alert"
+      class="mt-0 mb-2 text-sm font-bold text-stamp"
+    >
       {{ messageFor(errorCode) }}
     </p>
     <p ref="question" tabindex="-1" class="mt-0 mb-3 text-sm font-bold">
