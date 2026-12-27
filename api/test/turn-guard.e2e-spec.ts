@@ -345,15 +345,14 @@ describe('E5 "Go to trial" (e2e)', () => {
     const { user, token } = await signedIn();
     const g = await game(user);
     const guard = app.get(TurnGuardService);
+    // Made before the turn: the lock is held before the turn's function is called.
     let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
     const running = guard.withTurnLock(
       user.id,
       g.id,
       'INVESTIGATION',
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
+      () => gate,
     );
     // Wait until the running turn holds the lock.
     for (let i = 0; i < 50 && (await lockOf(g.id)) === null; i++) {

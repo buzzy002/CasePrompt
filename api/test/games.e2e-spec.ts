@@ -504,6 +504,8 @@ describe('E4 routes (e2e)', () => {
       expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
         201, 429,
       ]);
+      const refused = results.find((r) => r.status === 429)!;
+      expect(refused.body.code).toBe('QUOTA_EXHAUSTED');
       expect(await prisma.game.count({ where: { userId: user.id } })).toBe(
         FREE_LIMIT,
       );
