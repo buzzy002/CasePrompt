@@ -41,7 +41,7 @@ withDefaults(
         <span
           v-if="newCodes.includes(item.code)"
           data-test="new"
-          class="shrink-0 self-start bg-kraft px-1.5 text-xs font-bold text-noir"
+          class="shrink-0 self-center bg-kraft px-1.5 pt-0.5 text-xs font-bold text-noir"
         >
           New
         </span>

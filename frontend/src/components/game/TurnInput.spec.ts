@@ -122,6 +122,18 @@ describe('TurnInput', () => {
     expect(button.element.disabled).toBe(false);
   });
 
+  it('Ctrl+Enter sends the turn, Enter alone does not', async () => {
+    const { field } = await mountInput('investigation');
+    const turn = vi.spyOn(api, 'investigationTurn');
+    await field.setValue('Look around');
+    await field.trigger('keydown', { key: 'Enter' });
+    expect(turn).not.toHaveBeenCalled();
+    await field.trigger('keydown', { key: 'Enter', ctrlKey: true });
+    await flushPromises();
+    expect(turn).toHaveBeenCalledOnce();
+    expect(field.element.value).toBe('');
+  });
+
   it('ENG-014: the resolution mode plays a resolution turn', async () => {
     const { wrapper, field } = await mountInput('resolution');
     await field.setValue('My client is innocent.');

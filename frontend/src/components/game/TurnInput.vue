@@ -70,16 +70,28 @@ async function send(): Promise<void> {
       </label>
       <!-- No native maxlength: it counts UTF-16 units. Read-only while the turn is played, so
            that nothing typed meanwhile is lost when the field is cleared. -->
-      <textarea
-        :id="id"
-        v-model="text"
-        rows="2"
-        :readonly="pending"
-        :aria-invalid="tooLong || undefined"
-        :aria-describedby="`${id}-counter`"
-        class="w-full resize-none border-b-2 bg-transparent p-2 text-sm outline-none transition-colors duration-150 focus:border-stamp read-only:opacity-50"
-        :class="tooLong ? 'border-stamp' : 'border-noir'"
-      ></textarea>
+      <!-- One line, then it grows with the text: the invisible copy under the field gives
+           its height to the grid cell they share. -->
+      <div class="grid text-sm">
+        <div
+          class="invisible col-start-1 row-start-1 max-h-32 overflow-hidden border-b-2 p-2 break-words whitespace-pre-wrap"
+          aria-hidden="true"
+        >
+          {{ text + ' ' }}
+        </div>
+        <textarea
+          :id="id"
+          v-model="text"
+          rows="1"
+          :readonly="pending"
+          :aria-invalid="tooLong || undefined"
+          :aria-describedby="`${id}-counter`"
+          class="col-start-1 row-start-1 w-full resize-none border-b-2 bg-transparent p-2 [scrollbar-width:thin] outline-none transition-colors duration-150 focus:border-stamp read-only:opacity-50"
+          :class="tooLong ? 'border-stamp' : 'border-noir'"
+          @keydown.ctrl.enter.prevent="send"
+          @keydown.meta.enter.prevent="send"
+        ></textarea>
+      </div>
 
       <div class="flex items-center gap-4">
         <span
