@@ -27,11 +27,18 @@ async function mountInput(mode: 'investigation' | 'resolution') {
   };
 }
 
+// jsdom has no matchMedia: says whether the main pointer is a finger.
+function setTouch(touch: boolean): void {
+  vi.stubGlobal('matchMedia', () => ({ matches: touch }));
+}
+
 beforeEach(() => {
   setActivePinia(createPinia());
+  setTouch(false);
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -122,16 +129,42 @@ describe('TurnInput', () => {
     expect(button.element.disabled).toBe(false);
   });
 
-  it('Ctrl+Enter sends the turn, Enter alone does not', async () => {
+  it.each([
+    ['Enter', false, {}],
+    ['Ctrl+Enter', false, { ctrlKey: true }],
+    ['Cmd+Enter', false, { metaKey: true }],
+    ['Ctrl+Enter on a touch screen', true, { ctrlKey: true }],
+  ])('%s sends the turn', async (_name, touch, modifiers) => {
+    setTouch(touch);
     const { field } = await mountInput('investigation');
     const turn = vi.spyOn(api, 'investigationTurn');
     await field.setValue('Look around');
-    await field.trigger('keydown', { key: 'Enter' });
-    expect(turn).not.toHaveBeenCalled();
-    await field.trigger('keydown', { key: 'Enter', ctrlKey: true });
+    await field.trigger('keydown', { key: 'Enter', ...modifiers });
     await flushPromises();
     expect(turn).toHaveBeenCalledOnce();
     expect(field.element.value).toBe('');
+  });
+
+  it.each([
+    ['Shift+Enter (new line)', false, { shiftKey: true }],
+    ['Enter while composing a character', false, { isComposing: true }],
+    ['Enter on a touch screen (new line)', true, {}],
+  ])('%s does not send the turn', async (_name, touch, init) => {
+    setTouch(touch);
+    const { field } = await mountInput('investigation');
+    const turn = vi.spyOn(api, 'investigationTurn');
+    await field.setValue('Look around');
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+      ...init,
+    });
+    field.element.dispatchEvent(event);
+    await flushPromises();
+    // Not prevented: the browser inserts the new line itself.
+    expect(event.defaultPrevented).toBe(false);
+    expect(turn).not.toHaveBeenCalled();
+    expect(field.element.value).toBe('Look around');
   });
 
   it('ENG-014: the resolution mode plays a resolution turn', async () => {
