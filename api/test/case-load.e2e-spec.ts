@@ -127,6 +127,52 @@ describe('loadCase', () => {
     expect(content).toMatchObject({ active: true, title: file.title });
   });
 
+  it('DATA-024: every relation links rows of the same case only, after a creation and after an update', async () => {
+    /** The case of every linked row, per relation. */
+    const linkedCases = async (id: string) => {
+      const { actions, endings } = (await rowsOf(id))!;
+      const cases = (rows: { caseId: string }[]) => rows.map((r) => r.caseId);
+      return {
+        requires: actions.flatMap((a) => cases(a.requires)),
+        requiresItems: actions.flatMap((a) => cases(a.requiresItems)),
+        helpedBy: actions.flatMap((a) => cases(a.helpedBy)),
+        gives: actions.flatMap((a) => cases(a.gives)),
+        endings: endings.flatMap((e) => cases(e.requiresItems)),
+      };
+    };
+    const times = (id: string, count: number) => Array<string>(count).fill(id);
+
+    // Another case with the same codes: a link by code alone could reach its rows.
+    const other = uniqueFile();
+    await load(other);
+    const file = uniqueFile();
+    await load(file);
+    expect(await linkedCases(file.id)).toEqual({
+      requires: times(file.id, 1),
+      requiresItems: times(file.id, 1),
+      helpedBy: times(file.id, 1),
+      gives: times(file.id, 4),
+      endings: times(file.id, 2),
+    });
+
+    file.actions.open_chest.requires = ['open_door', 'search_drawer'];
+    file.actions.open_chest.requires_items = ['key'];
+    file.actions.open_door.helped_by = ['key', 'knife'];
+    file.actions.open_door.gives = ['key'];
+    file.endings.acquitted.requires_items = ['letter', 'knife'];
+    await load(file);
+    expect(await linkedCases(file.id)).toEqual({
+      requires: times(file.id, 2),
+      requiresItems: times(file.id, 2),
+      helpedBy: times(file.id, 2),
+      gives: times(file.id, 5),
+      endings: times(file.id, 3),
+    });
+    expect(await linkedCases(other.id)).toMatchObject({
+      gives: times(other.id, 4),
+    });
+  });
+
   it('2.3: stores every string trimmed', async () => {
     const file = uniqueFile();
     file.title = '  Padded title ';
