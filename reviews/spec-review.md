@@ -1,56 +1,48 @@
-Branch feat/f8-resolution-ui compared as `origin/main...HEAD`: 6 files reviewed.
+Branch feat/f9-checkout-ui compared with origin/main...HEAD (written as `origin/main...feat/f9-checkout-ui`), 5 files reviewed.
 
-Uncommitted changes (`.gitignore`) exist and are not part of the review.
+OPS-038: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist in the worktree.
 
-OPS-038 OK: `/home/lenovo/Bureau/CasePrompt/scripts/review.mjs` and `/home/lenovo/Bureau/CasePrompt/.github/workflows/spec-review.yml` both exist.
+### frontend/src/components/PlanCard.vue
 
-### frontend/src/components/game/CourtHeader.vue
+- API-055 OK: the plan name shown is `plan.name` from the `PlanView` prop, never the enum value (PlanCard.vue:12).
+- API-025 / 0.1 OK: the games per month, price and currency all come from the `PlanView` prop, with nothing hard-coded (PlanCard.vue:13-14).
+- API-052 OK: every text is rendered with `{{ }}`, with no `v-html` (PlanCard.vue:12-14).
+- Section 0 OK: the code and the UI text are in English (PlanCard.vue:13).
 
-- ENG-061 OK: only visible case fields are shown: `resolutionCharacter`, `resolutionImage` and `title` (CourtHeader.vue:16-21).
-- ENG-063 OK: no `scene.description` or `scene.details` is shown, and the scene header is replaced in the resolution, not extended (CourtHeader.vue:14-22).
-- API-052 OK: the character and the title are rendered with `{{ }}`, no `v-html` (CourtHeader.vue:20-21).
-- 0.1 OK: no configuration value is hard-coded, and the image URL comes from `api.imageUrl` (CourtHeader.vue:16).
+### frontend/src/views/CheckoutView.spec.ts
 
-### frontend/src/components/game/EndingCard.vue
+- Section 0 OK: the tests are in English and named after the rule IDs they check (API-056, API-051, API-026, OPS-006) (CheckoutView.spec.ts:85-206).
+- API-025 / 0.1 OK: the fixtures use names, prices and a currency that are not the defaults, so the tests would catch hard-coded plan data (CheckoutView.spec.ts:21-37).
 
-- ENG-077 OK: the reached ending's outcome and text are shown from `EndingView` (EndingCard.vue:23-31).
-- API-052 OK: the ending text is rendered with `{{ }}`, never `v-html` (EndingCard.vue:30).
-- Section 0 OK: the outcome is shown through `OUTCOME_LABELS` ("Won", "Mixed", "Lost"), so the enum values never appear on screen (EndingCard.vue:28).
-- ENG-082 OK: "Play again" emits `replay`, which GameView maps to `startGame(case.id)`, the same `POST /api/games` as a start (EndingCard.vue:34, GameView.vue:254).
+### frontend/src/views/CheckoutView.vue
 
-### frontend/src/components/game/GoToTrialButton.vue
+- API-056 OK: the page shows the plan name and price, a "Discount code" field with an "Apply" button, and the total (CheckoutView.vue:95-126).
+- API-056 OK: "Confirm" is enabled only when the quote's total is `"0.00"` and no request is running, and changing the code throws the quote away (CheckoutView.vue:23-31, 130).
+- API-056 OK: the only field is the discount code (no card, bank or billing field), and the exact sentence "This is a school project: no payment is taken." is shown (CheckoutView.vue:103-109, 128).
+- OPS-006 OK: the discount field starts empty (`ref('')`), so no code is shown on the page (CheckoutView.vue:19).
+- API-026 OK: both calls send only `plan: 'PREMIUM'` (the enum value used as a request parameter, never displayed) with the code, and "Confirm" calls `POST /api/checkout`, which checks the code again (CheckoutView.vue:59, 72).
+- API-051 OK: error texts come from `messageFor(errorCode)` / `ErrorCard`, chosen by `code` and never from the API's `message` (CheckoutView.vue:88-91, 116-118).
+- API-055 OK: the plan name is `plan.name` from `GET /api/plans`, and no enum value appears on screen (CheckoutView.vue:95).
+- API-025 / 0.1 OK: the price and currency come from `GET /api/plans` and the quote, never hard-coded (CheckoutView.vue:41-42, 96, 123-124).
+- API-052 OK: everything is rendered with `{{ }}`, with no `v-html` (CheckoutView.vue:95-128).
+- API-010 / API-011 OK: the only code set locally is `INTERNAL_ERROR`, which is in the list of API-011 (CheckoutView.vue:44, 90).
+- Section 0 OK: the code, comments and UI text are in English (CheckoutView.vue:84, 105, 128).
 
-- API-054 OK: the first "Go to trial" click only shows a confirmation in place, and `api.goToTrial` is called only from the confirm button (GoToTrialButton.vue:30-34, 44-58, 80-82).
-- ENG-015 OK: the request sends only the game id with no body, and "Keep investigating" or Escape cancel without a call (GoToTrialButton.vue:36-42, 49).
-- API-051 OK: the error text comes from `messageFor(errorCode)`, never from the API's `message` (GoToTrialButton.vue:72).
-- API-002 OK: an expired session goes through `auth.handleApiError` (GoToTrialButton.vue:52).
-- API-052 OK: no `v-html`, and every text is rendered with `{{ }}` (GoToTrialButton.vue:61-86).
+### frontend/src/views/PlansView.spec.ts
 
-### frontend/src/components/game/TurnHistory.vue
+- Section 0 OK: the tests are in English and named after the rule IDs they check (API-025, API-055, OPS-005, API-026, API-051) (PlansView.spec.ts:67-131).
+- API-025 / 0.1 OK: the fixtures use names, limits and prices that are not the defaults, so the tests would catch hard-coded plan data (PlansView.spec.ts:16-32).
 
-- ENG-091 OK: every turn is still listed in order, and the "Trial" heading is added only above the first `RESOLUTION` turn (TurnHistory.vue:13-18, 48-53).
-- API-053 / PRIV-005 OK: every narration still carries the "AI-generated" label (TurnHistory.vue:65-67).
-- API-052 / ENG-062 OK: the player text, narration and `result` are rendered with `{{ }}` (TurnHistory.vue:59, 69, 83).
+### frontend/src/views/PlansView.vue
 
-### frontend/src/views/GameView.spec.ts
-
-- API-054 OK: a test checks that `goToTrial` is not called before confirmation, nor after "Keep investigating", and is called exactly once after confirming (GameView.spec.ts:360-377).
-- API-050 / API-051 OK: a test checks that a refused trial shows the message from the code, never the developer text, and keeps the typed text (GameView.spec.ts:426-445).
-- ENG-072 / ENG-077 OK: tests cover the last-reply notice and the ending shown after a final resolution turn (GameView.spec.ts:379-404).
-- Test naming OK: tests use Vitest `vi.fn()` and are named after rule IDs.
-
-### frontend/src/views/GameView.vue
-
-- ENG-015 OK: "Go to trial" is offered only in a non-blocked `INVESTIGATION` (GameView.vue:54-56, 316-321), and refusals with `WRONG_PHASE`, `GAME_FINISHED` or `GAME_BLOCKED` reload the game (GameView.vue:166-169).
-- API-050 OK: `TurnInput` stays mounted when the game moves from investigation to resolution, and `keepInput` keeps it after `WRONG_PHASE`, so the typed text survives (GameView.vue:48-52, 160-164, 303-315).
-- API-057 OK: the input limit is still `game.playerTextMax`, never hard-coded (GameView.vue:309).
-- ENG-063 OK: `SceneHeader` (image, title, intro) is used only in the investigation, and `CourtHeader` shows only visible resolution fields (GameView.vue:205-219).
-- ENG-077 OK: `applyTurn` stores `result.ending`, and the ending card is shown once the game is `FINISHED` (GameView.vue:126, 249-255).
-- ENG-043 OK: a blocked game shows no input, no "Go to trial" and no last-reply notice (GameView.vue:51, 55, 63).
-- 0.1 OK: no configuration constant is hard-coded, and `resolutionTurnsLeft === 1` is the final-turn definition of ENG-072, not a constant (GameView.vue:59-64).
-- API-052 OK: no `v-html` in the template.
-- ENG-072 WARNING: the final-turn notice hard-codes "Last reply: the judge will decide." instead of using `game.case.resolutionCharacter`, so it is wrong for a case whose resolution character is not a judge (GameView.vue:298).
+- API-025 OK: the list of plans is read from `GET /api/plans` only, and nothing about plans is hard-coded (PlansView.vue:25-26, 44).
+- API-055 OK: each plan is shown through `PlanCard` with its configured name, and the enum value is only compared in code, never displayed (PlansView.vue:44-48).
+- OPS-005 OK: a non-premium player reaches the checkout page through an "Upgrade" link, and nothing is charged (PlansView.vue:48-50).
+- API-051 OK: a failed load shows `ErrorCard`, whose text is chosen from the code (PlansView.vue:28, 41).
+- API-052 OK: there is no `v-html`, and the texts use `{{ }}` (PlansView.vue:45-50).
+- 0.1 OK: no configuration constant is hard-coded (PlansView.vue:1-54).
+- Section 0 OK: the code, comments and UI text are in English (PlansView.vue:18-19, 46, 49).
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 1, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
 ```
