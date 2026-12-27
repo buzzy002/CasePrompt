@@ -77,15 +77,20 @@ onMounted(load);
 <template>
   <ErrorCard v-if="loadError" :code="loadError" />
 
-  <PaperCard v-else compact :has-paperclip="false">
+  <PaperCard
+    v-else
+    compact
+    :has-paperclip="false"
+    class="flex min-h-0 flex-col"
+  >
     <h2 class="m-0 mb-4 text-lg font-bold">Users</h2>
 
     <p v-if="users === null" class="m-0 text-sm">Loading the users…</p>
 
     <!-- A wide table scrolls in its own container (DESIGN.md, section 8). -->
-    <div v-else class="overflow-x-auto">
+    <div v-else class="min-h-0 overflow-auto">
       <table class="w-full border-collapse text-left text-sm">
-        <thead>
+        <thead class="sticky top-0 z-10 bg-paper">
           <tr class="border-b-2 border-noir text-xs">
             <th scope="col" class="py-2 pr-4">Email</th>
             <th scope="col" class="py-2 pr-4">Role</th>

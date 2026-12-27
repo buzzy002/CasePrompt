@@ -30,7 +30,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('AdminView (F12)', () => {
+describe('AdminView (F12, F13)', () => {
   it('OPS-023: opens on the users and the simulated failure', async () => {
     const { wrapper, tab } = await mountPage();
 
@@ -39,22 +39,44 @@ describe('AdminView (F12)', () => {
     expect(wrapper.text()).toContain('Simulated failure');
   });
 
-  it('OPS-023: the Costs tab is there, without the users', async () => {
+  it('OPS-023: the Costs tab shows the figures, without the users', async () => {
     const { wrapper, tab } = await mountPage();
     await tab('Costs').trigger('click');
+    await flushPromises();
 
     expect(tab('Costs').attributes('aria-selected')).toBe('true');
     expect(tab('Users').attributes('aria-selected')).toBe('false');
-    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Costs',
+      'Per player',
+      'Per day',
+    ]);
+    // The mock's own rows.
+    expect(wrapper.get('[data-test="per-player"]').text()).toContain('Rookie');
   });
 
-  it('the arrow keys go from one tab to the other', async () => {
+  it('OPS-023: the Call log tab shows the calls', async () => {
+    const { wrapper, tab } = await mountPage();
+    await tab('Call log').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Call log',
+    ]);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5);
+  });
+
+  it('the arrow keys go round the tabs', async () => {
     const { tab } = await mountPage();
     await tab('Users').trigger('keydown', { key: 'ArrowRight' });
     expect(tab('Costs').attributes('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(tab('Costs').element);
 
     await tab('Costs').trigger('keydown', { key: 'ArrowLeft' });
+    expect(tab('Users').attributes('aria-selected')).toBe('true');
+    await tab('Users').trigger('keydown', { key: 'ArrowLeft' });
+    expect(tab('Call log').attributes('aria-selected')).toBe('true');
+    await tab('Call log').trigger('keydown', { key: 'ArrowRight' });
     expect(tab('Users').attributes('aria-selected')).toBe('true');
   });
 

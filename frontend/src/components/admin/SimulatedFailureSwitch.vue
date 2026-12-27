@@ -6,16 +6,17 @@ import type { AiFailureKind, ErrorCode } from '../../api/types.js';
 import { useAuthStore } from '../../stores/auth.js';
 import ErrorCard from '../common/ErrorCard.vue';
 import PaperCard from '../common/PaperCard.vue';
+import { FAILURE_LABELS } from './failures.js';
 
 const auth = useAuthStore();
 const id = useId();
 
 const OPTIONS: { kind: AiFailureKind | null; label: string }[] = [
   { kind: null, label: 'Off' },
-  { kind: 'TIMEOUT', label: 'Timeout' },
-  { kind: 'UNAVAILABLE', label: 'Unavailable' },
-  { kind: 'CREDIT_EXHAUSTED', label: 'Credit exhausted' },
-  { kind: 'UNUSABLE', label: 'Unusable answer' },
+  ...(Object.keys(FAILURE_LABELS) as AiFailureKind[]).map((kind) => ({
+    kind,
+    label: FAILURE_LABELS[kind],
+  })),
 ];
 
 // Nothing is shown as chosen before the API has said which failure is on.
