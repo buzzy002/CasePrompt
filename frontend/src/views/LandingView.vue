@@ -17,7 +17,8 @@ const loading = ref(true);
 const loadError = ref<ErrorCode | null>(null);
 
 // GET /api/cases needs an account, but the images are public (API-041): the file name of the
-// scene shown here is written down. If that case is retired one day, the photo is left out.
+// scene and the title of the case are written down here, so a change of the case file must
+// be copied. If the image cannot be loaded, the photo is left out.
 const SCENE_IMAGE = 'bernaise-office.jpg';
 const hasPhoto = ref(true);
 
@@ -115,7 +116,7 @@ onMounted(async () => {
       </PaperCard>
 
       <section
-        class="flex flex-col gap-6 md:gap-3 lg:max-h-84 lg:grow roomy:max-h-96 roomy:gap-6"
+        class="flex flex-col gap-6 md:gap-3 lg:max-h-84 lg:min-h-fit lg:grow roomy:max-h-96 roomy:gap-6"
       >
         <h2 class="text-2xl font-bold md:text-lg roomy:text-2xl">
           How it works
