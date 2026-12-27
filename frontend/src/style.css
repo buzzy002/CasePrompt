@@ -5,6 +5,9 @@
 @import '@fontsource/courier-prime/400-italic.css';
 @import 'tailwindcss';
 
+/* A window large enough, in both directions, for the airy version of the landing page. */
+@custom-variant roomy (@media (min-width: 64rem) and (min-height: 56rem));
+
 /* Tailwind v4 theme */
 @theme static {
   --color-bg-dark: #1a1613;
@@ -19,6 +22,9 @@
      4.6:1 on it (DESIGN.md, section 2). */
   --color-paper: #efe8d5;
   --color-paper-edge: #d4cab4;
+  /* Sticky notes, and the back of their folded corner. */
+  --color-note: #ecd27a;
+  --color-note-dark: #c9ab4c;
   --color-clip: #7d838c;
   --color-clip-shine: #b9bec5;
   --color-clip-shadow: rgba(0, 0, 0, 0.35);

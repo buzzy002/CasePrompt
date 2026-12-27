@@ -29,14 +29,17 @@ const firstPlan = computed(
 const STEPS = [
   {
     title: 'Investigate',
+    tilt: '-rotate-2',
     text: 'Look around, open drawers, follow your ideas. There is no list of actions: you write what you do, in your own words.',
   },
   {
     title: 'Collect the evidence',
+    tilt: 'rotate-1',
     text: 'What you find goes into your evidence file. Some items prove something, others lead nowhere.',
   },
   {
     title: 'Win the trial',
+    tilt: '-rotate-1',
     text: 'In court, you argue your case with what you found. What you missed, you cannot use.',
   },
 ];
@@ -53,19 +56,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-5xl flex-col gap-14 pt-2">
+  <!-- From md up, the notes of "How it works" must show without scrolling, even in a low
+       window: everything above them is compact, unless the window is roomy (style.css). -->
+  <div class="mx-auto flex max-w-5xl flex-col gap-12 md:gap-5 roomy:gap-14">
     <!-- The case file: the welcome on the left, the photo of the scene on the right. -->
-    <PaperCard>
+    <PaperCard compact class="max-md:p-8 roomy:p-10">
       <div
-        class="grid items-center gap-8"
-        :class="{ 'lg:grid-cols-2 lg:gap-12': hasPhoto }"
+        class="grid items-center gap-8 roomy:gap-12"
+        :class="{ 'md:grid-cols-[1fr_auto]': hasPhoto }"
       >
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4 md:gap-2 roomy:gap-4">
           <p class="text-sm font-bold text-stamp">
             {{ auth.isLoggedIn ? 'Welcome back.' : 'Welcome to CasePrompt.' }}
           </p>
-          <h1 class="text-3xl leading-tight font-bold sm:text-4xl">
-            Solve the case. <br class="hidden sm:block" />Then prove it.
+          <h1
+            class="text-3xl leading-tight font-bold text-balance roomy:text-4xl"
+          >
+            Solve the case. Then prove it.
           </h1>
           <p>
             Someone is dead, and the room still holds the answer. Type what you
@@ -85,7 +92,7 @@ onMounted(async () => {
 
         <figure
           v-if="hasPhoto"
-          class="m-0 rotate-1 border border-paper-edge bg-cream p-3"
+          class="m-0 rotate-1 border border-paper-edge bg-cream p-3 md:w-72 md:p-2 roomy:w-[29rem] roomy:p-3"
         >
           <img
             :src="api.imageUrl(SCENE_IMAGE)"
@@ -93,28 +100,44 @@ onMounted(async () => {
             class="block aspect-video w-full object-cover"
             @error="hasPhoto = false"
           />
-          <figcaption class="pt-3 text-center text-sm">
+          <figcaption
+            class="pt-3 text-center text-sm md:pt-1.5 md:text-xs roomy:pt-3 roomy:text-sm"
+          >
             Who killed Professor Bernaise?
           </figcaption>
         </figure>
       </div>
     </PaperCard>
 
-    <section class="flex flex-col gap-6">
-      <h2 class="text-2xl font-bold">How it works</h2>
-      <ol class="m-0 grid list-none gap-6 p-0 md:grid-cols-3">
+    <section class="flex flex-col gap-6 md:gap-3 roomy:gap-6">
+      <h2 class="text-2xl font-bold md:text-lg roomy:text-2xl">How it works</h2>
+      <!-- Three sticky notes, a little askew. The corner at the bottom right is cut off, and a
+           darker triangle shows the back of the paper folded over it. -->
+      <ol class="m-0 grid list-none gap-8 p-0 md:grid-cols-3">
         <li
           v-for="(step, index) in STEPS"
           :key="step.title"
-          class="flex flex-col gap-3 bg-kraft p-6 text-noir"
+          class="relative flex flex-col gap-2 bg-note p-6 pb-10 text-noir md:gap-1 md:p-4 md:pb-8 lg:pb-5 roomy:gap-2 roomy:p-6 roomy:pb-10 [clip-path:polygon(0_0,100%_0,100%_calc(100%-1.75rem),calc(100%-1.75rem)_100%,0_100%)] after:absolute after:right-0 after:bottom-0 after:size-7 after:bg-note-dark after:[clip-path:polygon(0_0,100%_0,0_100%)] roomy:min-h-72"
+          :class="step.tilt"
         >
-          <h3 class="text-lg font-bold">{{ index + 1 }}. {{ step.title }}</h3>
-          <p class="text-sm leading-relaxed">{{ step.text }}</p>
+          <div
+            class="flex flex-col gap-2 font-bold md:flex-row md:items-baseline roomy:flex-col"
+          >
+            <span
+              class="text-3xl md:text-xl roomy:text-3xl"
+              aria-hidden="true"
+              >{{ index + 1 }}</span
+            >
+            <h3 class="text-lg md:text-base roomy:text-lg">
+              {{ step.title }}
+            </h3>
+          </div>
+          <p class="text-sm leading-relaxed roomy:text-base">{{ step.text }}</p>
         </li>
       </ol>
     </section>
 
-    <section class="flex flex-col gap-6">
+    <section class="flex flex-col gap-6 md:pt-6 roomy:pt-0">
       <div class="flex flex-col gap-2">
         <h2 class="text-2xl font-bold">Plans</h2>
         <p v-if="firstPlan" class="text-sm">
