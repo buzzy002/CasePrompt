@@ -6,7 +6,7 @@ Three sources, in this order:
 
 1. **`docs/SPEC.md` wins over everything.** The rules quoted here (API-050 to API-057, PRIV-004, PRIV-005, ENG-063, ENG-090, ENG-091) are requirements, and the review agent checks them in the Vue code.
 2. **The code comes next**: `frontend/src/style.css` and `frontend/src/components/common/`. If this file and the code disagree, the code is right and this file must be fixed.
-3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements.
+3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements. The parts marked *Agreed*, with a step (N4, N12, N15, N16), are visual changes accepted in N1 that are not in the code yet: until that step is merged, the current look stays right.
 
 > Status (27 December 2026): the identity is **provisional**. The shared components exist; the cases page, the games page (F5) and the reading part of the game screen (F6) use them. The rest of the game screen (F7, F8) and the other views are still to build.
 
@@ -83,10 +83,13 @@ With a single font, the player cannot tell the authors' text from the model's te
 ## 4. Shapes, spacing and motion
 
 - **Corners**: square. Buttons and cards have no rounded corners. The only round shape is the paperclip.
+  - *Agreed (N16)*: the buttons get slightly rounded corners, from 2 to 4 px; N16 picks the value from screenshots, before and after. The same value goes everywhere at once: every `BaseButton`, the tabs of the admin page (top corners only), the slip of the user menu and the list of `BaseSelect`. What is paper or cardboard stays square: cards, sticky notes, the folder, the slips of the history, and the fields.
+  - *Agreed (N12)*: a second round shape, the pin of the sticky notes (section 5).
 - **Inputs**: no box, only a 2 px line underneath (`border-b-2`), like a form to fill in.
-- **Shadow**: only the paper card has one (`shadow-2xl`): it is a sheet of paper lying on the desk. No other element gets a shadow.
+- **Shadow**: only the paper card has one (`shadow-2xl`): it is a sheet of paper lying on the desk. No other element gets a shadow. The paperclip has only a thin one of its own on the sheet (`clip-shadow`), and the pin gets the same (*agreed, N12*).
 - **Spacing**: the Tailwind scale. Top bar: `px-6 py-4`. Page content (`main`): `p-6`. Paper card: `p-8`, `sm:p-10`, or `p-5` when `compact` (game screen).
 - **Motion**: almost none. Colour transitions of 150 ms on buttons and inputs, nothing else. No entrance animation.
+  - *Agreed (N4)*: one exception, the `_` of the logo, which blinks like the cursor of a terminal (section 9): about once a second, in CSS only. It stays still, and visible, for a visitor who asked for less motion (`prefers-reduced-motion`). Nothing else blinks.
 - **Scroll bars**: `kraft-dark` on a transparent track, set once in `style.css`: the default white one is glaring on the desk.
 - **Blur**: only behind the enlarged scene image (section 7).
 
@@ -103,6 +106,13 @@ In `frontend/src/components/common/`:
 | `PaperCard` | Beige paper (`paper`), fine border (`paper-edge`), shadow, optional paperclip at the top right (`hasPaperclip`, on by default): its inner loop lies on the paper and its outer loop goes behind the sheet. `compact` reduces the padding | Every block of content: forms, game history, legal text, dashboard tiles |
 | `ErrorCard` | A `PaperCard` without paperclip, holding the message chosen from the `code` (API-051) in bold `text-stamp`, with `role="alert"`; an optional slot for a follow-up link | Every error shown on a page: errors never go on the dark desk |
 
+*Agreed*, still to build:
+
+| Component | Look | When |
+| --- | --- | --- |
+| Pin (N12) | A round `stamp` head with a `stamp-light` highlight and the thin shadow of the paperclip, centred at the top of the note. It never touches the number or the title, even in a low window. Decoration only: `aria-hidden="true"` | On the three sticky notes of the landing page ("How it works"), and nowhere else: a paper card has its paperclip |
+| Tour bubble (N15) | A small sheet of `paper` with a `paper-edge` border, `noir` text in Courier Prime and square corners, without shadow or paperclip. Its buttons are `BaseButton`s, or look the same | The guided tour of the game screen (section 7) |
+
 In `frontend/src/components/game/`, for the game screen only:
 
 | Component | Look | When |
@@ -118,6 +128,7 @@ Rules for using them:
 - **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
 - **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
 - **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account. The enlarged scene image is the only dialog: it shows, it never asks.
+- **Active page** (*agreed, N4*): in the top bar, the link of the current page has a 2 px `kraft` line under it. The text stays `cream`, so the line is not mistaken for the hover, and `aria-current="page"` says the same to screen readers.
 
 ## 6. What the spec requires on screen
 
@@ -161,6 +172,11 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 - **Input** (*proposal*): a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
 - **Waiting** (*proposal*): while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
 - **Errors**: the message chosen from the `code` (API-051), on the paper, in `text-stamp`. The player's text stays in the field (API-050). A blocked game (`blocked: true`) says that it can no longer be played, and hides the input.
+- **Guided tour** (*agreed, N15*): a "How to play" button starts a tour of the screen, one bubble per area: the scene, the input, the counter, the evidence file, then "Go to trial". It starts by itself only the first time a game is opened in this browser.
+  - Like the enlarged image, the bubbles are an exception to the rule against windows over the page. They explain, they never ask: "Go to trial" keeps its confirmation in place.
+  - The rest of the page stays visible under a `noir` veil, without blur. The bubbles appear without animation, even if the library has one by default.
+  - The player can skip the tour at any bubble, with a button or Escape, and follow it with the keyboard. Below `md`, the page scrolls to each area.
+  - The texts give no clue about the case.
 - **End of the game**: a paper card above the folder, with the ending text and the outcome label written out ("Won", "Mixed", "Lost"). The label is a stamp in the colour of the outcome: `won`, `mixed`, or `stamp` for a lost case (section 2).
 
 ## 8. Small screens
@@ -174,6 +190,7 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 ## 9. Images and logo
 
 - **Logo**: the word "CasePrompt", bold, in the top bar. No picture.
+  - *Agreed (N4)*: "CasePrompt_", with a blinking `_` (section 4), in `cream` like the word: `stamp` is too dark on the top bar. It is decoration, so `aria-hidden="true"`: the name of the site stays "CasePrompt".
 - **Favicon**: still the Vite default (`frontend/public/favicon.svg`): to replace (section 11).
 - **Case images**: in `cases/images/`, served by the API (API-040, API-041), file names matching `^[a-z0-9-]+\.(png|jpg|webp)$`. Night palette, desk lamp light, readable in the centre if the image is cropped.
 - **Alternative text**: a scene image has an `alt` that describes the place. A thumbnail next to the case title has an empty `alt`, since the title already says it.
@@ -190,10 +207,11 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 - Add a new hexadecimal value in a component, or a second red.
 - Write `text-stamp` on the dark desk.
 - Use pure white for text, except the existing danger button.
-- Put a shadow on anything other than the paper card, or a gradient in the interface (gradients belong in the images).
+- Put a shadow on anything other than the paper card (section 4 gives the two small exceptions), or a gradient in the interface (gradients belong in the images).
 - Load another font, a weight other than 400 or 700, or anything from Google Fonts.
 - Use `v-html`, or show an API `message` to the player.
-- Confirm with a modal window, or open a dialog for anything other than the enlarged scene image.
+- Confirm with a modal window, or open a dialog for anything other than the enlarged scene image. The bubbles of the guided tour are allowed too (*agreed, N15*).
+- Animate anything other than the colour transitions and the `_` of the logo (*agreed, N4*).
 - Blur anything other than the page behind that image.
 - Put a `BaseInput` on the dark desk.
 
