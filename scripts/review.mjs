@@ -4,7 +4,7 @@
 //   node scripts/review.mjs record <report>   writes reviews/spec-review.md and .json
 //   node scripts/review.mjs check             CI: fails unless the committed review is fresh and clean
 //
-// The base the Pull Request is compared with is REVIEW_BASE (default origin/main).
+// The base the Pull Request is compared with is REVIEW_BASE (default origin/dev, OPS-030).
 // Only Node built-ins are used, so CI needs no npm install.
 //
 // diffSha256, the hash of the changes of the Pull Request, is computed as follows:
@@ -34,7 +34,7 @@ export const AGENT_PATH = '.claude/agents/spec-reviewer.md';
 export const REVIEW_DIR = 'reviews';
 export const REPORT_MD = `${REVIEW_DIR}/spec-review.md`;
 export const REPORT_JSON = `${REVIEW_DIR}/spec-review.json`;
-export const DEFAULT_BASE = 'origin/main';
+export const DEFAULT_BASE = 'origin/dev';
 
 const EXEMPT_DIRS = ['docs/', 'cases/', '.claude/', 'reviews/'];
 const EXEMPT_FILES = ['scripts/review.mjs', '.github/workflows/spec-review.yml'];

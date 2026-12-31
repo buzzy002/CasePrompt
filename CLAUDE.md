@@ -19,7 +19,9 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
   comments, tests, commit messages, PRs and review comments.
 - Never work around a rule, even if it looks wrong or inconvenient. If a rule blocks you,
   is ambiguous, or conflicts with the task, stop and ask; propose a spec change instead.
-- Items under "Possible improvements" are not requirements.
+- Items under "Possible improvements" are not requirements. Neither are the sections of chapter 7
+  whose status is *planned*: do not build them outside their own step. The PR of a step changes
+  the status of its section to *in force*.
 
 ## Conventions (from the spec)
 
@@ -51,6 +53,12 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
 
 ## Workflow
 
+- Branch from `dev` and open every Pull Request against `dev`, never `main` (OPS-030):
+  `git fetch origin && git switch -c <branch> origin/dev`, then `gh pr create --base dev`.
+- `main` is production: a merge into it deploys the site (OPS-032). It only receives the
+  release, a Pull Request from `dev` merged with a merge commit (no squash, no rebase).
+  Open a release only when asked to. Urgent fixes go through `dev` too.
+- Never push directly to `dev` or `main`.
 - One step per branch and per Pull Request; the PR title starts with the step ID
   (`P0: ...`).
 - Stay in the step's scope. If you need something another step owns and it does not exist
