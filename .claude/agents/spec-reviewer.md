@@ -95,6 +95,10 @@ that the other request gets 429 `QUOTA_EXHAUSTED`.
 
 - Files in `reviews/`: generated reports, not code (OPS-037).
 - Anything listed under "Possible improvements" at the end of the spec: never flag its absence.
+- The sections of chapter 7 whose status is *planned*: never flag their absence, and compare the
+  code with chapters 1 to 6 as written. A section *in force* is normative and wins over the text
+  it amends. If the Pull Request builds a step (its branch or commits name it, e.g. N9) and leaves
+  its section *planned*, that is a BLOCKER on chapter 7.
 - The rules OPS-037 takes away from you:
   - checked by hand: OPS-030, the "never edited after merge" part of DATA-001, the compatibility
     part of OPS-033, and SEC-009;

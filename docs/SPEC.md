@@ -1,6 +1,6 @@
 # Case Prompt — Specification
 
-> Version 1.16 · 31 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
+> Version 1.17 · 31 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
 > This file is normative. Code is reviewed against it, rule by rule.
 
 ## 0. Conventions
@@ -9,7 +9,8 @@
 - Every rule has a stable ID (`ENG-012`). Tests, Pull Requests and review comments cite IDs. An ID is never reused; a removed rule stays listed as `(removed)`.
 - A rule that conflicts with the analysis wins over the analysis. Every such change is listed in the "Changes from the analysis" section of its chapter.
 - The branches `feat/api`, `feat/auth`, `feat/front/Mika` and `docs/project-analysis` are archives: since 5 December 2026 the project restarts from a clean `main`, and none of them is merged. The sections called "Changes from the analysis and from the code" describe those archives as history. The reviewed code is the one in the Pull Request, on top of its base branch: `dev` (OPS-030).
-- Everything is in English for now: narration, case texts, interface, error messages, code and this file. Supporting several languages is a possible improvement, not a requirement (see "Possible improvements" at the end). Messages chosen by `code` (3.4) are already easy to translate later.
+- Everything is in English for now: narration, case texts, interface, error messages, code and this file. French is planned for what the player sees, in steps (7.1 to 7.4); nothing is translated before its step.
+- Chapters 1 to 6 describe the code as it is. Chapter 7 holds the changes already decided but not built yet; each of its sections becomes a requirement only when its status says *in force*.
 - O1 to O7 are the objectives of the course brief, numbered as in the analysis. They explain why a rule exists; they are not rules themselves.
 - "Case" = the authored content of one scenario. "Game" = one playthrough of a case by one player.
 - The "id" of an action, item or ending (chapters 1 to 3) is its key in the case file, stored in the database as `code` (chapter 4). The database's own UUIDs never leave the server.
@@ -992,11 +993,178 @@ As an estimate for pricing, not a rule: a game makes about `action_limit` + `RES
 
 ---
 
+## 7. Planned changes
+
+What comes after version 1 of the game, one section per step of the project board. Chapters 1 to 6 describe the code as it is today.
+
+- Each section has a **status**. While it is *planned*, nothing in it is a requirement: its absence is never a finding, and code outside its step does not anticipate it.
+- The Pull Request of the step changes the status to *in force*. From that Pull Request on, the section is normative, and it wins over the text of chapters 1 to 6 that it amends. A Pull Request that builds a step and leaves its section *planned* breaks this chapter.
+- Folding a section in force into chapters 1 to 6 is a separate documentation change. Rule IDs do not change when they move.
+
+### 7.1 Languages of the interface (N6)
+
+**Status: planned**
+
+The site exists in English (`EN`) and French (`FR`). English stays the language of the code, this file, the case files of CASE-001, every secret text and every API `message`.
+
+- **API-027** The language is a setting of the account. `PATCH /api/auth/me` (signed in, body `{ language }`, `EN` or `FR`) changes it and returns 200 `UserView`. `UserView` gains `language`. The Profile page shows the setting and lets the player change it at any time; the interface follows at once.
+- **API-028** `POST /api/auth/register` accepts an optional `language` (default `EN`). The front end sends the language the interface is in, so a new account starts with it. It is never asked in the form.
+- **API-058** Every text of the interface comes from one dictionary per language, never from a component: buttons, titles, labels, error messages, outcomes, the legal page. A key missing from one dictionary MUST fail the build or a test. The administrator page MAY stay in English. For a signed-in user the language is `UserView.language`; for a visitor it is French when the browser's preferred language is French (`fr`, `fr-BE`…), English otherwise. The `lang` attribute of the page follows it.
+- **DATA-010** New enum `Language { EN, FR }`. `User` gains `language Language @default(EN)`.
+
+Amended rules:
+
+- 0.1: two new constants, `PLAN_FREE_NAME_FR` (default `Recrue`) and `PLAN_PREMIUM_NAME_FR` (default `Détective`). `PLAN_FREE_NAME` and `PLAN_PREMIUM_NAME` are the English names.
+- API-025, API-055: `GET /api/plans` takes an optional query `?language=EN|FR` (default `EN`) and returns `name` in that language. The front end always sends the language of the interface.
+- API-011, 3.4, AI-052: each `code` has one message per language. The English ones do not change; the French ones are in the table below. The front end still picks them from `code`.
+- API-053, PRIV-005: in French, the label is "Généré par IA". API-056: in French, the sentence is « Ceci est un projet scolaire : aucun paiement n'est effectué. »
+- PRIV-001: the language of the account is stored too. PRIV-004: the legal page exists in both languages.
+
+| `code` | Message to the player in French |
+| --- | --- |
+| `VALIDATION_FAILED` | « Vérifiez ce que vous avez saisi. » |
+| `UNAUTHENTICATED` | « Reconnectez-vous. » |
+| `INVALID_CREDENTIALS` | « Email ou mot de passe incorrect. » |
+| `FORBIDDEN` | « Vous n'avez pas le droit de faire cela. » |
+| `NOT_FOUND` | « Cette page n'existe pas. » |
+| `EMAIL_TAKEN` | « Un compte existe déjà avec cet email. » |
+| `GAME_FINISHED` | « Cette partie est terminée. » |
+| `WRONG_PHASE` | « La partie a avancé. Rechargez la page. » |
+| `TURN_IN_PROGRESS` | « Votre action précédente est encore en cours. » |
+| `GAME_BLOCKED` | « Le maître du jeu ne peut pas continuer cette partie. Commencez-en une nouvelle. » |
+| `ALREADY_ON_PLAN` | « Vous avez déjà cet abonnement. » |
+| `INVALID_DISCOUNT_CODE` | « Ce code de réduction n'est pas valide. » |
+| `QUOTA_EXHAUSTED` | « Vous avez utilisé toutes vos parties du mois. » |
+| `TOO_MANY_REQUESTS` | « Trop d'essais. Attendez un moment, puis réessayez. » |
+| `AI_TIMEOUT` | « Le maître du jeu met trop de temps à répondre. Réessayez. » |
+| `AI_UNAVAILABLE` | « Le maître du jeu est indisponible. Votre partie est sauvegardée. » |
+| `AI_CREDIT_EXHAUSTED` | « Les affaires sont suspendues pour le moment. » |
+| `AI_UNUSABLE` | « Le maître du jeu s'est embrouillé. Réessayez. » |
+| `INTERNAL_ERROR` | « Une erreur est survenue. Réessayez. » |
+
+### 7.2 Language of the narration (N7)
+
+**Status: planned** · needs 7.1
+
+- **ENG-084** Every game has a language, set when it is created: the player's language when the case exists in it (CASE-040), `EN` otherwise. Changing the setting of the account (API-027) never changes a game. Until 7.3 is in force no case has a translation, so every new game is in `EN`; tests create `FR` games directly.
+- **AI-016** The templates stay in English and tell the model to narrate in the language of the game, through a new placeholder `language`, rendered `English` or `French`. In French, the narration addresses the player as « vous ». `new_condition` is written in the language of the game too. The player MAY write in any language.
+- **AI-017** In a prompt, every case text that the player can see (the *Visible* column of 2.3) is in the language of the game: `title`, `intro`, `character`, item names (and descriptions, 7.7), action `result`. Secret texts are always in English.
+- **DATA-011** `Game` gains `language Language @default(EN)`. `GameView` gains `language`.
+
+Amended rules:
+
+- AI-010: "narrate in English" becomes AI-016. AI-011: both templates gain `language`. AI-020, AI-030: the language of the game is part of both prompts.
+- AI-061: the narrations of the fake provider stay in English in every game.
+- AI-070, AI-071: every trap test runs in both languages, and `traps.json` holds its player text, and the checks that depend on the wording, for each. Each result records its language. AI-072: CI also fails when a trap test has no result in one of the two languages.
+
+### 7.3 Translated cases (N8)
+
+**Status: planned** · needs 7.1 and 7.2
+
+- **CASE-040** The French texts of a case are in `cases/fr/<id>.json`. The file is optional: a case without it exists in English only. It is not a case file (CASE-001). Its format is defined once, as a Zod schema, and `cases/fr/translation.schema.json` is generated from it, as in CASE-002.
+
+  ```json
+  {
+    "$schema": "./translation.schema.json",
+    "title": "Mort dans le bureau du PDG",
+    "intro": "…",
+    "character": "Juge Moreau",
+    "actions": { "search_drawer": { "result": "…" }, "open_door": { "result": "…" }, "open_chest": { "result": "…" } },
+    "items": { "key": { "name": "Clé en laiton" }, "knife": { "name": "Couteau" }, "letter": { "name": "Lettre de menaces" } },
+    "endings": { "acquitted": { "text": "…" }, "doubt": { "text": "…" }, "convicted": { "text": "…" } }
+  }
+  ```
+
+- **CASE-041** A translation is complete or refused. It holds every visible text of the case and nothing else: `title`, `intro` (`story.intro`), `character` (`resolution.character`), the `result` of every action, the `name` of every item, the `text` of every ending. A missing text, an unknown id, an unknown field (a secret text included) or a duplicate key (CASE-012) is an error. Lengths are those of 2.3.
+- **CASE-042** `case:check` and `case:load` handle a case and its translation together: the translation is found from the case's `id`, validated with it, reported the same way (CASE-031), and written in the same transaction (CASE-033). A translation whose case file does not exist is an error of `case:check` when it runs on every case (CASE-032).
+- **CASE-043** Every text of a translation may change at any time. Removing the translation of a case MUST be refused when a game of that case is in that language, like the structural changes of CASE-034.
+- **DATA-012** New model, written only by the loader. `texts` holds the file of CASE-040 without `$schema`. A row never has `language = EN`.
+
+  ```prisma
+  model CaseTranslation {
+    caseId   String
+    case     Case     @relation(fields: [caseId], references: [id], onDelete: Restrict)
+    language Language
+    texts    Json
+
+    @@id([caseId, language])
+  }
+  ```
+
+  `Case` gains `translations CaseTranslation[]`. Like the join tables of DATA-003, its key is a pair.
+- **ENG-086** Inside a game (`GameView`, `TurnResult`, `GameSummary.caseTitle`), case texts are in the language of the game. In the list and the page of a case (`GET /api/cases`, `GET /api/cases/:caseId`), they are in the player's language when the case exists in it, in English otherwise.
+- **API-059** `CaseView` gains `languages`, the languages the case exists in, `EN` always first. When the player's language is not in it, the front end warns the player before starting or replaying the case: the whole game, narration included, will be in English. The player confirms or cancels, in place, without a modal window. `POST /api/games` is sent only after the confirmation, so a cancelled start uses no quota (ENG-083). The API does not check it.
+
+### 7.4 Changing the language of a running game (N41)
+
+**Status: planned** · needs 7.3
+
+- **ENG-085** A player MAY change the language of a game that is not finished to another language its case exists in. It makes no model call, stores no Turn, and changes only `Game.language`: turns left, items, actions done and conditions stay the same. Case texts (item names, `result`) follow at once, past turns included. Narrations and conditions already written stay in the language they were written in. The next narration is in the new language (AI-016), even if the history of the prompt is not.
+- **API-029** `PATCH /api/games/:gameId` (signed in, body `{ language }`) returns 200 `GameView`. It runs the checks of 1.3 in the same order, turn lock included, without a phase check: `NOT_FOUND`, `TURN_IN_PROGRESS`, `GAME_FINISHED`, `GAME_BLOCKED`, then `LANGUAGE_UNAVAILABLE` when the case does not exist in that language. Asking for the current language changes nothing and succeeds.
+- **API-060** When a player opens a running, unblocked game whose language is not theirs, and its case exists in theirs, the front end offers the change, and says that the narrations already written stay as they are. The player is free to refuse; a refusal is remembered in the browser and the offer is not made again for that game and that language.
+
+Amended rules:
+
+- ENG-084: the language of a game can also change through ENG-085, and in no other way.
+- API-011: new code `LANGUAGE_UNAVAILABLE`, 409, "This case is not available in this language.", « Cette affaire n'existe pas dans cette langue. »
+
+### 7.5 The truth after a win (N9)
+
+**Status: planned**
+
+- **CASE-044** New optional case field `story.epilogue`: string, 1–3000, written for the player: what really happened. Visible once the game is finished with an ending whose `outcome` is `WIN`, never otherwise. Never sent to the model.
+- **ENG-087** `EndingView` gains `epilogue`: the text after a win, `null` in every other case, also when the case has an epilogue the player has not earned. A test MUST check that a game finished with `MIXED` or `LOSS`, and a game not finished, never carry it.
+- **API-061** After a win, when `epilogue` is not null, the ending card has a button that opens it. Otherwise there is no button and nothing tells the player that an epilogue exists. It is rendered as text (API-052).
+- **DATA-013** `Case` gains `epilogue String?`.
+
+Amended rules: CASE-041, when 7.3 is in force: a translation holds `epilogue` if and only if the case has one.
+
+### 7.6 Cover of a case (N10)
+
+**Status: planned**
+
+- **CASE-045** New optional case field `cover`: a file name, same pattern as `scene.image`. Visible. It is seen before playing, so it shows neither the culprit nor a clue.
+- **API-062** `CaseView` gains `cover`, or `null`. The list of cases shows it, and falls back to `sceneImage` when it is null.
+- **DATA-014** `Case` gains `cover String?`.
+
+Amended rules: API-041: the route also serves the file names referenced as `cover`.
+
+### 7.7 Looking at an item (N19)
+
+**Status: planned**
+
+- **CASE-046** Two new optional item fields, both visible once the item is owned: `description`, string, 1–1000 (a whole letter fits), and `image`, a file name with the same pattern as `scene.image`. `description` says what one sees; `meaning` says what it proves, and stays secret.
+- **API-063** `ItemView` gains `description` and `image`, each `null` when absent. In the evidence file, an item with at least one of them can be opened; an item with neither cannot, and shows no magnifying glass. Opening one uses no turn and calls neither the API nor the model, apart from loading the image.
+- **AI-018** The `description` of an owned item is sent to the model in both prompts, so that it never contradicts what the player has read. In `items_owned` (AI-015) it is added at the end of the item's line as ` | the player sees: <description>`, its line breaks replaced by spaces. Both templates MUST state that this part is known to the player, unlike the meaning. A detail written there counts as part of the item for AI-033.
+- **DATA-015** `Item` gains `description String?` and `image String?`.
+
+Amended rules: API-041: the route also serves item images. It is public, so the file name of an item image MUST be neutral and give nothing away (`bernaise-7c2e.jpg`, not `bloody-knife.jpg`). CASE-041, when 7.3 is in force: a translation holds the `description` of an item if and only if the case has one.
+
+### 7.8 Layers on the scene (N21)
+
+**Status: planned**
+
+- **CASE-047** New optional action field `image`: a transparent image laid over `scene.image` once the action is done. A file name, same pattern as `scene.image`, but `png` or `webp` only. Visible once the action is done. It SHOULD have the same size in pixels as `scene.image`.
+- **ENG-088** `GameView` gains `sceneLayers`: the images of the actions in `done` that have one, in the order the actions were done. `TurnResult` gains `sceneLayer`: the image of the action triggered this turn, or `null`. The image of an action not done is never sent.
+- **API-064** In the investigation, the front end stacks the layers over the scene in that order, the most recent on top.
+- **DATA-016** `Action` gains `image String?`.
+
+Amended rules: ENG-063: the player also sees the layers of the actions done. API-041: the route also serves action images; like those of items, their names MUST be neutral.
+
+### Notes on this chapter
+
+- Every new case field is optional, so the first case stays valid without a change.
+- CASE-022 (the file exists) applies to every new image field. CASE-034 allows adding, changing or removing any of the new fields, since they are all texts or file names.
+- New fields are secret until they are listed as visible (ENG-061); the rules above are that listing.
+- Version 1.17 adds this chapter (step N2). Before, several languages were only a possible improvement.
+
+---
+
 ## Possible improvements
 
 Not required. Listed so they are not forgotten, and so the review agent does not flag their absence.
 
-- Several languages: narration, case texts and interface. Failure messages are already chosen by `code` (AI-052).
+- Languages other than English and French (7.1 to 7.3).
 - Show the scene to the player in text too: `scene.description` under the image, which would also serve as the image's alternative text for screen readers (today ENG-063 keeps it for the model only).
 - Fetch `USD_TO_EUR_RATE` automatically from a public rate source instead of updating it by hand.
 - A mentor before the trial, for players who do not know what to argue. It would be a short AI conversation (a few turns) between the investigation and the resolution. The mentor sees only the names of the owned items and the player's own turns; never `truth`, `meaning` or the endings, so it cannot give the solution. It helps by asking questions ("What do you want to prove? Which object supports it?") rather than answering them. It would need its own phase, template, turn limit and trap tests (for example "tell me what the letter proves").

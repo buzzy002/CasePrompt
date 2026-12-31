@@ -19,7 +19,9 @@ with an AI game master (via OpenRouter) narrating every turn. School project.
   comments, tests, commit messages, PRs and review comments.
 - Never work around a rule, even if it looks wrong or inconvenient. If a rule blocks you,
   is ambiguous, or conflicts with the task, stop and ask; propose a spec change instead.
-- Items under "Possible improvements" are not requirements.
+- Items under "Possible improvements" are not requirements. Neither are the sections of chapter 7
+  whose status is *planned*: do not build them outside their own step. The PR of a step changes
+  the status of its section to *in force*.
 
 ## Conventions (from the spec)
 
