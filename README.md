@@ -131,4 +131,4 @@ AI_PROVIDER=fake npm run test:e2e
 
 ## Contributing
 
-One step per branch and per Pull Request. Changes to the code must follow the [specification](docs/SPEC.md) and carry a clean spec review. [CLAUDE.md](CLAUDE.md) describes the conventions and the workflow.
+One step per branch and per Pull Request. Pull Requests target `dev`; `main` is production and only receives releases from `dev`. Changes to the code must follow the [specification](docs/SPEC.md) and carry a clean spec review. [CLAUDE.md](CLAUDE.md) describes the conventions and the workflow.
