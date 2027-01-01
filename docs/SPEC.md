@@ -1,6 +1,6 @@
 # Case Prompt — Specification
 
-> Version 1.17 · 31 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
+> Version 1.18 · 31 December 2026 · Source: `docs/case_prompt_analysis.md` on branch `docs/project-analysis` (version of 17 November, with scene, resolution and system prompt).
 > This file is normative. Code is reviewed against it, rule by rule.
 
 ## 0. Conventions
@@ -1151,12 +1151,107 @@ Amended rules: API-041: the route also serves item images. It is public, so the 
 
 Amended rules: ENG-063: the player also sees the layers of the actions done. API-041: the route also serves action images; like those of items, their names MUST be neutral.
 
+### 7.9 Changing the password and the email (N11)
+
+**Status: planned**
+
+- **API-065** `PUT /api/auth/me/password` (signed in, body `{ currentPassword, newPassword }`) changes the password and returns 200 `{ accessToken, expiresIn }`, a new token for the caller. The new password follows API-020. A wrong current password gives 401 `INVALID_CREDENTIALS`.
+- **API-066** `PUT /api/auth/me/email` (signed in, body `{ password, email }`) changes the email and returns 200 `UserView`. The email follows API-020. It checks the password first (`INVALID_CREDENTIALS`), then the address (`EMAIL_TAKEN`). Asking for the current address succeeds and changes nothing.
+- **SEC-010** Changing the password ends every other session of the account at once: an access token carries the `tokenVersion` of its user, and one that carries another version than the user's current one gives 401 `UNAUTHENTICATED`. A token without a version counts as version 0, so sessions opened before this step keep working. The caller stays signed in with the token of API-065. Changing the email ends no session. A test MUST check that a token issued before a password change is refused after it.
+- **API-067** The Profile page has one form for each. The new password and the new email are typed twice, and the front end compares them before sending anything.
+- **DATA-017** `User` gains `tokenVersion Int @default(0)`, raised by 1 with every change of the password, in the same update.
+
+Amended rules:
+
+- API-012: both routes share the limit of `POST /api/auth/login` and `DELETE /api/auth/me` (5 per minute, all together).
+- API-011: `INVALID_CREDENTIALS` also covers these two routes, and `EMAIL_TAKEN` a change of email.
+- API-002, SEC-006: a token is also invalid when its version is not the current one (SEC-010).
+
+### 7.10 Subscription date (N17)
+
+**Status: planned**
+
+- **OPS-008** The quota period depends on the plan, always in UTC.
+  - `FREE`: the calendar month.
+  - `PREMIUM`: one month at a time from `premiumSince`, at the same day and time of each month, or on the last day of a month too short to have that day. It is always computed from `premiumSince` itself: from 31 January, the periods start on 28 February (29 in a leap year), then 31 March.
+  - The quota counts the player's games whose `startedAt` is in the current period, start included and end excluded.
+- **OPS-009** `premiumSince` is set to the current time when the plan changes from `FREE` to `PREMIUM`, through the checkout (API-026) or by an administrator (API-030), and cleared when it goes back to `FREE`. So a new subscriber starts with the whole `PREMIUM` quota: the games played before do not count. A player who goes back to `FREE` is counted on the calendar month, games played as `PREMIUM` included.
+- **API-068** `UserView` gains `quotaPeriod`: `{ start, end }`, the current period of OPS-008, or `null` for an administrator, who has no quota. The front end never computes a period itself.
+- **API-069** The Profile page and the plans page show the time left before the quota starts again, with the date ("12 days left, renews on 28 January"), and "Renews today" on the last day. Nothing is shown to an administrator. Any count of games used shown to the player uses `quotaPeriod`.
+- **DATA-018** `User` gains `premiumSince DateTime?`. The migration gives the existing `PREMIUM` users the first day of the current month, 00:00 UTC. A `PREMIUM` user without a date (created by the previous version of the code during a deployment, OPS-033) is counted on the calendar month.
+
+Amended rules:
+
+- OPS-001, OPS-003: "calendar month" and "current month" become the period of OPS-008. The lock and the test of OPS-003 do not change.
+- OPS-004: a change of plan applies at once, to the period of the new plan.
+- 0.1: `QUOTA_PREMIUM_GAMES_PER_MONTH` counts per period of OPS-008.
+- PRIV-001: the date of the subscription is stored too.
+
+OPS-007 does not change: the subscription never expires by itself.
+
+### 7.11 Confirming the email (N20)
+
+**Status: planned** · needs 7.9
+
+- **API-070** Signing up sends an email with a confirmation link to the address. The account is created and can log in at once, whether or not the email could be sent. Links are made and checked with the `EmailVerificationService` of `@nestjs/authentication`.
+- **API-071** `POST /api/auth/email/confirm` (**public**, body `{ token }`) confirms the address the link was sent to and returns 204. An unknown, used, expired or replaced link gives 400 `INVALID_LINK`.
+- **API-072** `POST /api/auth/email/resend` (signed in, no body) sends a new link to the address waiting for a confirmation and returns 204. When none is waiting, it sends nothing and still returns 204. Limit: 5 per 15 minutes.
+- **API-073** Without a confirmed address, a player can log in, see the cases, and use the account, but not start or replay a game: `POST /api/games` gives 403 `EMAIL_NOT_CONFIRMED`, checked after `NOT_FOUND` and before `QUOTA_EXHAUSTED` (API-022). Games already started can always be played.
+- **API-074** `UserView` gains `emailConfirmed` and `pendingEmail` (the new address waiting for its confirmation, or `null`). While something waits, the front end says so, names the address, and offers to send the link again. The page `/confirm-email` sends the token as soon as it opens.
+- **SEC-011** A link sent by email holds a random token of 256 bits that works once. The database keeps only its SHA-256. A confirmation link lasts 24 hours; a new link cancels the previous one of the same kind. The token is in the fragment of the address (`/confirm-email#token=…`), which the browser never sends to a server. Neither a link nor a token is ever written to a log (SEC-008).
+- **SEC-012** Emails go through an SMTP server, set by `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. They are required in production. Elsewhere, `compose.dev.yml` has a fake mailbox that sends nothing out, and `api/.env.example` points to it; without `SMTP_HOST`, the API sends nothing and says so once, at startup. `FRONT_URL` is required as soon as `SMTP_HOST` is set, since links start with it. Tests never send a real email.
+- **SEC-013** A response never waits for the SMTP server. A failed sending is logged with the user's id and the error, never with the address or the link, and is not retried: the player asks for a new link.
+- **PRIV-006** The mail service receives the address, the message and its link, nothing else. The messages are in the language of the account when 7.1 is in force, in English otherwise.
+- **DATA-019** The migration marks every existing account as confirmed, and the seed creates confirmed accounts.
+
+  ```prisma
+  enum EmailTokenPurpose {
+    EMAIL_VERIFICATION
+    PASSWORD_RESET
+  }
+
+  model EmailToken {
+    id          String            @id // SHA-256 of the token
+    purpose     EmailTokenPurpose
+    userId      String
+    user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+    email       String            // the address it was sent to
+    fingerprint String?           // password reset only (7.12)
+    createdAt   DateTime          @default(now())
+    expiresAt   DateTime
+  }
+  ```
+
+  `User` gains `emailConfirmedAt DateTime?`, `pendingEmail String?` and `emailTokens EmailToken[]`.
+
+Amended rules:
+
+- API-066: the new address becomes `pendingEmail` and receives a link. `email` does not change, and the player keeps logging in with it, until the link is used. If another account has taken the address meanwhile, API-071 gives 409 `EMAIL_TAKEN`. A new request replaces the pending address; asking for the current address cancels it. API-067: the new email is typed once.
+- API-011: two new codes. `INVALID_LINK`, 400, "This link is no longer valid. Ask for a new one.", « Ce lien n'est plus valable. Demandez-en un nouveau. » `EMAIL_NOT_CONFIRMED`, 403, "Confirm your email address to start a case.", « Confirmez votre adresse email pour commencer une affaire. »
+- API-012: `PUT /api/auth/me/email` also shares the limit of API-072 (5 per 15 minutes, all together), since it now sends an email.
+- SEC-004: `SMTP_PASSWORD` is a secret.
+- SEC-010: changing the password also clears `pendingEmail` and cancels its links, in the same update. A test MUST check that a link sent to a new address before a password change is refused after it.
+- DATA-003: the id of `EmailToken` is not a UUID.
+- PRIV-001: the pending address, the date of the confirmation and the links not used yet are stored too. PRIV-004: the legal page names the mail service and says what it receives.
+
+### 7.12 Forgotten password (N25)
+
+**Status: planned** · needs 7.11
+
+- **API-075** `POST /api/auth/password/forgot` (**public**, body `{ email }`) always returns 204, in the same time, whether or not the address has an account. If it has one, a link is sent to the address stored in the account, not to the one typed. Limit: 5 per 15 minutes. Links are made and checked with the `PasswordResetService` of `@nestjs/authentication`.
+- **API-076** `POST /api/auth/password/reset` (**public**, body `{ token, newPassword }`) sets the new password, which follows API-020, and returns 204. An unknown, used, expired or replaced link gives 400 `INVALID_LINK`; so does a link sent before the password or the email changed. A password that breaks API-020 gives 400 `VALIDATION_FAILED` and does not use up the link.
+- **SEC-014** A reset link follows SEC-011, but lasts 1 hour and opens `/reset-password#token=…`. A reset ends every session of the account and cancels a pending change of address (SEC-010), and signs nobody in: the player logs in with the new password. It also confirms the address, since the link reached it.
+- **API-077** The login page links to `/forgot-password`. After the form is sent, the page always says the same thing: if an account exists with this address, an email is on its way. The new password is typed twice.
+
+Sign-up still answers `EMAIL_TAKEN`, so it is still possible to learn there that an address has an account. This is accepted: hiding it would make sign-up harder to understand.
+
 ### Notes on this chapter
 
 - Every new case field is optional, so the first case stays valid without a change.
 - CASE-022 (the file exists) applies to every new image field. CASE-034 allows adding, changing or removing any of the new fields, since they are all texts or file names.
 - New fields are secret until they are listed as visible (ENG-061); the rules above are that listing.
 - Version 1.17 adds this chapter (step N2). Before, several languages were only a possible improvement.
+- Version 1.18 adds the account steps, 7.9 to 7.12 (step N3).
 
 ---
 
