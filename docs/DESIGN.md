@@ -83,7 +83,7 @@ With a single font, the player cannot tell the authors' text from the model's te
 ## 4. Shapes, spacing and motion
 
 - **Corners**: square. Buttons and cards have no rounded corners. The only round shape is the paperclip.
-  - *Agreed (N16)*: the buttons get slightly rounded corners, from 2 to 4 px; N16 picks the value from screenshots, before and after. The same value goes everywhere at once: every `BaseButton`, the tabs of the admin page (top corners only), the slip of the user menu and the list of `BaseSelect`. What is paper or cardboard stays square: cards, sticky notes, the folder, the slips of the history, and the fields.
+  - *Agreed (N16)*: the buttons get slightly rounded corners, from 2 to 4 px; N16 picks the value from screenshots, before and after. The same value goes everywhere at once: every `BaseButton`, the tabs of the admin page (top corners only), the slip of the user menu, the list of `BaseSelect` and the "Close" button of the enlarged image. What is paper or cardboard stays square: cards, sticky notes, the folder, the slips of the history, the fields, and the scene image, even if a click enlarges it.
   - *Agreed (N12)*: a second round shape, the pin of the sticky notes (section 5).
 - **Inputs**: no box, only a 2 px line underneath (`border-b-2`), like a form to fill in.
 - **Shadow**: only the paper card has one (`shadow-2xl`): it is a sheet of paper lying on the desk. No other element gets a shadow. The paperclip has only a thin one of its own on the sheet (`clip-shadow`), and the pin gets the same (*agreed, N12*).
@@ -128,7 +128,7 @@ Rules for using them:
 - **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
 - **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
 - **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account. The enlarged scene image is the only dialog: it shows, it never asks.
-- **Active page** (*agreed, N4*): in the top bar, the link of the current page has a 2 px `kraft` line under it. The text stays `cream`, so the line is not mistaken for the hover, and `aria-current="page"` says the same to screen readers.
+- **Active page** (*agreed, N4*): in the top bar, the link of the current page has a 2 px `kraft` line under it. The text stays `cream`, so the line is not mistaken for the hover, and `aria-current="page"` says the same to screen readers. In the slip of the user menu (Profile, My games), the line is `noir`: `kraft` cannot be seen on `kraft`.
 
 ## 6. What the spec requires on screen
 
@@ -172,7 +172,7 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 - **Input** (*proposal*): a field on paper, with its counter ("123 / 500", from `playerTextMax`), the "Send" button, and "Go to trial" as a `kraft` button with its confirmation in place.
 - **Waiting** (*proposal*): while the game master answers, the "Send" button is disabled and a short line says so. Nothing else moves.
 - **Errors**: the message chosen from the `code` (API-051), on the paper, in `text-stamp`. The player's text stays in the field (API-050). A blocked game (`blocked: true`) says that it can no longer be played, and hides the input.
-- **Guided tour** (*agreed, N15*): a "How to play" button starts a tour of the screen, one bubble per area: the scene, the input, the counter, the evidence file, then "Go to trial". It starts by itself only the first time a game is opened in this browser.
+- **Guided tour** (*agreed, N15*): a "How to play" button starts a tour of the screen, one bubble per area: the scene, the input, the counter, the evidence file, then "Go to trial". It starts by itself only the first time a game is opened in this browser. The button and the tour exist only during the investigation, in a game that is not blocked: at the trial and after the end, some of these areas are gone.
   - Like the enlarged image, the bubbles are an exception to the rule against windows over the page. They explain, they never ask: "Go to trial" keeps its confirmation in place.
   - The rest of the page stays visible under a `noir` veil, without blur. The bubbles appear without animation, even if the library has one by default.
   - The player can skip the tour at any bubble, with a button or Escape, and follow it with the keyboard. Below `md`, the page scrolls to each area.
