@@ -1202,7 +1202,7 @@ OPS-007 does not change: the subscription never expires by itself.
 - **SEC-012** Emails go through an SMTP server, set by `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. They are required in production. Elsewhere, `compose.dev.yml` has a fake mailbox that sends nothing out, and `api/.env.example` points to it; without `SMTP_HOST`, the API sends nothing and says so once, at startup. `FRONT_URL` is required as soon as `SMTP_HOST` is set, since links start with it. Tests never send a real email.
 - **SEC-013** A response never waits for the SMTP server. A failed sending is logged with the user's id and the error, never with the address or the link, and is not retried: the player asks for a new link.
 - **PRIV-006** The mail service receives the address, the message and its link, nothing else. The messages are in the language of the account when 7.1 is in force, in English otherwise.
-- **DATA-019** The migration marks every existing account as confirmed.
+- **DATA-019** The migration marks every existing account as confirmed, and the seed creates confirmed accounts.
 
   ```prisma
   enum EmailTokenPurpose {
@@ -1228,7 +1228,9 @@ Amended rules:
 
 - API-066: the new address becomes `pendingEmail` and receives a link. `email` does not change, and the player keeps logging in with it, until the link is used. If another account has taken the address meanwhile, API-071 gives 409 `EMAIL_TAKEN`. A new request replaces the pending address; asking for the current address cancels it. API-067: the new email is typed once.
 - API-011: two new codes. `INVALID_LINK`, 400, "This link is no longer valid. Ask for a new one.", « Ce lien n'est plus valable. Demandez-en un nouveau. » `EMAIL_NOT_CONFIRMED`, 403, "Confirm your email address to start a case.", « Confirmez votre adresse email pour commencer une affaire. »
+- API-012: `PUT /api/auth/me/email` also shares the limit of API-072 (5 per 15 minutes, all together), since it now sends an email.
 - SEC-004: `SMTP_PASSWORD` is a secret.
+- SEC-010: changing the password also clears `pendingEmail` and cancels its links, in the same update. A test MUST check that a link sent to a new address before a password change is refused after it.
 - DATA-003: the id of `EmailToken` is not a UUID.
 - PRIV-001: the pending address, the date of the confirmation and the links not used yet are stored too. PRIV-004: the legal page names the mail service and says what it receives.
 
@@ -1238,7 +1240,7 @@ Amended rules:
 
 - **API-075** `POST /api/auth/password/forgot` (**public**, body `{ email }`) always returns 204, in the same time, whether or not the address has an account. If it has one, a link is sent to the address stored in the account, not to the one typed. Limit: 5 per 15 minutes. Links are made and checked with the `PasswordResetService` of `@nestjs/authentication`.
 - **API-076** `POST /api/auth/password/reset` (**public**, body `{ token, newPassword }`) sets the new password, which follows API-020, and returns 204. An unknown, used, expired or replaced link gives 400 `INVALID_LINK`; so does a link sent before the password or the email changed. A password that breaks API-020 gives 400 `VALIDATION_FAILED` and does not use up the link.
-- **SEC-014** A reset link follows SEC-011, but lasts 1 hour and opens `/reset-password#token=…`. A reset ends every session of the account (SEC-010) and signs nobody in: the player logs in with the new password. It also confirms the address, since the link reached it.
+- **SEC-014** A reset link follows SEC-011, but lasts 1 hour and opens `/reset-password#token=…`. A reset ends every session of the account and cancels a pending change of address (SEC-010), and signs nobody in: the player logs in with the new password. It also confirms the address, since the link reached it.
 - **API-077** The login page links to `/forgot-password`. After the form is sent, the page always says the same thing: if an account exists with this address, an email is on its way. The new password is typed twice.
 
 Sign-up still answers `EMAIL_TAKEN`, so it is still possible to learn there that an address has an account. This is accepted: hiding it would make sign-up harder to understand.
