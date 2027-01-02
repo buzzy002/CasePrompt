@@ -33,7 +33,7 @@ const active = ref<TabKey>('users');
           :key="tab.key"
           type="button"
           :aria-pressed="active === tab.key"
-          class="cursor-pointer px-5 py-2.5 text-sm font-bold transition-colors duration-150"
+          class="cursor-pointer px-4 py-2.5 text-sm font-bold transition-colors duration-150 sm:px-5 pointer-coarse:py-3"
           :class="
             active === tab.key
               ? 'bg-kraft text-noir'

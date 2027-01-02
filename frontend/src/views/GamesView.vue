@@ -72,7 +72,7 @@ onMounted(load);
       You have not played yet.
       <RouterLink
         :to="{ name: 'cases' }"
-        class="font-bold text-kraft underline"
+        class="font-bold text-kraft underline pointer-coarse:inline-block pointer-coarse:py-3"
       >
         Pick a case
       </RouterLink>
@@ -89,7 +89,7 @@ onMounted(load);
             <!-- Every game stays readable, finished or not (ENG-080, ENG-081). -->
             <RouterLink
               :to="{ name: 'game', params: { gameId: game.id } }"
-              class="font-bold underline"
+              class="font-bold underline pointer-coarse:py-2.5"
             >
               {{ game.caseTitle }}
             </RouterLink>

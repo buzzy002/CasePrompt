@@ -25,7 +25,9 @@ defineProps<{
       :open="introOpen"
       class="min-h-0 overflow-y-auto text-sm [scrollbar-width:thin]"
     >
-      <summary class="cursor-pointer font-bold">The case</summary>
+      <summary class="cursor-pointer font-bold pointer-coarse:py-3">
+        The case
+      </summary>
       <p class="mt-2 mb-0 whitespace-pre-line">{{ intro }}</p>
     </details>
   </PaperCard>

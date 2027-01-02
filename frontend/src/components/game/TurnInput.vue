@@ -82,8 +82,9 @@ function onEnter(event: KeyboardEvent): void {
       <!-- No native maxlength: it counts UTF-16 units. Read-only while the turn is played, so
            that nothing typed meanwhile is lost when the field is cleared. -->
       <!-- One line, then it grows with the text: the invisible copy under the field gives
-           its height to the grid cell they share. -->
-      <div class="grid text-sm">
+           its height to the grid cell they share. 16 px on touch screens: below that,
+           Safari on iPhone zooms in on focus. -->
+      <div class="grid text-sm pointer-coarse:min-h-11 pointer-coarse:text-base">
         <div
           class="invisible col-start-1 row-start-1 max-h-32 overflow-hidden border-b-2 p-2 break-words whitespace-pre-wrap"
           aria-hidden="true"

@@ -40,6 +40,7 @@ const id = useId();
     <label v-if="label" :for="id" class="text-xs font-bold text-noir">
       {{ label }}
     </label>
+    <!-- 16 px on touch screens: below that, Safari on iPhone zooms in on focus. -->
     <input
       :id="id"
       v-bind="$attrs"
@@ -50,7 +51,7 @@ const id = useId();
       :disabled="disabled"
       :aria-invalid="invalid || undefined"
       :class="invalid ? 'border-stamp' : 'border-noir'"
-      class="bg-transparent border-b-2 p-2 text-sm outline-none focus:border-stamp transition-colors disabled:opacity-50"
+      class="bg-transparent border-b-2 p-2 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base outline-none focus:border-stamp transition-colors disabled:opacity-50"
       @input="
         $emit('update:modelValue', ($event.target as HTMLInputElement).value)
       "

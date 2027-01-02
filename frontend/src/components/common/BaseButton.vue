@@ -30,10 +30,11 @@ const variantClass = computed(() => ({
 </script>
 
 <template>
+  <!-- On touch screens, py-3 makes the button 44 px high. -->
   <RouterLink
     v-if="to !== undefined"
     :to="to"
-    class="inline-block text-center font-mono text-sm font-bold tracking-wide py-2.5 px-5 transition-colors duration-150"
+    class="inline-block text-center font-mono text-sm font-bold tracking-wide py-2.5 px-5 pointer-coarse:py-3 transition-colors duration-150"
     :class="variantClass"
   >
     <slot />
@@ -42,7 +43,7 @@ const variantClass = computed(() => ({
     v-else
     :type="type"
     :disabled="disabled"
-    class="font-mono text-sm font-bold tracking-wide py-2.5 px-5 cursor-pointer transition-colors duration-150 border-none disabled:opacity-50 disabled:cursor-not-allowed"
+    class="font-mono text-sm font-bold tracking-wide py-2.5 px-5 pointer-coarse:py-3 cursor-pointer transition-colors duration-150 border-none disabled:opacity-50 disabled:cursor-not-allowed"
     :class="variantClass"
     @click="$emit('click', $event)"
   >

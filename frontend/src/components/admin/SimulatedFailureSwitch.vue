@@ -87,12 +87,13 @@ onMounted(load);
         :disabled="saving"
         :aria-labelledby="`${id}-title`"
         :aria-describedby="`${id}-help`"
-        class="m-0 flex flex-col gap-2 border-none p-0 text-sm disabled:opacity-50"
+        class="m-0 flex flex-col gap-2 border-none p-0 text-sm disabled:opacity-50 pointer-coarse:gap-0"
       >
+        <!-- On touch screens the whole line, 44 px high, picks the option. -->
         <label
           v-for="option in OPTIONS"
           :key="option.label"
-          class="flex cursor-pointer items-center gap-2"
+          class="flex cursor-pointer items-center gap-2 pointer-coarse:min-h-11"
           :class="{ 'font-bold': selected === option.kind }"
         >
           <input
