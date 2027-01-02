@@ -57,13 +57,28 @@ async function logout(): Promise<void> {
     <button
       ref="toggle"
       type="button"
-      class="flex cursor-pointer items-center gap-2 font-normal hover:text-kraft"
+      class="flex cursor-pointer items-center gap-2 font-normal hover:text-kraft pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
       :aria-expanded="open"
       :aria-controls="id"
       @click="open = !open"
     >
+      <!-- On a small screen the email would take a line of its own: an icon stands for it,
+           and the email stays for screen readers. -->
+      <svg
+        class="h-5 w-5 shrink-0 sm:hidden"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="10" cy="6" r="4" />
+        <path d="M2.5 19a7.5 7.5 0 0 1 15 0" />
+      </svg>
       <!-- While the user is not loaded, the button keeps a name. -->
-      <span class="max-w-48 truncate">{{ auth.user?.email ?? 'Profile' }}</span>
+      <span class="max-w-48 truncate max-sm:sr-only">{{
+        auth.user?.email ?? 'Profile'
+      }}</span>
       <svg
         class="h-2 w-3 shrink-0"
         :class="{ 'rotate-180': open }"
@@ -77,17 +92,17 @@ async function logout(): Promise<void> {
       </svg>
     </button>
 
-    <!-- A kraft slip under the email: paper would blend into the cards it covers. On a small
-         screen the email may be on the left of its line, so the slip starts there. -->
+    <!-- A kraft slip under the button: paper would blend into the cards it covers. It is
+         aligned on the right, so that it stays on a small screen. -->
     <ul
       v-show="open"
       :id="id"
-      class="absolute top-full left-0 z-20 m-0 mt-2 w-full min-w-40 list-none border border-kraft-dark bg-kraft p-0 text-noir sm:right-0 sm:left-auto"
+      class="absolute top-full right-0 z-20 m-0 mt-2 w-full min-w-40 list-none border border-kraft-dark bg-kraft p-0 text-noir"
     >
       <li>
         <RouterLink
           to="/account"
-          class="block px-4 py-2.5 hover:bg-kraft-dark"
+          class="block px-4 py-2.5 hover:bg-kraft-dark pointer-coarse:py-3"
           @click="open = false"
         >
           Profile
@@ -96,7 +111,7 @@ async function logout(): Promise<void> {
       <li>
         <RouterLink
           to="/games"
-          class="block px-4 py-2.5 hover:bg-kraft-dark"
+          class="block px-4 py-2.5 hover:bg-kraft-dark pointer-coarse:py-3"
           @click="open = false"
         >
           My games
@@ -105,7 +120,7 @@ async function logout(): Promise<void> {
       <li class="border-t border-noir/20">
         <button
           type="button"
-          class="block w-full cursor-pointer px-4 py-2.5 text-left font-bold hover:bg-kraft-dark"
+          class="block w-full cursor-pointer px-4 py-2.5 text-left font-bold hover:bg-kraft-dark pointer-coarse:py-3"
           @click="logout"
         >
           Logout

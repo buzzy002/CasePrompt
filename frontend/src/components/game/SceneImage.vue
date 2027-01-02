@@ -44,7 +44,7 @@ const viewer = useTemplateRef('viewer');
       />
       <button
         type="button"
-        class="absolute top-0 right-0 cursor-pointer border-0 bg-noir px-4 py-2 font-bold text-cream"
+        class="absolute top-0 right-0 cursor-pointer border-0 bg-noir px-4 py-2 font-bold text-cream pointer-coarse:min-h-11"
       >
         Close
       </button>

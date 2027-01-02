@@ -110,6 +110,22 @@ function markNew(codes: string[]): void {
 }
 onUnmounted(() => clearTimeout(newItemsTimer));
 
+// A phone keyboard takes half the screen: once it is open, the page goes back to the end of
+// the game, so that the last narration and the field are both visible.
+function showLatest(): void {
+  column.value?.scrollIntoView({ block: 'end' });
+}
+
+function onInputFocus(event: FocusEvent): void {
+  if (!(event.target instanceof HTMLTextAreaElement)) return;
+  window.visualViewport?.addEventListener('resize', showLatest, { once: true });
+}
+
+function stopFollowingKeyboard(): void {
+  window.visualViewport?.removeEventListener('resize', showLatest);
+}
+onUnmounted(stopFollowingKeyboard);
+
 // ENG-060: a turn answers with what changed, not with the whole game.
 function applyTurn(result: TurnResult): void {
   const current = game.value;
@@ -180,7 +196,7 @@ watch(
 
 <template>
   <!-- From md up: two columns filling the window, where only the panels scroll. Below: one
-       column, the scene, the game, then the evidence (DESIGN.md, section 8). -->
+       column, the scene, the evidence (folded, it stays at the top), then the game. -->
   <section
     class="mx-auto w-full max-w-6xl"
     :class="{
@@ -197,8 +213,9 @@ watch(
     <p v-else-if="game === null" class="text-cream">Loading the game…</p>
 
     <template v-else>
-      <!-- On a small screen this wrapper vanishes, and the evidence goes after the game.
-           On a large one, the image gives up its height first, so the evidence shows whole. -->
+      <!-- On a small screen this wrapper vanishes, so that the evidence can stick to the top
+           for the whole game. On a large one, the image gives up its height first, so the
+           evidence shows whole. -->
       <aside
         class="contents md:flex md:min-h-0 md:w-68 md:shrink-0 md:flex-col md:gap-4 lg:w-88"
       >
@@ -217,14 +234,19 @@ watch(
           :image="game.case.resolutionImage"
           class="md:min-h-26"
         />
+        <!-- Under the menu of the top bar (z-20), over the input (z-10). -->
         <EvidenceFile
           :items="game.evidenceFile"
           :new-codes="newCodes"
-          class="order-last md:order-none md:shrink-0"
+          class="max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-15 md:shrink-0"
         />
       </aside>
 
-      <div ref="column" class="flex min-h-0 min-w-0 flex-col gap-4 md:grow">
+      <!-- The margin keeps the top of the column clear of the folded evidence file. -->
+      <div
+        ref="column"
+        class="flex min-h-0 min-w-0 scroll-mt-20 flex-col gap-4 md:grow md:scroll-mt-0"
+      >
         <ErrorCard v-if="game.blocked" code="GAME_BLOCKED" class="shrink-0">
           <BaseButton
             class="mt-4 block"
@@ -299,10 +321,13 @@ watch(
           </p>
         </PaperCard>
 
-        <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8). -->
+        <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8), on a strip
+             of desk: the history would show through around "Go to trial". -->
         <div
           v-if="showInput"
-          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 md:static"
+          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 max-md:bg-bg-dark md:static"
+          @focusin="onInputFocus"
+          @focusout="stopFollowingKeyboard"
         >
           <TurnInput
             :game-id="game.id"

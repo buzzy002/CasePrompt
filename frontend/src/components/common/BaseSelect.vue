@@ -76,6 +76,9 @@ function choose(index: number): void {
 
 // Enter and Space also click the button, with a `detail` of 0: they take the highlighted option.
 function onClick(event: MouseEvent): void {
+  // Safari does not focus a button that is clicked or tapped: without the focus, there would
+  // be no blur to close the list.
+  button.value?.focus();
   if (!open.value) void show();
   else if (event.detail === 0) choose(active.value);
   else close();
@@ -103,7 +106,7 @@ onBeforeUnmount(close);
       :aria-controls="`${id}-list`"
       :aria-activedescendant="open ? `${id}-${active}` : undefined"
       :disabled="disabled"
-      class="flex w-full min-w-32 cursor-pointer items-center justify-between gap-2 border-b-2 border-noir p-1 text-left outline-none transition-colors duration-150 focus:border-stamp disabled:cursor-not-allowed disabled:opacity-50"
+      class="flex w-full min-w-32 cursor-pointer items-center justify-between gap-2 border-b-2 border-noir p-1 text-left outline-none transition-colors duration-150 focus:border-stamp disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11"
       @click="onClick"
       @blur="close"
       @keydown.down.prevent="move(active + 1)"
@@ -141,7 +144,7 @@ onBeforeUnmount(close);
         :key="option.value"
         role="option"
         :aria-selected="option.value === modelValue"
-        class="cursor-pointer px-3 py-2"
+        class="cursor-pointer px-3 py-2 pointer-coarse:py-3"
         :class="{
           'bg-kraft-dark': index === active,
           'font-bold': option.value === modelValue,
