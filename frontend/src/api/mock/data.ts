@@ -112,6 +112,8 @@ export const MOCK_KEY: ItemView = {
   code: 'key',
   name: 'Brass key',
   evidence: false,
+  description: 'A small brass key, worn smooth. No label, no number.',
+  image: null,
 };
 
 export type MockEnding = { ending: EndingView; requiresItems: string[] };

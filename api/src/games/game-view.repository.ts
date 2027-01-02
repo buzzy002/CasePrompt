@@ -34,7 +34,15 @@ export class GameViewRepository {
         items: {
           select: {
             gainedAt: true,
-            item: { select: { code: true, name: true, evidence: true } },
+            item: {
+              select: {
+                code: true,
+                name: true,
+                evidence: true,
+                description: true,
+                image: true,
+              },
+            },
           },
         },
         turns: {

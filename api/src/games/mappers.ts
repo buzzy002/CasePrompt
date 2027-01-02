@@ -26,11 +26,13 @@ export interface TurnView {
   result: string | null;
 }
 
-/** `ItemView` of 5.3: only for an owned item (section 2.3). */
+/** `ItemView` of 5.3 and API-063: only for an owned item (section 2.3). */
 export interface ItemView {
   code: string;
   name: string;
   evidence: boolean;
+  description: string | null;
+  image: string | null;
 }
 
 /** `EndingView` of 5.3: only for the ending the game reached. */
@@ -100,9 +102,17 @@ export function toItemView(row: {
   code: string;
   name: string;
   evidence: boolean;
+  description: string | null;
+  image: string | null;
 }): ItemView {
   // ENG-090: never `meaning`.
-  return { code: row.code, name: row.name, evidence: row.evidence };
+  return {
+    code: row.code,
+    name: row.name,
+    evidence: row.evidence,
+    description: row.description,
+    image: row.image,
+  };
 }
 
 export function toEndingView(row: {

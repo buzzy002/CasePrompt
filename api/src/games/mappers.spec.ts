@@ -48,6 +48,8 @@ function storedGame(overrides: Partial<StoredGameForView> = {}) {
           name: 'Knife',
           evidence: true,
           meaning: 'SECRET-meaning',
+          description: 'A clean blade.',
+          image: 'blade-1a2b.jpg',
         },
       },
       {
@@ -58,6 +60,8 @@ function storedGame(overrides: Partial<StoredGameForView> = {}) {
           name: 'Brass key',
           evidence: false,
           meaning: null,
+          description: null,
+          image: null,
         },
       },
       {
@@ -68,6 +72,8 @@ function storedGame(overrides: Partial<StoredGameForView> = {}) {
           name: 'Letter',
           evidence: true,
           meaning: 'SECRET-meaning-2',
+          description: 'A crumpled letter.',
+          image: null,
         },
       },
     ],
@@ -118,9 +124,27 @@ describe('toGameView', () => {
       playerTextMax: constants.PLAYER_TEXT_MAX,
       blocked: false,
       evidenceFile: [
-        { code: 'letter', name: 'Letter', evidence: true },
-        { code: 'key', name: 'Brass key', evidence: false },
-        { code: 'knife', name: 'Knife', evidence: true },
+        {
+          code: 'letter',
+          name: 'Letter',
+          evidence: true,
+          description: 'A crumpled letter.',
+          image: null,
+        },
+        {
+          code: 'key',
+          name: 'Brass key',
+          evidence: false,
+          description: null,
+          image: null,
+        },
+        {
+          code: 'knife',
+          name: 'Knife',
+          evidence: true,
+          description: 'A clean blade.',
+          image: 'blade-1a2b.jpg',
+        },
       ],
       history: [
         {
@@ -284,8 +308,22 @@ describe('toTurnResult', () => {
     },
   };
   const items = [
-    { code: 'knife', name: 'Knife', evidence: true, meaning: 'SECRET-meaning' },
-    { code: 'key', name: 'Brass key', evidence: false, meaning: null },
+    {
+      code: 'knife',
+      name: 'Knife',
+      evidence: true,
+      meaning: 'SECRET-meaning',
+      description: 'A clean blade.',
+      image: 'blade-1a2b.jpg',
+    },
+    {
+      code: 'key',
+      name: 'Brass key',
+      evidence: false,
+      meaning: null,
+      description: null,
+      image: null,
+    },
   ];
   const game = {
     phase: 'INVESTIGATION' as const,
@@ -293,7 +331,7 @@ describe('toTurnResult', () => {
     resolutionTurnsLeft: 5,
   };
 
-  it('ENG-060, 5.3: the exact TurnResult, items by id, result apart from the narration', () => {
+  it('ENG-060, API-063, 5.3: the exact TurnResult, items by id, result apart from the narration', () => {
     expect(
       toTurnResult({
         turn,
@@ -311,8 +349,20 @@ describe('toTurnResult', () => {
         result: 'In the drawer: a key.',
       },
       itemsGained: [
-        { code: 'key', name: 'Brass key', evidence: false },
-        { code: 'knife', name: 'Knife', evidence: true },
+        {
+          code: 'key',
+          name: 'Brass key',
+          evidence: false,
+          description: null,
+          image: null,
+        },
+        {
+          code: 'knife',
+          name: 'Knife',
+          evidence: true,
+          description: 'A clean blade.',
+          image: 'blade-1a2b.jpg',
+        },
       ],
       game: { phase: 'INVESTIGATION', actionsLeft: 15, resolutionTurnsLeft: 5 },
       ending: null,

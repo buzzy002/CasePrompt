@@ -150,8 +150,13 @@ function evidenceCount(items: readonly ItemData[]): number {
   return items.filter((item) => item.evidence).length;
 }
 
+/** AI-015, AI-018: one line, with the secret meaning first, then what the player sees. */
 function itemLine(item: ItemData): string {
-  return item.meaning === null ? item.name : `${item.name}: ${item.meaning}`;
+  const line =
+    item.meaning === null ? item.name : `${item.name}: ${item.meaning}`;
+  return item.description === null
+    ? line
+    : `${line} | the player sees: ${item.description.replace(/\s*[\r\n]+\s*/g, ' ')}`;
 }
 
 /** AI-020: a `helped_by` item that the player does not own is left out. */

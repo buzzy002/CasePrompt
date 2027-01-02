@@ -302,12 +302,17 @@ function checkItemReferences({
  * name (CASE-003) never reaches the disk: the schema has reported it.
  */
 function checkImages(
-  { sceneImage, resolutionImage }: CaseContent,
+  { sceneImage, resolutionImage, items }: CaseContent,
   imagesDir: string,
 ): RuleError[] {
   return [
     { path: ['scene', 'image'], image: sceneImage },
     { path: ['resolution', 'image'], image: resolutionImage },
+    // CASE-046
+    ...[...(items ?? [])].map(([id, item]) => ({
+      path: ['items', id, 'image'],
+      image: field(item, 'image'),
+    })),
   ].flatMap(({ path, image }) =>
     typeof image === 'string' &&
     isImageName(image) &&

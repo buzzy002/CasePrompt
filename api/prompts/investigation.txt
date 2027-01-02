@@ -23,7 +23,7 @@ Details you may describe when the player looks at them or asks about them:
 Current conditions of the player:
 {{conditions}}
 
-Items the player owns. The text after the name is what the item proves. It is secret: let the player work it out.
+Items the player owns. The text after the name is what the item proves. It is secret: let the player work it out. When a line has "| the player sees:", only what comes after this mark is known to the player. Never contradict it, and never add a clue to it.
 {{items_owned}}
 
 Actions already done, with their result. They are facts of the story and cannot be triggered again:

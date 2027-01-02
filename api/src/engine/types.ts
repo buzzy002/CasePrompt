@@ -25,6 +25,9 @@ export interface ItemData {
   readonly name: string;
   readonly evidence: boolean;
   readonly meaning: string | null;
+  /** What the player sees of it, unlike `meaning` (CASE-046). */
+  readonly description: string | null;
+  readonly image: string | null;
 }
 
 export interface EndingData {

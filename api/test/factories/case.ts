@@ -45,7 +45,14 @@ function problemsOf(file: CaseFile, id: string, imagesDir: string): string[] {
   }
   // CASE-003: a file name only, checked before any disk access; then CASE-022:
   // every image named in the file exists.
-  for (const image of [file.scene.image, file.resolution.image]) {
+  const itemImages = Object.values(file.items).flatMap(
+    ({ image }) => image ?? [],
+  );
+  for (const image of [
+    file.scene.image,
+    file.resolution.image,
+    ...itemImages,
+  ]) {
     if (!IMAGE.test(image)) {
       problems.push(`CASE-003: image "${image}" is not a plain file name`);
     } else if (!existsSync(join(imagesDir, image))) {
@@ -129,6 +136,8 @@ export async function createCase(
           name: item.name.trim(),
           evidence: item.evidence ?? false,
           meaning: item.meaning?.trim() ?? null,
+          description: item.description?.trim() ?? null,
+          image: item.image ?? null,
         },
       });
       itemIds.set(code, row.id);

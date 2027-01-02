@@ -59,8 +59,8 @@ const drawerSearched = {
   items: new Set(['knife', 'key']),
 };
 
-/** items_owned once the drawer is searched: the key has no meaning (AI-015). */
-const keyAndKnife = `- ${itemOf('key').name}\n- ${itemOf('knife').name}: ${itemOf('knife').meaning}`;
+/** items_owned once the drawer is searched: the key has only a name (AI-015, AI-018). */
+const keyAndKnife = `- ${itemOf('key').name}\n- ${itemOf('knife').name}: ${itemOf('knife').meaning} | the player sees: ${itemOf('knife').description}`;
 
 const withAction = (code: string, overrides: Partial<ActionData>): CaseData => {
   const action = officeCase.actions.get(code);
@@ -104,6 +104,34 @@ describe('renderInvestigation', () => {
     expect(inInvestigation('items_owned', gameState(drawerSearched))).toBe(
       keyAndKnife,
     );
+  });
+
+  it('AI-018: the description of an owned item is on its line, line breaks as spaces', () => {
+    const key = itemOf('key');
+    const caseData: CaseData = {
+      ...officeCase,
+      items: new Map(officeCase.items).set('key', {
+        ...key,
+        description: 'Small.\n\nMade of\r\nbrass.',
+      }),
+    };
+    const state = gameState({ items: new Set(['key']) });
+
+    expect(inInvestigation('items_owned', state, [], caseData)).toBe(
+      `- ${key.name} | the player sees: Small. Made of brass.`,
+    );
+  });
+
+  it('AI-018, AI-021: the description of an item not owned is never sent', () => {
+    const { description } = itemOf('letter');
+    const state = gameState(drawerSearched);
+
+    expect(onMarks.renderInvestigation(officeCase, state, [])).not.toContain(
+      description!.split('\n')[0],
+    );
+    expect(
+      onMarks.renderResolution(officeCase, resolutionState(drawerSearched), []),
+    ).not.toContain(description!.split('\n')[0]);
   });
 
   it('AI-015: available_actions is sorted by id, with hint and owned helpers', () => {

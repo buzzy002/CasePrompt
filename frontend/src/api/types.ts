@@ -42,6 +42,9 @@ export type ItemView = {
   code: string;
   name: string;
   evidence: boolean;
+  // API-063: null when the case file gives none.
+  description: string | null;
+  image: string | null;
 };
 
 export type EndingView = {

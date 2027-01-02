@@ -33,6 +33,7 @@ import {
   TEST_PASSWORD,
   type TestRows,
   testConfig,
+  testCaseFile,
 } from './factories/index.js';
 
 let config: AppConfig;
@@ -172,8 +173,20 @@ describe('E5 "Go to trial" (e2e)', () => {
       playerTextMax: config.constants.PLAYER_TEXT_MAX,
       blocked: false,
       evidenceFile: [
-        { code: 'key', name: 'Brass key', evidence: false },
-        { code: 'knife', name: 'Knife', evidence: true },
+        {
+          code: 'key',
+          name: 'Brass key',
+          evidence: false,
+          description: null,
+          image: null,
+        },
+        {
+          code: 'knife',
+          name: 'Knife',
+          evidence: true,
+          description: testCaseFile().items.knife.description,
+          image: null,
+        },
       ],
       history: [
         expect.objectContaining({

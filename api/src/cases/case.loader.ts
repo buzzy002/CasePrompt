@@ -376,6 +376,8 @@ async function writeCase(
       name: item.name,
       evidence: item.evidence,
       meaning: item.meaning ?? null,
+      description: item.description ?? null,
+      image: item.image ?? null,
     };
     const before = stored?.items.get(id);
     if (before === undefined) {
