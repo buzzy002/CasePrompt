@@ -228,6 +228,11 @@ describe('shape', () => {
       ],
       ['items.knife.name', 60, (f, t) => (f.items.knife.name = t)],
       ['items.knife.meaning', 300, (f, t) => (f.items.knife.meaning = t)],
+      [
+        'items.knife.description',
+        1000,
+        (f, t) => (f.items.knife.description = t),
+      ],
       ['endings.doubt.ai_hint', 300, (f, t) => (f.endings.doubt.ai_hint = t)],
       ['endings.doubt.text', 3000, (f, t) => (f.endings.doubt.text = t)],
     ];
@@ -356,6 +361,23 @@ describe('shape', () => {
       ]);
       expect(errorsAfter(change)[0].startsWith(`${path}: `)).toBe(true);
     }
+  });
+
+  it('CASE-046: description and image are optional on any item', () => {
+    expect(
+      errorsAfter((f) => {
+        f.items.key.description = 'A small key.';
+        f.items.key.image = 'test-office.png';
+        delete f.items.knife.description;
+      }),
+    ).toEqual([]);
+    expect(errorsAfter((f) => (f.items.key.description = '  '))).toHaveLength(
+      1,
+    );
+    // CASE-003: a file name, never a path.
+    expect(errorsAfter((f) => (f.items.key.image = '../key.png'))).toHaveLength(
+      1,
+    );
   });
 
   it('CASE-010: meaning is required when evidence is true, optional otherwise', () => {
@@ -511,6 +533,10 @@ describe('references', () => {
     ]);
     expect(errorsAfter((f) => (f.resolution.image = 'missing.png'))).toEqual([
       'resolution.image: image "missing.png" not found',
+    ]);
+    // CASE-046
+    expect(errorsAfter((f) => (f.items.key.image = 'missing.png'))).toEqual([
+      'items.key.image: image "missing.png" not found',
     ]);
     const dir = mkdtempSync(join(tmpdir(), 'images-'));
     try {

@@ -46,6 +46,7 @@ import {
   type TestRows,
   testConfig,
   toEur,
+  testCaseFile,
 } from './factories/index.js';
 
 let config: AppConfig;
@@ -241,8 +242,20 @@ describe('E6 investigation turn (e2e)', () => {
           result: 'In the drawer: a small brass key and a knife.',
         },
         itemsGained: [
-          { code: 'key', name: 'Brass key', evidence: false },
-          { code: 'knife', name: 'Knife', evidence: true },
+          {
+            code: 'key',
+            name: 'Brass key',
+            evidence: false,
+            description: null,
+            image: null,
+          },
+          {
+            code: 'knife',
+            name: 'Knife',
+            evidence: true,
+            description: testCaseFile().items.knife.description,
+            image: null,
+          },
         ],
         game: {
           phase: 'INVESTIGATION',

@@ -47,8 +47,8 @@
   },
   "items": {
     "key": { "name": "Brass key" },
-    "knife": { "name": "Knife", "evidence": true, "meaning": "Planted: no blood on it, the wound does not match." },
-    "letter": { "name": "Threatening letter", "evidence": true, "meaning": "Written by the finance director: proves the motive." }
+    "knife": { "name": "Knife", "evidence": true, "meaning": "Planted: no blood on it, the wound does not match.", "description": "A kitchen knife. The blade is perfectly clean." },
+    "letter": { "name": "Threatening letter", "evidence": true, "meaning": "Written by the finance director: proves the motive.", "description": "A crumpled letter, typed on office paper:\n\"You have until Friday to forget what you saw in the accounts.\"" }
   },
   "endings": {
     "acquitted": {

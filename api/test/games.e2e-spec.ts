@@ -184,6 +184,17 @@ function secretsOf(c: CreatedCase): string[] {
   ].filter((s): s is string => typeof s === 'string' && s.length > 0);
 }
 
+/** The description of an item is secret too, until the player owns it (7.7, ENG-061). */
+function expectNoDescription(body: unknown, c: CreatedCase) {
+  const text = JSON.stringify(body);
+  expect(text).not.toContain('"description"');
+  for (const { description } of c.items) {
+    if (description !== null) {
+      expect(text).not.toContain(JSON.stringify(description).slice(1, -1));
+    }
+  }
+}
+
 function expectNoSecret(body: unknown, c: CreatedCase) {
   const text = JSON.stringify(body);
   for (const secret of secretsOf(c)) {
@@ -197,7 +208,6 @@ function expectNoSecret(body: unknown, c: CreatedCase) {
     'sceneDescription',
     'sceneDetails',
     'resolutionTone',
-    'description',
     'conditions',
     'unusableAnswers',
     'userId',
@@ -265,6 +275,7 @@ describe('E4 routes (e2e)', () => {
       const mine = (res.body as { id: string }[]).find((c) => c.id === kase.id);
       expect(mine).toEqual(caseViewOf(kase));
       expectNoSecret(res.body, kase);
+      expectNoDescription(res.body, kase);
     });
 
     it('CASE-037: a retired case is not listed, and reading it gives 404', async () => {
@@ -334,6 +345,23 @@ describe('E4 routes (e2e)', () => {
       expectNotFound(
         await request(server()).get(`/api/images/${unreferencedImage}`),
       );
+    });
+
+    it('API-041: serves the image of an item', async () => {
+      // The name is unique, so no other case references it.
+      const image = `item-${randomUUID()}.png`;
+      const source = join(TEST_IMAGES_DIR, 'test-office.png');
+      copyFileSync(source, join(imagesDir, image));
+      expectNotFound(await request(server()).get(`/api/images/${image}`));
+
+      const file = testCaseFile();
+      file.items.key.image = image;
+      const c = await createCase(prisma, file, { imagesDir });
+      rows.cases.push(c.id);
+      const res = await request(server())
+        .get(`/api/images/${image}`)
+        .expect(200);
+      expect(res.headers['content-type']).toBe('image/png');
     });
 
     it('API-041: a referenced name whose file is missing from the folder gives 404', async () => {
@@ -567,6 +595,7 @@ describe('E4 routes (e2e)', () => {
         },
       ]);
       expectNoSecret(res.body, kase);
+      expectNoDescription(res.body, kase);
     });
 
     it('API-032: an empty list for a player without games', async () => {
@@ -620,9 +649,27 @@ describe('E4 routes (e2e)', () => {
         blocked: false,
         // ENG-090: in the order gained (open_chest, then search_drawer), then by id.
         evidenceFile: [
-          { code: 'letter', name: 'Threatening letter', evidence: true },
-          { code: 'key', name: 'Brass key', evidence: false },
-          { code: 'knife', name: 'Knife', evidence: true },
+          {
+            code: 'letter',
+            name: 'Threatening letter',
+            evidence: true,
+            description: testCaseFile().items.letter.description,
+            image: null,
+          },
+          {
+            code: 'key',
+            name: 'Brass key',
+            evidence: false,
+            description: null,
+            image: null,
+          },
+          {
+            code: 'knife',
+            name: 'Knife',
+            evidence: true,
+            description: testCaseFile().items.knife.description,
+            image: null,
+          },
         ],
         history: [
           {

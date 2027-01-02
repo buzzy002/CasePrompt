@@ -61,7 +61,7 @@
       "description": "Open the drawer of the desk, under the desktop.",
       "ai_hint": "Easy: the drawer is not locked. It holds a class photo and a list of the students. Secret until the game shows it: narrate only the gesture, never name or replace what is found.",
       "gives": ["class_photo", "student_list"],
-      "result": "A class photo, without names: the professor with three students. One has short brown hair and a red and blue tie. One has long hair and no tie. One is bald, with a red and blue tie.\nUnder it, a list in the professor's handwriting:\n\"Matheo: short brown hair. Always expensive accessories.\nSam: long hair. Often late, speaks little.\nDany: bald. Serious, excellent grades.\""
+      "result": "A class photo, without names: the professor with three students. One has short brown hair and a red and blue tie. One has long hair and no tie. One is bald, with a red and blue tie.\nUnder it, a list of the students, in the professor's handwriting."
     },
     "open_toolbox": {
       "description": "Open the red toolbox, on the bookcase.",
@@ -92,74 +92,89 @@
   "items": {
     "victim_file": {
       "name": "File on the victim",
-      "meaning": "Bernaise wore square glasses, so the round lens is not his."
+      "meaning": "Bernaise wore square glasses, so the round lens is not his.",
+      "description": "Professor Bernaise, head of the computer science master's degree.\nOn the photo, he has curly hair and square glasses."
     },
     "student_list": {
       "name": "List of the students",
       "evidence": true,
-      "meaning": "Gives a name to each student of the class photo, by their hair. Matheo has money: the banknotes may come from him."
+      "meaning": "Gives a name to each student of the class photo, by their hair. Matheo has money: the banknotes may come from him.",
+      "description": "A list in the professor's handwriting:\n\"Matheo: short brown hair. Always expensive accessories.\nSam: long hair. Often late, speaks little.\nDany: bald. Serious, excellent grades.\""
     },
     "class_photo": {
       "name": "Class photo",
       "evidence": true,
-      "meaning": "Matheo and Dany have the same red and blue tie; Sam has none. The names are only on the list of the students. None of the three students wears glasses on the photo."
+      "meaning": "Matheo and Dany have the same red and blue tie; Sam has none. The names are only on the list of the students. None of the three students wears glasses on the photo.",
+      "description": "The professor with three students. There are no names on it.\nOne student has short brown hair and a red and blue tie. One has long hair and no tie. One is bald, with a red and blue tie."
     },
     "matheo_diploma": {
       "name": "Matheo's crumpled diploma",
       "evidence": true,
-      "meaning": "Bernaise refused Matheo's master's degree: Matheo has a motive."
+      "meaning": "Bernaise refused Matheo's master's degree: Matheo has a motive.",
+      "description": "A crumpled master's diploma. It bears the names of Matheo and Professor Bernaise.\nIt was in the bin, next to the desk."
     },
     "sam_diploma": {
       "name": "Sam's crumpled diploma",
       "evidence": true,
-      "meaning": "Bernaise also refused Sam's master's degree, but Sam is innocent: he has neither the tie nor the glasses."
+      "meaning": "Bernaise also refused Sam's master's degree, but Sam is innocent: he has neither the tie nor the glasses.",
+      "description": "A crumpled master's diploma. It bears the names of Sam and Professor Bernaise.\nIt was in the bin, next to the desk."
     },
     "tie": {
       "name": "Red and blue tie",
       "evidence": true,
-      "meaning": "The murder weapon. Matheo and Dany have the same one."
+      "meaning": "The murder weapon. Matheo and Dany have the same one.",
+      "description": "A red and blue tie. It was hidden behind the air vent."
     },
     "round_lens": {
       "name": "Round lens",
       "evidence": true,
-      "meaning": "It comes from Matheo's round glasses, which he wears at the trial with one lens missing: he was there during the fight."
+      "meaning": "It comes from Matheo's round glasses, which he wears at the trial with one lens missing: he was there during the fight.",
+      "description": "A round lens from a pair of glasses, without its frame. It was on the floor, near the desk."
     },
     "money_photo": {
       "name": "Police photo of the banknotes",
       "evidence": true,
-      "meaning": "Bernaise had accepted a bribe."
+      "meaning": "Bernaise had accepted a bribe.",
+      "description": "The victim's suit, photographed by the police. A wad of banknotes sticks out of the pocket."
     },
     "neck_photo": {
       "name": "Police photo of the neck",
       "evidence": true,
-      "meaning": "He was strangled with a piece of fabric, such as a tie. He was not poisoned."
+      "meaning": "He was strangled with a piece of fabric, such as a tie. He was not poisoned.",
+      "description": "The victim's neck, photographed by the police. It shows wide, smooth strangulation marks."
     },
     "struggle_photo": {
       "name": "Photo of the marks of a fight",
       "evidence": true,
-      "meaning": "There was a fight around the desk."
+      "meaning": "There was a fight around the desk.",
+      "description": "The floor around the desk, as you photographed it: the marks of a fight."
     },
     "broken_clock": {
       "name": "Broken clock, stopped at 8:40",
       "evidence": true,
-      "meaning": "The time of the fight, so the time of the murder."
+      "meaning": "The time of the fight, so the time of the murder.",
+      "description": "A broken clock. It was on the floor, against the wall. It stopped at 8:40."
     },
     "bakery_receipt": {
       "name": "Bakery receipt, 8:00",
       "evidence": true,
-      "meaning": "Bernaise was still alive at 8:00."
+      "meaning": "Bernaise was still alive at 8:00.",
+      "description": "A receipt from the bakery. It says 8:00.\nIt was in the bag of croissants."
     },
     "coffee_cup": {
       "name": "Cup of coffee with a strange smell",
       "evidence": true,
-      "meaning": "A false lead: the photo of the neck shows a strangulation, not a poisoning."
+      "meaning": "A false lead: the photo of the neck shows a strangulation, not a poisoning.",
+      "description": "A cup of coffee, from the professor's desk. It has a strange smell."
     },
     "croissant_bag": {
       "name": "Bag of croissants",
-      "meaning": "Nothing: the victim's breakfast."
+      "meaning": "Nothing: the victim's breakfast.",
+      "description": "A paper bag with croissants inside. It was in the middle of the desk."
     },
     "screwdriver": {
-      "name": "Screwdriver"
+      "name": "Screwdriver",
+      "description": "A simple screwdriver, from the red toolbox."
     }
   },
   "endings": {

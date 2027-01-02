@@ -38,7 +38,7 @@ export class ImagesController {
    * GET /api/images/:fileName (API-041), public: an `<img>` tag sends no token.
    * In order: the image pattern of 2.3, before any disk access, so `../` can never
    * reach the disk; then the name must be the `sceneImage` or `resolutionImage` of
-   * a loaded case; then the file must exist in the images folder (API-040).
+   * a loaded case, or the `image` of one of its items (7.7); then the file must exist in the images folder (API-040).
    * Anything else gives 404 NOT_FOUND (API-005).
    */
   @Public()
@@ -49,7 +49,13 @@ export class ImagesController {
       throw imageNotFound();
     }
     const referenced = await this.prisma.case.findFirst({
-      where: { OR: [{ sceneImage: fileName }, { resolutionImage: fileName }] },
+      where: {
+        OR: [
+          { sceneImage: fileName },
+          { resolutionImage: fileName },
+          { items: { some: { image: fileName } } },
+        ],
+      },
       select: { id: true },
     });
     if (referenced === null) {

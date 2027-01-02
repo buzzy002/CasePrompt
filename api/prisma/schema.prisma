@@ -111,6 +111,8 @@ model Item {
   name              String
   evidence          Boolean    @default(false)
   meaning           String?    // required by the loader when evidence is true
+  description       String?    // what the player sees, CASE-046
+  image             String?
   requiredByActions Action[]   @relation("ActionRequiresItems")
   helpsActions      Action[]   @relation("ActionHelpedBy")
   givenBy           Action[]   @relation("ActionGives")

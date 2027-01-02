@@ -118,6 +118,8 @@ export class GameStateRepository {
             name: i.name,
             evidence: i.evidence,
             meaning: i.meaning,
+            description: i.description,
+            image: i.image,
           },
         ]),
       ),

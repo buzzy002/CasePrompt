@@ -392,7 +392,15 @@ describe('loadCase', () => {
     }
     delete file.actions.open_door.ai_hint;
     file.actions.open_chest.ai_hint = 'New hint';
-    file.items.key = { name: 'New name', meaning: 'New meaning' };
+    // CASE-046: added, changed and removed while a game exists.
+    file.items.key = {
+      name: 'New name',
+      meaning: 'New meaning',
+      description: 'New description',
+      image: 'test-office.png',
+    };
+    file.items.knife.description = 'Changed description';
+    delete file.items.letter.description;
     file.endings.doubt.ai_hint = 'New hint';
     file.endings.doubt.text = 'New text';
     file.action_limit = 21;
@@ -418,6 +426,16 @@ describe('loadCase', () => {
     expect(await contentOf(file.id)).toEqual(await contentOf(fresh.id));
     // The rows are updated in place: games keep pointing at them.
     const after = (await rowsOf(file.id))!;
+    const seen = (code: string) => {
+      const { description, image } = after.items.find((i) => i.code === code)!;
+      return { description, image };
+    };
+    expect(seen('key')).toEqual({
+      description: 'New description',
+      image: 'test-office.png',
+    });
+    expect(seen('knife').description).toBe('Changed description');
+    expect(seen('letter')).toEqual({ description: null, image: null });
     for (const { id, code } of before.actions) {
       expect(after.actions.find((a) => a.code === code)!.id).toBe(id);
     }

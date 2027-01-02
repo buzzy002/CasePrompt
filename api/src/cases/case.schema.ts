@@ -95,6 +95,9 @@ const itemSchema = z
     name: limitedText(60),
     evidence: z.boolean().default(false),
     meaning: limitedText(300).optional(),
+    // CASE-046: what the player sees, never what it proves.
+    description: limitedText(1000).optional(),
+    image: image.optional(),
   })
   .superRefine(
     (item, ctx) => {

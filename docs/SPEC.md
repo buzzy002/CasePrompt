@@ -1131,7 +1131,7 @@ Amended rules: API-041: the route also serves the file names referenced as `cove
 
 ### 7.7 Looking at an item (N19)
 
-**Status: planned**
+**Status: in force**
 
 - **CASE-046** Two new optional item fields, both visible once the item is owned: `description`, string, 1–1000 (a whole letter fits), and `image`, a file name with the same pattern as `scene.image`. `description` says what one sees; `meaning` says what it proves, and stays secret.
 - **API-063** `ItemView` gains `description` and `image`, each `null` when absent. In the evidence file, an item with at least one of them can be opened; an item with neither cannot, and shows no magnifying glass. Opening one uses no turn and calls neither the API nor the model, apart from loading the image.

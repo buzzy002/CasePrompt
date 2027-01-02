@@ -122,7 +122,13 @@ describe('mock: a game', () => {
       'Search the drawer, please',
     );
     expect(first.itemsGained).toEqual([
-      { code: 'key', name: 'Brass key', evidence: false },
+      {
+        code: 'key',
+        name: 'Brass key',
+        evidence: false,
+        description: 'A small brass key, worn smooth. No label, no number.',
+        image: null,
+      },
     ]);
     expect(first.turn.result).toBe('In the drawer: a small brass key.');
 

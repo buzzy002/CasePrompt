@@ -4,7 +4,12 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
 import { api } from '../api/index.js';
 import { ApiError } from '../api/client.js';
-import type { GameView as Game, TurnResult, TurnView } from '../api/types.js';
+import type {
+  GameView as Game,
+  ItemView,
+  TurnResult,
+  TurnView,
+} from '../api/types.js';
 import { createAppRouter } from '../router/index.js';
 import { TOKEN_KEY, setSessionExpiredHandler } from '../stores/auth.js';
 import GameView from './GameView.vue';
@@ -45,6 +50,10 @@ function gameWith(fields: Partial<Game> = {}): Game {
     finishedAt: null,
     ...fields,
   };
+}
+
+function item(code: string, name: string, evidence: boolean): ItemView {
+  return { code, name, evidence, description: null, image: null };
 }
 
 function turnWith(fields: Partial<TurnView> = {}): TurnView {
@@ -132,8 +141,8 @@ describe('GameView (F6)', () => {
     vi.mocked(api.getGame).mockResolvedValue(
       gameWith({
         evidenceFile: [
-          { code: 'tie', name: 'Red tie', evidence: true },
-          { code: 'key', name: 'Brass key', evidence: false },
+          item('tie', 'Red tie', true),
+          item('key', 'Brass key', false),
         ],
       }),
     );
@@ -253,15 +262,15 @@ describe('GameView: an investigation turn (F7)', () => {
   it('ENG-060, ENG-090, API-053: a turn joins the history, its items the evidence file, and the counter moves', async () => {
     vi.mocked(api.getGame).mockResolvedValue(
       gameWith({
-        evidenceFile: [{ code: 'tie', name: 'Red tie', evidence: true }],
+        evidenceFile: [item('tie', 'Red tie', true)],
       }),
     );
     vi.mocked(api.investigationTurn).mockResolvedValue(
       resultWith({
         // In the order of the action, not of the evidence file.
         itemsGained: [
-          { code: 'letter', name: 'Torn letter', evidence: false },
-          { code: 'key', name: 'Brass key', evidence: false },
+          item('letter', 'Torn letter', false),
+          item('key', 'Brass key', false),
         ],
       }),
     );
