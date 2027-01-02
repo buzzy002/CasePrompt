@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from 'vue';
+import { nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import { api } from '../../api/index.js';
 import type { ItemView } from '../../api/types.js';
 import PaperCard from '../common/PaperCard.vue';
 import SceneImage from './SceneImage.vue';
 
 // ENG-090: in the order received.
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: ItemView[];
     // Codes of the items gained by the last turn, labelled "New" (F7).
@@ -18,6 +18,7 @@ withDefaults(
 // Looking at an item (API-063): one open at a time, without any call to the API.
 const openCode = ref<string | null>(null);
 const panelId = useId();
+const list = useTemplateRef('list');
 
 function canOpen(item: ItemView): boolean {
   return item.description !== null || item.image !== null;
@@ -25,15 +26,28 @@ function canOpen(item: ItemView): boolean {
 
 async function toggle(code: string): Promise<void> {
   openCode.value = openCode.value === code ? null : code;
-  // In a low window, the last items would open below the edge of the screen.
+  // An item at the bottom of the list would open out of sight.
   await nextTick();
-  document.getElementById(panelId)?.scrollIntoView({ block: 'nearest' });
+  document
+    .getElementById(panelId)
+    ?.closest('li')
+    ?.scrollIntoView({ block: 'nearest' });
 }
+
+// The new items are the last ones: show them, without moving the page.
+watch(
+  () => props.newCodes,
+  async (codes) => {
+    if (codes.length === 0) return;
+    await nextTick();
+    if (list.value) list.value.scrollTop = list.value.scrollHeight;
+  },
+);
 </script>
 
 <template>
-  <PaperCard compact :has-paperclip="false">
-    <div class="mb-2 flex items-baseline justify-between gap-4">
+  <PaperCard compact :has-paperclip="false" class="flex flex-col">
+    <div class="mb-2 flex shrink-0 items-baseline justify-between gap-4">
       <h2 class="m-0 text-lg font-bold">Evidence file</h2>
       <!-- What the red mark means; each marked item says it to screen readers. -->
       <p
@@ -49,8 +63,14 @@ async function toggle(code: string): Promise<void> {
       Nothing in the file yet.
     </p>
 
-    <ul v-else class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
-      <li v-for="item in items" :key="item.code">
+    <!-- From md up, only the list scrolls: the page and the scene image do not move.
+         "relative" keeps the sr-only words inside the list. -->
+    <ul
+      v-else
+      ref="list"
+      class="relative m-0 flex min-h-0 list-none flex-col gap-0.5 p-0 text-sm [scrollbar-width:thin] md:overflow-y-auto"
+    >
+      <li v-for="item in items" :key="item.code" class="shrink-0">
         <!-- The whole line is the button; an item with nothing to show is a plain line. -->
         <component
           :is="canOpen(item) ? 'button' : 'div'"
@@ -98,17 +118,11 @@ async function toggle(code: string): Promise<void> {
           </svg>
         </component>
 
-        <!-- It scrolls when the text is long: focusable, so the keyboard can scroll it. From md
-             up, its height leaves room for the scene image and the other items: 15 fit from
-             870 px high. -->
         <div
           v-if="openCode === item.code"
           :id="panelId"
-          role="group"
-          :aria-label="item.name"
-          tabindex="0"
           data-test="details"
-          class="my-1 ml-5 flex max-h-56 flex-col gap-2 overflow-y-auto border-l-2 border-kraft-dark pl-3 md:max-h-[clamp(6rem,calc(100dvh-48rem),14rem)]"
+          class="my-1 ml-5 flex flex-col gap-2 border-l-2 border-kraft-dark pl-3"
         >
           <SceneImage
             v-if="item.image !== null"

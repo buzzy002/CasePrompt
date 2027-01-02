@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import type { ItemView } from '../../api/types.js';
 import EvidenceFile from './EvidenceFile.vue';
 import SceneImage from './SceneImage.vue';
@@ -105,6 +106,16 @@ describe('EvidenceFile', () => {
 
     await second!.trigger('click');
     expect(details()).toHaveLength(0);
+  });
+
+  it('shows the items just gained, at the end of the list', async () => {
+    const wrapper = mount(EvidenceFile, { props: { items: [tie, key] } });
+    const list = wrapper.get('ul').element;
+    Object.defineProperty(list, 'scrollHeight', { value: 400 });
+
+    await wrapper.setProps({ items: [tie, key, photo], newCodes: ['photo'] });
+    await nextTick();
+    expect(list.scrollTop).toBe(400);
   });
 
   it('API-052: a description is text, never HTML, and keeps its line breaks', async () => {
