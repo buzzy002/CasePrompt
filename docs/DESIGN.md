@@ -6,7 +6,7 @@ Three sources, in this order:
 
 1. **`docs/SPEC.md` wins over everything.** The rules quoted here (API-050 to API-057, PRIV-004, PRIV-005, ENG-063, ENG-090, ENG-091) are requirements, and the review agent checks them in the Vue code.
 2. **The code comes next**: `frontend/src/style.css` and `frontend/src/components/common/`. If this file and the code disagree, the code is right and this file must be fixed.
-3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements. The parts marked *Agreed*, with a step (N4, N12, N15, N16), are visual changes accepted in N1 that are not in the code yet: until that step is merged, the current look stays right.
+3. **This file** comes last. The parts marked *Proposal* describe screens that do not exist yet; they are guidance, not requirements. The parts marked *Agreed*, with a step (N4, N12, N15, N16, accepted in N1, and N19), are visual changes that are not in the code yet: until that step is merged, the current look stays right.
 
 > Status (27 December 2026): the identity is **provisional**. The shared components exist; the cases page, the games page (F5) and the reading part of the game screen (F6) use them. The rest of the game screen (F7, F8) and the other views are still to build.
 
@@ -91,7 +91,7 @@ With a single font, the player cannot tell the authors' text from the model's te
 - **Motion**: almost none. Colour transitions of 150 ms on buttons and inputs, nothing else. No entrance animation.
   - *Agreed (N4)*: one exception, the `_` of the logo, which blinks like the cursor of a terminal (section 9): about once a second, in CSS only. It stays still, and visible, for a visitor who asked for less motion (`prefers-reduced-motion`). Nothing else blinks.
 - **Scroll bars**: `kraft-dark` on a transparent track, set once in `style.css`: the default white one is glaring on the desk.
-- **Blur**: only behind the enlarged scene image (section 7).
+- **Blur**: only behind an enlarged image (section 7).
 
 ## 5. Components
 
@@ -112,13 +112,14 @@ In `frontend/src/components/common/`:
 | --- | --- | --- |
 | Pin (N12) | A round `stamp` head with a `stamp-light` highlight and the thin shadow of the paperclip, centred at the top of the note. It never touches the number or the title, even in a low window. Decoration only: `aria-hidden="true"` | On the three sticky notes of the landing page ("How it works"), and nowhere else: a paper card has its paperclip |
 | Tour bubble (N15) | A small sheet of `paper` with a `paper-edge` border, `noir` text in Courier Prime and square corners, without shadow or paperclip. Its buttons are `BaseButton`s, or look the same | The guided tour of the game screen (section 7) |
+| Magnifying glass (N19) | A thin line icon in `noir`, at the right end of the line. Decoration only: `aria-hidden="true"`, the whole line is the button | In the evidence file, on an item that has a description or an image, and nowhere else |
 
 In `frontend/src/components/game/`, for the game screen only:
 
 | Component | Look | When |
 | --- | --- | --- |
 | `FolderPanel` | An open `kraft` folder: a tab with a slanted edge carries the title (`h2`), an older sheet lies slightly askew under the main one, the bottom fold is `kraft-dark`. The `aside` slot puts a short text on the desk, to the right of the tab | Around the history |
-| `SceneImage` | The scene image with an "Enlarge" tag in its corner; a click shows it whole, over the blurred page | In the scene card |
+| `SceneImage` | The scene image with an "Enlarge" tag in its corner; a click shows it whole, over the blurred page | In the scene card, and for the image of an item (*agreed, N19*) |
 
 Rules for using them:
 
@@ -127,7 +128,7 @@ Rules for using them:
 - **A button that navigates is a link**: `BaseButton` with a `to` prop renders a `RouterLink` with the same look ("Resume"). Never copy the button classes onto a `RouterLink` by hand.
 - **Disabled**: opacity 50% and a not-allowed cursor, on buttons and inputs.
 - **Focus**: inputs show the `stamp` line. Buttons have no focus style of their own yet: only the browser's default outline. Never remove it with `outline-none` (section 11).
-- **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account. The enlarged scene image is the only dialog: it shows, it never asks.
+- **Confirmation (proposal)**: no modal window. A heavy action is confirmed in place: the button is replaced by the question and two choices. This applies to "Go to trial" (API-054, required) and to deleting the account. The enlarged image, of the scene or of an item (*agreed, N19*), is the only dialog: it shows, it never asks.
 - **Active page** (*agreed, N4*): in the top bar, the link of the current page has a 2 px `kraft` line under it. The text stays `cream`, so the line is not mistaken for the hover, and `aria-current="page"` says the same to screen readers. In the slip of the user menu (Profile, My games), the line is `noir`: `kraft` cannot be seen on `kraft`.
 
 ## 6. What the spec requires on screen
@@ -159,6 +160,12 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 - **Enlarged image**: a click on the image shows it whole, with a `paper` border, over the page, which stays visible: blurred, under a 30% `noir` veil. "Close", a click anywhere or Escape closes it. It is a native `<dialog>`, so the focus stays inside, then comes back to the image.
 - **Phase and counter**: on the desk, to the right of the folder's tab: "Investigation" and the turns left (`actionsLeft`), then "Trial" and `resolutionTurnsLeft`, or "Case closed". The counter turns `stamp-light` at 3 turns or fewer, in bold at `text-xl` (section 2), and always keeps its number.
 - **Evidence file**: a list on a compact `PaperCard`, never with a scroll bar of its own: when it grows, the scene image gives up its height. An evidence item is in bold, marked with a `stamp` square and the word "Evidence" for screen readers; a small legend next to the title says what the square means. A plain item is in normal text.
+- **Looking at an item** (*agreed, N19*): an item with a description or an image (API-063) opens in place, under its line in the evidence file, at the trial and after the end too.
+  - The whole line is a button, with the magnifying glass at its right end and a `paper-edge` background on hover. Its name for screen readers is the one of the item, with "Evidence" if it is one, and `aria-expanded` says whether it is open. An item with nothing to show stays a plain line.
+  - Only one item is open at a time: opening one closes the other, a second click closes it. No animation.
+  - The description is in `text-sm`, in `noir`, along a 2 px `kraft-dark` line on its left. It keeps its line breaks, so a letter can be read there.
+  - The image, if there is one, is small, above the text. It is a `SceneImage`: a click enlarges it exactly like the scene. Its `alt` is the name of the item.
+  - The open part has a maximum height, chosen in N19 from screenshots so that the whole list stays on screen with every item found, unless the window is very low. A longer text scrolls inside it. It is the one exception to the rule above: the list itself still has no scroll bar.
 - **The four voices of the history**, all in the folder:
 
 | Who speaks | Look |
@@ -210,9 +217,9 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 - Put a shadow on anything other than the paper card (section 4 gives the two small exceptions), or a gradient in the interface (gradients belong in the images).
 - Load another font, a weight other than 400 or 700, or anything from Google Fonts.
 - Use `v-html`, or show an API `message` to the player.
-- Confirm with a modal window, or open a dialog for anything other than the enlarged scene image. The bubbles of the guided tour are allowed too (*agreed, N15*).
+- Confirm with a modal window, or open a dialog for anything other than the enlarged image, of the scene or of an item (*agreed, N19*). The bubbles of the guided tour are allowed too (*agreed, N15*).
 - Animate anything other than the colour transitions and the `_` of the logo (*agreed, N4*).
-- Blur anything other than the page behind that image.
+- Blur anything other than the page behind an enlarged image.
 - Put a `BaseInput` on the dark desk.
 
 ## 11. Still open
