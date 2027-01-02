@@ -91,5 +91,10 @@ header nav a[aria-current='page'] {
   text-decoration-line: underline;
   text-decoration-color: var(--color-kraft);
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.5rem;
+  text-underline-offset: 0.375rem;
+}
+
+/* The user menu is a kraft slip: a kraft line cannot be seen on it. */
+header nav ul a[aria-current='page'] {
+  text-decoration-color: var(--color-noir);
 }
