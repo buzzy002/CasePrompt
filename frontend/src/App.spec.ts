@@ -8,7 +8,14 @@ import type { Role } from './api/types.js';
 import { createAppRouter } from './router/index.js';
 import { TOKEN_KEY } from './stores/auth.js';
 
-vi.mock('./api/index.js', () => ({ api: { me: vi.fn() } }));
+// plans and imageUrl: "Logout" leads to the landing page.
+vi.mock('./api/index.js', () => ({
+  api: {
+    me: vi.fn(),
+    plans: vi.fn(),
+    imageUrl: (fileName: string) => '/api/images/' + fileName,
+  },
+}));
 
 async function mountApp(role: Role | null) {
   localStorage.clear();
@@ -35,6 +42,7 @@ async function mountApp(role: Role | null) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(api.plans).mockResolvedValue([]);
 });
 
 describe('App: the Admin link (F12)', () => {

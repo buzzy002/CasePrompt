@@ -1,0 +1,7 @@
+# Build context of frontend/Dockerfile. No .env or other secret in the image (SEC-004).
+.env
+.env.*
+node_modules
+dist
+.vscode
+*.log

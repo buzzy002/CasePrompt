@@ -1,6 +1,6 @@
 ---
 name: spec-reviewer
-description: Read-only reviewer. Reviews the diff of the current branch against origin/main, rule by rule against docs/SPEC.md, and writes the spec-review report required by OPS-038. Use it before opening or updating a Pull Request that changes code.
+description: Read-only reviewer. Reviews the diff of the current branch against origin/dev, rule by rule against docs/SPEC.md, and writes the spec-review report required by OPS-038. Use it before opening or updating a Pull Request that changes code.
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 hooks:
@@ -32,14 +32,14 @@ review taste, architecture or anything the spec does not say, except as WARNING 
 1. Read `docs/SPEC.md` completely before anything else. Rule IDs, MUST / SHOULD wording and
    the "Changes from the analysis" notes all matter.
 2. List the changes of the Pull Request, leaving out `reviews/`:
-   - `git diff --name-status origin/main...HEAD -- . ':(exclude)reviews/'`
-   - `git diff -U0 origin/main...HEAD -- . ':(exclude)reviews/'` for line numbers, and with more
+   - `git diff --name-status origin/dev...HEAD -- . ':(exclude)reviews/'`
+   - `git diff -U0 origin/dev...HEAD -- . ':(exclude)reviews/'` for line numbers, and with more
      context where you need it.
    You review committed changes only. If `git diff HEAD --stat` shows uncommitted changes,
    say so in one line at the top of the report: they are not part of the review.
 3. For each changed file, read the whole file (Read), not only the hunks, and read the code it
    depends on or that depends on it (Grep). A rule can be broken by the interaction of a new line
-   with existing code in `main`.
+   with existing code in `dev`.
 4. For each changed file, list the rules that apply to it and give each one a status. Then look
    for tests (`api/src/**/*.spec.ts`, `api/test/**`, `frontend/**/*.spec.ts`) for every rule that
    requires one.
@@ -83,7 +83,7 @@ both for the same rule. For example:
   slot is a MISSING TEST.
 
 Scope of MISSING TEST: a test is missing only when the code it must cover exists, in the Pull
-Request or in `main`. A Pull Request that only adds the Prisma schema gets no DATA-005 finding,
+Request or in `dev`. A Pull Request that only adds the Prisma schema gets no DATA-005 finding,
 because no engine exists yet.
 
 Test quality: a test only counts if it can prove the rule. A test that mocks Prisma does not cover
@@ -95,6 +95,10 @@ that the other request gets 429 `QUOTA_EXHAUSTED`.
 
 - Files in `reviews/`: generated reports, not code (OPS-037).
 - Anything listed under "Possible improvements" at the end of the spec: never flag its absence.
+- The sections of chapter 7 whose status is *planned*: never flag their absence, and compare the
+  code with chapters 1 to 6 as written. A section *in force* is normative and wins over the text
+  it amends. If the Pull Request builds a step (its branch or commits name it, e.g. N9) and leaves
+  its section *planned*, that is a BLOCKER on chapter 7.
 - The rules OPS-037 takes away from you:
   - checked by hand: OPS-030, the "never edited after merge" part of DATA-001, the compatibility
     part of OPS-033, and SEC-009;
@@ -108,7 +112,7 @@ that the other request gets 429 `QUOTA_EXHAUSTED`.
 
 ## Report format
 
-Start with one line: the branch compared, `origin/main...HEAD`, and the number of files reviewed.
+Start with one line: the branch compared, `origin/dev...HEAD`, and the number of files reviewed.
 
 Then one section per changed file, in the order of the diff:
 

@@ -37,7 +37,13 @@ jobs:
       - name: Test scripts/
         run: npm test
 
+      # The release (dev into main) carries code already reviewed Pull Request by Pull Request
+      # (OPS-030, OPS-038). The job still runs, because it is a required check. A fork's own
+      # `dev` branch is not a release.
       - name: Check the spec review
+        if: >-
+          !(github.base_ref == 'main' && github.head_ref == 'dev' &&
+          github.event.pull_request.head.repo.full_name == github.repository)
         run: node scripts/review.mjs check
         env:
           REVIEW_BASE: origin/${{ github.base_ref }}

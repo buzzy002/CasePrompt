@@ -1,73 +1,117 @@
-Branch `feat/f12-admin-users-ui` compared with `origin/main...feat/f12-admin-users-ui`. I reviewed 10 files, `reviews/` excluded. The checkout at /tmp/claude-1000/s/997344141149/scratchpad/f12/ is clean, so nothing uncommitted was left out.
+Branch `ops/b7-deploy` compared as `origin/main...HEAD`. 21 files reviewed.
 
-### frontend/src/App.spec.ts
+### .dockerignore
 
-- OPS-023 OK: the test checks that an administrator sees the `/admin` link and loses it at logout, and that a player or a signed-out visitor never sees it (App.spec.ts:41-61).
-- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English (App.spec.ts:11, 41).
+- SEC-004 OK: the build context leaves out everything except `api` and `cases`, and every `.env` and `.env.*` file is excluded too, so no secret can enter the API image (.dockerignore:3-7).
 
-### frontend/src/App.vue
+### .github/workflows/deploy.yml
 
-- OPS-023 OK: the Admin link is rendered only when `auth.isAdmin` is true, and the `requiresAdmin` route guard and the API still refuse players (App.vue:41).
-- 0.1 OK: the link uses theme classes (`hover:text-kraft`) and hard-codes no colour or configuration value (App.vue:41).
-- API-052 OK: there is no `v-html`, and the text is static (App.vue:41-43).
+- OPS-032 OK: the workflow runs when the `ci` workflow completes on a `push` to `main`, and only when it succeeded, so a merge into `main` deploys automatically (deploy.yml:6-10, 29-31).
+- OPS-033 OK: the release script (migrations) runs in a one-off container of the new image before `up -d`, under `set -e`, so a failed migration stops the deployment while the previous container keeps running (deploy.yml:88-93).
+- OPS-036 OK: `case:load --all` runs inside the same release step before the containers are replaced, so a refused load stops the deployment with the previous version still running (deploy.yml:92).
+- OPS-034 OK: `docker compose up -d --wait` fails the deployment when the new API's health check (`GET /api/health`) does not pass (deploy.yml:93).
+- OPS-031 OK: this workflow adds a post-merge job only and leaves the Pull Request checks unchanged (ci, case-check, trap-check, spec-review).
+- CASE-032 OK: the `case:check` workflow is not touched by this change.
+- AI-072 OK: the trap-test check workflow is not touched by this change.
+- OPS-038 OK: both `scripts/review.mjs` and `.github/workflows/spec-review.yml` exist.
+- OPS-033 WARNING: `up -d --wait` stops the old API before the new one is healthy, so a new image that passes the release but fails its health check leaves no running version and nothing rolls back automatically (deploy.yml:93).
+- OPS-036 WARNING: the `latest` tags are pushed in the build job, before the release has succeeded on the server, so a manual `docker compose up -d` without `IMAGE_TAG` would start a version whose release failed; only deploy/README.md guards against this (deploy.yml:56, 67).
 
-### frontend/src/components/admin/SimulatedFailureSwitch.spec.ts
+### CLAUDE.md
 
-- AI-063 / API-031 OK: the tests cover Off and the four kinds, the values sent (`null` and the enum), "Apply" as the only thing that sends, and the value shown after success and after failure (SimulatedFailureSwitch.spec.ts:63-171).
-- API-051 OK: the tests check that failures show the fixed message, never the API `message` (SimulatedFailureSwitch.spec.ts:153-183).
-- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English.
+No rule applies.
 
-### frontend/src/components/admin/SimulatedFailureSwitch.vue
+### api/Dockerfile
 
-- API-031 / OPS-023 OK: the current value is read again from `auth.fetchMe()` (`UserView.simulatedFailure`), and no option is shown as chosen before it loads (SimulatedFailureSwitch.vue:38-47, 82).
-- AI-063 OK: the five choices are Off plus the four `AiFailureKind` values, sent as capital enum values through `PUT /api/admin/simulated-failure`, with no user id. So only the caller's own value changes (SimulatedFailureSwitch.vue:14-20, 54).
-- Section 0 OK: enum values stay in capitals in code and get English labels on screen (SimulatedFailureSwitch.vue:14-20).
-- API-051 OK: the save error is shown with `messageFor(code)`, and the load error goes through `ErrorCard`, which also uses `messageFor` (SimulatedFailureSwitch.vue:75, 122).
-- API-002 OK: a 401 goes through `auth.handleApiError`, which clears the session and redirects (SimulatedFailureSwitch.vue:57; `fetchMe` handles it itself, stores/auth.ts:107).
-- API-052 OK: there is no `v-html`, and every text uses `{{ }}`.
-- 0.1 OK: only theme colour classes are used (`text-stamp`, `accent-noir`), and no configuration constant is hard-coded.
+- SEC-004 OK: no secret or `.env` file is copied into the image; every value comes from the container's environment at run time (Dockerfile:36-43).
+- API-040 OK: `cases/` (with `cases/images/`) is copied to `/app/cases`, next to `/app/api`, so `CASES_DIR` (`api/src/cases/case-files.ts:12`) and the image module find the files at their relative paths (Dockerfile:43).
+- OPS-033 OK: the default command is `scripts/start.sh`, which runs the release before the API starts (Dockerfile:47).
 
-### frontend/src/components/admin/UsersTable.spec.ts
+### api/README.md
 
-- API-025 / API-055 OK: the tests use plan names that are not the defaults ("Trainee", "Inspector") and check that no enum value appears on screen (UsersTable.spec.ts:31-46, 104-113).
-- API-030 / OPS-004 OK: the tests cover the PATCH of one row, disabling only that row, the rollback after a failure, and the update of the signed-in administrator's own plan (UsersTable.spec.ts:115-184).
-- Section 0 OK: the test names cite rule IDs, the test uses `vi.fn()`, and everything is in English.
+No rule applies.
 
-### frontend/src/components/admin/UsersTable.vue
+### api/package-lock.json
 
-- API-025 / API-055 OK: the plan names come from `api.plans()`, and the select shows `PlanView.name`, never the `FREE` / `PREMIUM` values (UsersTable.vue:16-18, 43-46).
-- API-030 OK: the only change sent is `PATCH /api/users/:userId` with `{ plan }`, and roles are shown read-only (UsersTable.vue:62, 111).
-- API-032 OK: the whole list is shown in the order received, without pagination (UsersTable.vue:43-48, 106).
-- OPS-004 OK: the row and the signed-in administrator's store entry both take the plan the API returned (UsersTable.vue:63-65).
-- Section 0 OK: role enum values are mapped to English labels and never shown raw (UsersTable.vue:26-29).
-- API-051 OK: errors are shown with `messageFor(code)` and `ErrorCard`, never with the API `message` (UsersTable.vue:87, 126).
-- API-002 OK: load and save errors go through `auth.handleApiError` (UsersTable.vue:51, 67).
-- API-052 OK: emails, labels and dates are rendered with `{{ }}`, with no `v-html` (UsersTable.vue:109-130).
-- 0.1 OK: there is no hard-coded colour (`border-noir`, `divide-noir/20` and `text-stamp` are theme classes) and no configuration constant.
+No rule applies.
 
-### frontend/src/components/common/BaseSelect.spec.ts
+### api/package.json
 
-- Section 0 OK: everything is in English and the test runs on Vitest. No rule requires tests for a generic component.
+- OPS-033 OK: `prisma` and `tsx` move to `dependencies`, so `npm ci --omit=dev` keeps the migration, `case:load` and `make-admin` commands available in the production image (package.json:44, 47).
 
-### frontend/src/components/common/BaseSelect.vue
+### api/scripts/release.sh
 
-- API-052 OK: option labels use `{{ }}`, with no `v-html` (BaseSelect.vue:113, 152).
-- 0.1 OK: only theme colour classes are used (`bg-kraft`, `bg-kraft-dark`, `border-kraft-dark`, `border-noir`, `focus:border-stamp`, `text-noir`), and `currentColor` in the SVG is not a hard-coded colour (BaseSelect.vue:106, 135, 146).
+- OPS-033 OK: `npm run db:deploy` (`prisma migrate deploy`) runs first, under `set -e` (release.sh:4, 8).
+- OPS-036 OK: `case:load -- --all` then loads every case file and retires the cases without a file (`retireOthers: all` in `api/src/cases/case-load.ts:101`), after the migrations (release.sh:11).
+- CASE-036 OK: the script never passes `--reset-games`, and `runCaseLoad` refuses that flag in production anyway (release.sh:11, case-load.ts:69).
 
-### frontend/src/views/AdminView.spec.ts
+### api/scripts/start.sh
 
-- OPS-023 / API-030 / AI-063 OK: the tests mount the page on the mock API as administrator and check the default tab, the placeholder Costs tab, and that a plan change and a simulated failure still show after switching tabs (AdminView.spec.ts:36-76).
+- OPS-033 OK: the release script runs, and must succeed under `set -e`, before `node dist/main.js` starts, so the API accepts no request before the migrations are applied (start.sh:4, 7-8).
 
-### frontend/src/views/AdminView.vue
+### api/src/app.module.ts
 
-- OPS-023 OK: the page shows the users with a plan control and the simulated-failure switch, and the route stays `requiresAdmin` (router/index.ts:65-69). The cost figures and the call log are step F13, so the "Costs" tab placeholder is in scope (AdminView.vue:53-56).
-- API-052 OK: tab labels use `{{ }}`, with no `v-html` (AdminView.vue:40).
-- 0.1 OK: only theme colour classes are used (`border-kraft`, `bg-kraft`, `text-noir`, `text-cream`) (AdminView.vue:25, 35-36).
+- OPS-034 OK: `HealthModule` is registered in the application module, under the global `/api` prefix (app.module.ts:35).
+- API-010 OK: the module adds no filter of its own; the global `AllExceptionsFilter` still formats every error (app.module.ts:43).
 
-### Repository-wide
+### api/src/health/health.controller.ts
 
-- OPS-038 OK: `scripts/review.mjs` and `.github/workflows/spec-review.yml` both exist on the branch.
+- OPS-034 OK: the handler runs `SELECT 1` and answers 200 `{ status: "ok" }`, or 503 when the database cannot be reached (health.controller.ts:28-37).
+- API-010 / API-011 OK: the failure throws `AppException('SERVICE_UNAVAILABLE', …)`, a code listed for this route in API-011 (health.controller.ts:32-35).
+- API-004 OK: the response is a literal `HealthView`, not a Prisma object (health.controller.ts:37).
+- SEC-007 / API-002 OK: the route is declared `@Public()`, as section 5.4 requires (health.controller.ts:24).
+- API-012 OK: no `@RateLimit` is applied, matching "every other route: no limit" (health.controller.ts:24-26).
+- SEC-008 OK: the log line holds only the error name and code, never the driver message, which could contain connection settings (health.controller.ts:31).
+- API-001 OK: the route is served at `/api/health` through the global prefix (health.controller.ts:13).
+
+### api/src/health/health.module.ts
+
+- OPS-034 OK: the module declares the controller; `PrismaService` comes from the global `PrismaModule` (health.module.ts:4).
+
+### api/test/health.e2e-spec.ts
+
+- OPS-034 OK: one end-to-end test checks 200 `{ status: "ok" }` without a token against the real database, and one checks the exact 503 `SERVICE_UNAVAILABLE` body of API-010 against an unreachable database (health.e2e-spec.ts:38-56).
+
+### deploy/.env.example
+
+- SEC-004 OK: every secret is left empty with a comment, and the file holds no production value (.env.example:12-24).
+- AI-001 OK: the example lists `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`, which are required when `AI_PROVIDER=openrouter` (.env.example:7, 18-20).
+
+### deploy/README.md
+
+No rule applies.
+
+### deploy/caseprompt.caddy
+
+- SEC-001 OK: the shared Caddy is the only proxy in front of the API, and it overwrites `X-Forwarded-For` with `{remote_host}`, which fits `trust proxy` 1 in `api/src/app.setup.ts:22` (caseprompt.caddy:9-12).
+- SEC-002 OK: the site is declared by its domain name, so Caddy serves it over HTTPS and redirects HTTP to HTTPS (caseprompt.caddy:6).
+- API-001 OK: `/api/*` is sent to the API with the prefix kept (caseprompt.caddy:8-9).
+
+### deploy/docker-compose.yml
+
+- OPS-032 OK: Compose runs the API, PostgreSQL and a static front end server, with no proxy service of its own, behind the shared reverse proxy network (docker-compose.yml:18, 50, 65, 89-90).
+- OPS-035 OK: PostgreSQL publishes no port and is attached only to the `internal: true` network, which only the API shares (docker-compose.yml:76-77, 92-93).
+- OPS-034 OK: the API's Docker health check calls `/api/health` and passes only on a 2xx answer (docker-compose.yml:36-47).
+- SEC-004 OK: secrets come from `.env` through `env_file` and interpolation, and `POSTGRES_PASSWORD` is required with `:?` (docker-compose.yml:24, 28, 71).
+- SEC-001 WARNING: `caseprompt-api` is attached to the shared external `proxy` network, so any other project's container on that network can reach `caseprompt-api:3000` without going through Caddy and send its own `X-Forwarded-For`, which `trust proxy` 1 would accept for the rate limits of API-012 (docker-compose.yml:32-34).
+
+### docs/SPEC.md
+
+No rule applies.
+
+### frontend/.dockerignore
+
+- SEC-004 OK: `.env` and `.env.*` are excluded from the front end build context (frontend/.dockerignore:2-3).
+
+### frontend/Dockerfile
+
+- OPS-032 OK: the image builds the front end and serves the result with an unprivileged static nginx, with no proxying (frontend/Dockerfile:5-16).
+- 0.1 OK: no configuration constant is set or hard-coded in the image (frontend/Dockerfile:1-17).
+
+### frontend/nginx.conf
+
+- SEC-001 OK: the server only serves static files and never proxies `/api`, so the shared Caddy stays the only hop in front of the API (frontend/nginx.conf:3-18).
 
 ```json
-{"blockers": 0, "missingTests": 0, "warnings": 0, "verdict": "PASS"}
+{"blockers": 0, "missingTests": 0, "warnings": 3, "verdict": "PASS"}
 ```
