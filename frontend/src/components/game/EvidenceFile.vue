@@ -99,7 +99,8 @@ async function toggle(code: string): Promise<void> {
         </component>
 
         <!-- It scrolls when the text is long: focusable, so the keyboard can scroll it. From md
-             up, its height leaves room for the other items: 15 of them fit from 768 px high. -->
+             up, its height leaves room for the scene image and the other items: 15 fit from
+             870 px high. -->
         <div
           v-if="openCode === item.code"
           :id="panelId"
@@ -107,7 +108,7 @@ async function toggle(code: string): Promise<void> {
           :aria-label="item.name"
           tabindex="0"
           data-test="details"
-          class="my-1 ml-5 flex max-h-56 flex-col gap-2 overflow-y-auto border-l-2 border-kraft-dark pl-3 md:max-h-[clamp(6rem,calc(100dvh-42rem),14rem)]"
+          class="my-1 ml-5 flex max-h-56 flex-col gap-2 overflow-y-auto border-l-2 border-kraft-dark pl-3 md:max-h-[clamp(6rem,calc(100dvh-48rem),14rem)]"
         >
           <SceneImage
             v-if="item.image !== null"

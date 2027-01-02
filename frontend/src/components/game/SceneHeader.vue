@@ -18,7 +18,7 @@ defineProps<{
     <SceneImage
       :src="api.imageUrl(image)"
       :alt="`Scene of ${title}`"
-      class="aspect-video max-h-48 min-h-0 w-full shrink-[99] md:max-h-none"
+      class="aspect-video max-h-48 min-h-0 w-full shrink-[99] md:max-h-none md:min-h-24"
     />
     <h1 class="mt-3 mb-1 shrink-0 font-bold">{{ title }}</h1>
     <details

@@ -198,7 +198,8 @@ watch(
 
     <template v-else>
       <!-- On a small screen this wrapper vanishes, and the evidence goes after the game.
-           On a large one, the image gives up its height first, so the evidence shows whole. -->
+           On a large one, the image gives up its height first, down to 6rem, so the evidence shows
+           whole. In a low window the page scrolls instead. -->
       <aside
         class="contents md:flex md:min-h-0 md:w-68 md:shrink-0 md:flex-col md:gap-4 lg:w-88"
       >
@@ -208,14 +209,14 @@ watch(
           :intro="game.case.intro"
           :image="game.case.sceneImage"
           :intro-open="game.history.length === 0"
-          class="md:min-h-26"
+          class="md:min-h-50"
         />
         <CourtHeader
           v-else
           :character="game.case.resolutionCharacter"
           :title="game.case.title"
           :image="game.case.resolutionImage"
-          class="md:min-h-26"
+          class="md:min-h-50"
         />
         <EvidenceFile
           :items="game.evidenceFile"
