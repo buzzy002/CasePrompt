@@ -92,7 +92,10 @@ async function deleteAccount(): Promise<void> {
               <dd>{{ planName }}</dd>
             </div>
           </dl>
-          <RouterLink to="/plans" class="text-sm font-bold underline">
+          <RouterLink
+            to="/plans"
+            class="text-sm font-bold underline pointer-coarse:py-3"
+          >
             See the plans
           </RouterLink>
         </div>

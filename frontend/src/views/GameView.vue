@@ -321,10 +321,11 @@ watch(
           </p>
         </PaperCard>
 
-        <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8). -->
+        <!-- On a small screen the input stays at the bottom (DESIGN.md, section 8), on a strip
+             of desk: the history would show through around "Go to trial". -->
         <div
           v-if="showInput"
-          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 md:static"
+          class="sticky bottom-[env(safe-area-inset-bottom)] z-10 flex shrink-0 flex-col gap-2 max-md:bg-bg-dark md:static"
           @focusin="onInputFocus"
           @focusout="stopFollowingKeyboard"
         >

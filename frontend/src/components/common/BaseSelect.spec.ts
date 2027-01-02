@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import BaseSelect from './BaseSelect.vue';
 
 enableAutoUnmount(afterEach);
@@ -47,6 +48,17 @@ describe('BaseSelect', () => {
     expect(isOpen()).toBe(true);
     expect(highlighted()).toBe('Second');
     expect(wrapper.get('[aria-selected="true"]').text()).toBe('Second');
+  });
+
+  // Safari does not focus a clicked button; neither does a click sent by a test.
+  it('N5: a click gives the button the focus, so that losing it closes the list', async () => {
+    const { button, isOpen } = mountSelect();
+    await button.trigger('click');
+    expect(document.activeElement).toBe(button.element);
+
+    button.element.blur();
+    await nextTick();
+    expect(isOpen()).toBe(false);
   });
 
   it('a click on an option chooses it and closes the list', async () => {

@@ -513,3 +513,42 @@ describe('GameView: the trial (F8)', () => {
     expect(router.currentRoute.value.name).toBe('games');
   });
 });
+
+describe('GameView: the keyboard of a phone (N5)', () => {
+  // jsdom has no visual viewport: its "resize" is what an opening keyboard causes.
+  let viewport: EventTarget;
+  const scroll = () => vi.mocked(Element.prototype.scrollIntoView);
+
+  beforeEach(() => {
+    viewport = new EventTarget();
+    vi.stubGlobal('visualViewport', viewport);
+    vi.mocked(api.getGame).mockResolvedValue(gameWith());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('N5: once it is open, the page goes to the end of the game, a single time', async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get('textarea').trigger('focusin');
+    expect(scroll()).not.toHaveBeenCalled();
+
+    viewport.dispatchEvent(new Event('resize'));
+    expect(scroll()).toHaveBeenCalledExactlyOnceWith({ block: 'end' });
+    viewport.dispatchEvent(new Event('resize'));
+    expect(scroll()).toHaveBeenCalledOnce();
+  });
+
+  it('N5: the page does not move without the field, after it, or after the page is left', async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get('form button').trigger('focusin');
+    viewport.dispatchEvent(new Event('resize'));
+
+    await wrapper.get('textarea').trigger('focusin');
+    await wrapper.get('textarea').trigger('focusout');
+    viewport.dispatchEvent(new Event('resize'));
+
+    await wrapper.get('textarea').trigger('focusin');
+    wrapper.unmount();
+    viewport.dispatchEvent(new Event('resize'));
+    expect(scroll()).not.toHaveBeenCalled();
+  });
+});

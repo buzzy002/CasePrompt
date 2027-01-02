@@ -29,4 +29,34 @@ describe('EvidenceFile', () => {
     expect(wrapper.text()).toContain('Nothing in the file yet.');
     expect(wrapper.find('ul').exists()).toBe(false);
   });
+
+  // jsdom applies no style: below md, this class folds the list.
+  it('N5: on a phone the list is folded, and a button shows it and hides it', async () => {
+    const wrapper = mount(EvidenceFile, { props: { items: [tie, key] } });
+    const list = wrapper.get('ul');
+    const button = wrapper.get('button[aria-controls]');
+    expect(button.text()).toBe('Show (2)');
+    expect(button.attributes('aria-expanded')).toBe('false');
+    expect(button.attributes('aria-controls')).toBe(list.attributes('id'));
+    expect(list.classes()).toContain('max-md:hidden');
+
+    await button.trigger('click');
+    expect(button.text()).toBe('Hide');
+    expect(button.attributes('aria-expanded')).toBe('true');
+    expect(list.classes()).not.toContain('max-md:hidden');
+
+    await button.trigger('click');
+    expect(list.classes()).toContain('max-md:hidden');
+  });
+
+  it('N5: the folded file says how many items are new, the open one labels them', async () => {
+    const wrapper = mount(EvidenceFile, {
+      props: { items: [tie, key], newCodes: ['key'] },
+    });
+    expect(wrapper.get('[data-test="new-count"]').text()).toBe('+1');
+
+    await wrapper.get('button[aria-controls]').trigger('click');
+    expect(wrapper.find('[data-test="new-count"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-test="new"]')).toHaveLength(1);
+  });
 });
