@@ -155,17 +155,17 @@ The API cannot enforce these rules, so the review agent checks them in the Vue c
 
 `GameView.vue` shows the `GameView` shape of the API (5.3). The reading part exists (F6); what F7 and F8 will add is marked *Proposal*.
 
-- **Layout**: from `md` up, two columns fill the window and the page itself does not scroll, unless the window is very low. On the left, the scene card, then the evidence file. On the right, the history in its folder, the only panel meant to scroll; it opens on the last turn. Below `md`, see section 8.
+- **Layout**: from `md` up, two columns fill the window and the page itself does not scroll, unless the window is very low. On the left, the scene card, then the evidence file. On the right, the history in its folder; it scrolls, and opens on the last turn. The evidence list scrolls too (*agreed, N19*). Below `md`, see section 8.
 - **Scene**: a compact card with the case image (`GET /api/images/:fileName`), the title, and the intro folded under "The case". The intro is unfolded as long as nothing has been played.
 - **Enlarged image**: a click on the image shows it whole, with a `paper` border, over the page, which stays visible: blurred, under a 30% `noir` veil. "Close", a click anywhere or Escape closes it. It is a native `<dialog>`, so the focus stays inside, then comes back to the image.
 - **Phase and counter**: on the desk, to the right of the folder's tab: "Investigation" and the turns left (`actionsLeft`), then "Trial" and `resolutionTurnsLeft`, or "Case closed". The counter turns `stamp-light` at 3 turns or fewer, in bold at `text-xl` (section 2), and always keeps its number.
-- **Evidence file**: a list on a compact `PaperCard`, never with a scroll bar of its own: when it grows, the scene image gives up its height, down to 6rem (*agreed, N19*): in a low window, the page scrolls instead. An evidence item is in bold, marked with a `stamp` square and the word "Evidence" for screen readers; a small legend next to the title says what the square means. A plain item is in normal text.
+- **Evidence file**: a list on a compact `PaperCard`. From `md` up, when it grows, the list scrolls in its card and the scene image keeps its height (*agreed, N19*; until then the list has no scroll bar and the image gives up its height). When items are gained, the list scrolls to them. The image only shrinks, down to 6rem, when the list is already at its smallest, for example with "The case" unfolded in a low window. An evidence item is in bold, marked with a `stamp` square and the word "Evidence" for screen readers; a small legend next to the title says what the square means. A plain item is in normal text.
 - **Looking at an item** (*agreed, N19*): an item with a description or an image (API-063) opens in place, under its line in the evidence file, at the trial and after the end too.
   - The whole line is a button, with the magnifying glass at its right end and a `paper-edge` background on hover. Its name for screen readers is the one of the item, with "Evidence" if it is one, and `aria-expanded` says whether it is open. An item with nothing to show stays a plain line.
   - Only one item is open at a time: opening one closes the other, a second click closes it. No animation.
   - The description is in `text-sm`, in `noir`, along a 2 px `kraft-dark` line on its left. It keeps its line breaks, so a letter can be read there.
   - The image, if there is one, is small, above the text. It is a `SceneImage`: a click enlarges it exactly like the scene. Its `alt` is the name of the item.
-  - The open part has a maximum height, chosen in N19 from screenshots so that the scene image stays readable and the whole list stays on screen with every item found, unless the window is low (under 870 px). A longer text scrolls inside it. It is the one exception to the rule above: the list itself still has no scroll bar.
+  - The open part is shown whole, without a scroll bar of its own: it is the list that scrolls, just enough to show it. Below `md`, the page scrolls.
 - **The four voices of the history**, all in the folder:
 
 | Who speaks | Look |
