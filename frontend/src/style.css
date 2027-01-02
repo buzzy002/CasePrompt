@@ -67,3 +67,34 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+/* The logo's "_" blinks once per second, like a terminal cursor. */
+.logo-cursor {
+  animation: logo-cursor-blink 1s step-end infinite;
+}
+
+@keyframes logo-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* No blinking for players who ask for less motion: the "_" stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-cursor {
+    animation: none;
+  }
+}
+
+/* The current page in the menu. Vue Router sets aria-current on its link. */
+header nav a[aria-current='page'] {
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-kraft);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.375rem;
+}
+
+/* The user menu is a kraft slip: a kraft line cannot be seen on it. */
+header nav ul a[aria-current='page'] {
+  text-decoration-color: var(--color-noir);
+}

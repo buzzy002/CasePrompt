@@ -37,7 +37,7 @@ async function mountApp(role: Role | null) {
   await flushPromises();
   const links = () =>
     wrapper.findAll('header a').map((link) => link.attributes('href'));
-  return { wrapper, links };
+  return { wrapper, router, links };
 }
 
 beforeEach(() => {
@@ -65,6 +65,29 @@ describe('App: the Admin link (F12)', () => {
       const { links } = await mountApp(role);
       expect(links()).toContain('/cases');
       expect(links()).not.toContain('/admin');
+    },
+  );
+});
+
+// DESIGN.md, sections 5 and 9. The colours and the blinking are in style.css.
+describe('App: the top bar (N4)', () => {
+  it('N4: the "_" of the logo is decoration, hidden from screen readers', async () => {
+    const { wrapper } = await mountApp(null);
+    const logo = wrapper.get('header a');
+    expect(logo.text()).toBe('CasePrompt_');
+    expect(logo.get('[aria-hidden="true"]').text()).toBe('_');
+  });
+
+  it.each(['/plans', '/games'])(
+    'N4: %s is marked as the current page, and only it',
+    async (path) => {
+      const { wrapper, router } = await mountApp('PLAYER');
+      expect(wrapper.find('header nav [aria-current]').exists()).toBe(false);
+
+      await router.push(path);
+      await flushPromises();
+      const current = wrapper.findAll('header nav [aria-current="page"]');
+      expect(current.map((link) => link.attributes('href'))).toEqual([path]);
     },
   );
 });

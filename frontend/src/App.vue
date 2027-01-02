@@ -30,8 +30,9 @@ onMounted(async () => {
       to="/"
       class="text-lg font-bold tracking-wide whitespace-nowrap"
     >
-      CasePrompt
+      CasePrompt<span class="logo-cursor" aria-hidden="true">_</span>
     </RouterLink>
+    <!-- The link of the current page is underlined (style.css). -->
     <nav
       class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-bold whitespace-nowrap"
     >
